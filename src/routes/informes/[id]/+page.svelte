@@ -103,7 +103,8 @@
 	});
 
 
-	const result1Parts = $derived.by(() => buildStylometryResultParts(data.work, { translate: t, andLabel: localizedListConnector('and') }, data.authors.map((author) => ({ authorId: author.id, authorName: author.name, hasAuthorshipExam: author.hasAuthorshipExam }))));
+	const result1Parts = $derived.by(() => buildStylometryResultParts({ ...data.work, result2: undefined }, { translate: t, andLabel: localizedListConnector('and') }, data.authors.map((author) => ({ authorId: author.id, authorName: author.name, hasAuthorshipExam: author.hasAuthorshipExam }))));
+	const result2Parts = $derived.by(() => buildStylometryResultParts({ ...data.work, result1: '' }, { translate: t, andLabel: localizedListConnector('and') }, data.authors.map((author) => ({ authorId: author.id, authorName: author.name, hasAuthorshipExam: author.hasAuthorshipExam }))));
 	const noteParagraphs = $derived.by(() =>
 		(data.work.notes ?? '').trim().split(/\r?\n\s*\r?\n/).filter((paragraph) => paragraph.trim())
 	);
@@ -368,7 +369,7 @@
 	<section class="grid gap-3 font-ui">
 		<h2 class="m-0 text-[clamp(1.2rem,2vw,1.45rem)] font-semibold leading-[1.2] text-brand-blue-dark">Resultados</h2>
 		{#if result1Parts.length > 0}
-			<article class="rounded-[8px] bg-surface-soft px-4 py-3.5 max-md:px-[0.9rem] max-md:py-3">
+			<article data-stylometry-result="primary" class="rounded-[8px] bg-surface-soft px-4 py-3.5 max-md:px-[0.9rem] max-md:py-3">
 				<div class="grid gap-2">
 					<p class="m-0 text-base leading-[1.62] text-text-main" data-i18n-skip>
 						{#each withInlineItalics(result1Parts) as part}
@@ -382,6 +383,21 @@
 						{/each}
 					</p>
 				</div>
+			</article>
+		{/if}
+		{#if result2Parts.length > 0}
+			<article data-stylometry-result="secondary" class="rounded-[8px] bg-surface-accent-blue px-4 py-3.5 max-md:px-[0.9rem] max-md:py-3">
+				<p class="m-0 whitespace-pre-line break-words text-base leading-[1.72] text-text-main" data-i18n-skip>
+					{#each withInlineItalics(result2Parts) as part}
+						{#if data.work.inAuthorshipExam && part.kind === 'author' && part.authorId && isPersonAuthor(part.authorId)}
+							<a href={`/autores/${part.authorId}`} class="font-semibold text-brand-blue underline hover:text-brand-blue-dark focus-visible:text-brand-blue-dark">
+								{#if part.italic}<i>{part.value}</i>{:else}{part.value}{/if}
+							</a>
+						{:else}
+							{#if part.italic}<i>{part.value}</i>{:else}{part.value}{/if}
+						{/if}
+					{/each}
+				</p>
 			</article>
 		{/if}
 	{#if noteParagraphs.length > 0 || data.belmonteSections.length > 0}

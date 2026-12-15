@@ -27,13 +27,13 @@ const AUTHOR_COLLECTIONS = [
 
 export const TEXORO_COLLECTIONS = [
 	EXAM_COLLECTION,
+	POLIANTEAS_COLLECTION,
 	...AUTHOR_COLLECTIONS.map(({ id, label }) => ({
 		id,
 		label,
 		description: 'Obras teatrales con atribución estilométrica segura o probable a este autor, incluidas participaciones y colaboraciones.'
 	})),
-	CHIVALRY_COLLECTION,
-	POLIANTEAS_COLLECTION
+	CHIVALRY_COLLECTION
 ];
 
 const collectionIdByLabel = new Map(TEXORO_COLLECTIONS.map(({ label, id }) => [label, id]));

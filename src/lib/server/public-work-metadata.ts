@@ -195,6 +195,9 @@ const publicTraditionalAttributionParts = (work: CatalogWork): AttributionPhrase
 
 export const toPublicWorkMetadata = (work: CatalogWork): PublicWorkMetadata => {
 	const hasReport = Boolean(work.reportId && work.reportSlug);
+	// A missing attribution outside the exam must not turn the TSV marker "No" into a conclusion.
+	const set = work.stylometryAttribution;
+	const noAnalysis = !work.inAuthorshipExam && !set.groups.length && !set.unresolved && !set.rawExpression && !set.reviewedPhrase;
 	const textAccess = work.textLinks.map(cloneTextAccessLink);
 	const traditionalAuthorPublicIdByKey = authorPublicIdByKey(work.traditionalAttribution);
 
@@ -216,7 +219,7 @@ export const toPublicWorkMetadata = (work: CatalogWork): PublicWorkMetadata => {
 		addedOn: work.addedOn,
 		bitesoPublishedOn: work.bitesoPublishedOn ?? null,
 		summaryPublishedOn: work.summaryPublishedOn ?? null,
-		resultado1: resolveStylometryResult(work),
+		resultado1: noAnalysis ? null : resolveStylometryResult(work),
 		flags: {
 			inAuthorshipExam: work.inAuthorshipExam,
 			hasSummary: work.hasSummaryFile,
@@ -229,7 +232,7 @@ export const toPublicWorkMetadata = (work: CatalogWork): PublicWorkMetadata => {
 			traditionalAuthorPublicIdByKey,
 			work.inAuthorshipExam
 		),
-		stylometryAttributionText: formatAttribution(work.stylometryAttribution),
+		stylometryAttributionText: noAnalysis ? '' : formatAttribution(work.stylometryAttribution),
 		traditionalAttribution: toPublicAttributionSet(work.traditionalAttribution),
 		stylometryAttribution: toPublicAttributionSet(work.stylometryAttribution),
 		resources: {

@@ -1,6 +1,7 @@
 import { SITE_URL, SITE_NAME, DEFAULT_SEO_DESCRIPTION, TEXORO_SEO_TITLE, TEXORO_SEO_DESCRIPTION } from '$lib/seo';
 import { esToAr, esToDe, esToIt, esToJa, esToKo, esToPt, esToRu, esToZh } from '$lib/i18n-extra';
 import { completeCopyTranslations } from '$lib/i18n-copy';
+import { newsLabels, newsPath } from '$lib/news';
 
 export const DEFAULT_LOCALE = 'es';
 export const SUPPORTED_LOCALES = ['es', 'en', 'fr', 'pt', 'it', 'de', 'zh', 'ja', 'ko', 'ru', 'ar'] as const;
@@ -2410,6 +2411,7 @@ export const literalTranslations: Record<Exclude<Locale, 'es'>, Record<string, s
 };
 
 for (const locale of SUPPORTED_LOCALES) {
+	uiTranslations[locale].nav.infoItems.unshift({ href: newsPath, label: newsLabels[locale].title });
 	if (locale === DEFAULT_LOCALE) continue;
 	const copy = seoCopyByLocale[locale];
 	Object.assign(literalTranslations[locale], {

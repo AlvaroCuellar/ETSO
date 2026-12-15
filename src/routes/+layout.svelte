@@ -7,6 +7,7 @@
 	import favicon from '$lib/assets/favicon.svg';
 	import LanguageSuggestion from '$lib/components/i18n/LanguageSuggestion.svelte';
 	import LocalizationRuntime from '$lib/components/i18n/LocalizationRuntime.svelte';
+	import SiteAnnouncement from '$lib/components/layout/SiteAnnouncement.svelte';
 	import SiteFooter from '$lib/components/layout/SiteFooter.svelte';
 	import SiteHeader from '$lib/components/layout/SiteHeader.svelte';
 	import CopyCitationReminder from '$lib/components/ui/CopyCitationReminder.svelte';
@@ -19,6 +20,7 @@
 	} from '$lib/seo';
 
 	let { children, data } = $props();
+	let unreadNews = $state(false);
 	const locale = $derived((data.locale ?? DEFAULT_LOCALE) as Locale);
 	const textDirection = $derived(getLocaleTextDirection(locale));
 	const ui = $derived(getUiTranslations(locale));
@@ -63,8 +65,9 @@
 >
 	{#key locale}
 		<LocalizationRuntime {locale} translations={runtimeTranslations} attrs={runtimeAttrs} />
-		<SiteHeader {locale} />
+		<SiteHeader {locale} {unreadNews} />
 		<LanguageSuggestion {locale} />
+		<SiteAnnouncement {locale} bind:unread={unreadNews} />
 		<main class="min-w-0 flex-1 py-8 lg:py-12">
 			<div class="mx-auto w-full min-w-0 max-w-7xl px-3 sm:px-5 lg:px-6">
 				{@render children()}

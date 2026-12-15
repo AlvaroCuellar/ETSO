@@ -13,13 +13,15 @@
 		type Locale
 	} from '$lib/i18n';
 	import { rememberLocale } from '$lib/utils/language-preference';
+	import { newsLabels, newsPath } from '$lib/news';
 	import { loadClientMemoryCache } from '$lib/utils/client-memory-cache';
 
 	interface Props {
 		locale?: Locale;
+		unreadNews?: boolean;
 	}
 
-	let { locale = 'es' }: Props = $props();
+	let { locale = 'es', unreadNews = false }: Props = $props();
 	const translations = $derived(getUiTranslations(locale));
 	const navItems = $derived(translations.nav.items);
 	const infoItems = $derived(translations.nav.infoItems);
@@ -163,6 +165,15 @@
 
 <svelte:window onkeydown={handleWindowKeydown} onclick={handleWindowClick} />
 
+{#snippet newsDot()}
+	{#if unreadNews}
+		<span class="inline-flex items-center gap-1" data-i18n-skip>
+			<span class="size-[7px] shrink-0 rounded-full bg-brand-purple" aria-hidden="true"></span>
+			<span class="sr-only">{newsLabels[locale].unread}</span>
+		</span>
+	{/if}
+{/snippet}
+
 <header class="sticky top-0 z-20 border-b border-border-accent-blue bg-[rgba(255,255,255,0.94)] backdrop-blur-[6px]">
 	<div class="mx-auto w-full max-w-[1440px] px-4 sm:px-5 lg:px-8">
 		<div class="flex min-h-[var(--site-header-bar-height)] items-center justify-between gap-4">
@@ -195,6 +206,7 @@
 						class={`${navLinkClass(isMoreInfoActive())} list-none cursor-pointer gap-[0.4rem] [&::-webkit-details-marker]:hidden`}
 					>
 						{translations.nav.moreInfo}
+						{@render newsDot()}
 						<span class="inline-flex h-[0.44rem] w-[0.44rem] rotate-45 border-b-2 border-r-2 border-current transition-transform group-open:-rotate-[135deg]" aria-hidden="true"></span>
 					</summary>
 					<div class="absolute right-0 top-[calc(100%+0.35rem)] z-30 grid min-w-64 gap-1 rounded-card border border-border bg-white p-1.5 shadow-soft">
@@ -206,7 +218,10 @@
 									closeDesktopDropdown();
 								}}
 							>
-								{item.label}
+								<span class="inline-flex items-center gap-2">
+									{item.label}
+									{#if item.href === newsPath}{@render newsDot()}{/if}
+								</span>
 							</a>
 						{/each}
 					</div>
@@ -254,10 +269,10 @@
 				<button
 					type="button"
 					bind:this={mobileMenuButton}
-					class="mobile-header-tap-reset appearance-none inline-flex h-10 w-10 items-center justify-center rounded-card border border-border-accent-blue bg-white text-brand-blue transition hover:bg-surface-accent-blue focus-visible:outline-2 focus-visible:outline-brand-blue/25 min-[1180px]:hidden"
+					class="mobile-header-tap-reset relative appearance-none inline-flex h-10 w-10 items-center justify-center rounded-card border border-border-accent-blue bg-white text-brand-blue transition hover:bg-surface-accent-blue focus-visible:outline-2 focus-visible:outline-brand-blue/25 min-[1180px]:hidden"
 					aria-controls="mobile-primary-nav"
 					aria-expanded={mobileMenuOpen ? 'true' : 'false'}
-					aria-label={mobileMenuOpen ? translations.nav.closeMenu : translations.nav.openMenu}
+					aria-label={mobileMenuOpen ? translations.nav.closeMenu : [translations.nav.openMenu, unreadNews && newsLabels[locale].unread].filter(Boolean).join('. ')}
 					onclick={() => {
 						const next = !mobileMenuOpen;
 						mobileMenuOpen = next;
@@ -269,6 +284,7 @@
 						<X class="h-5 w-5" aria-hidden="true" />
 					{:else}
 						<Menu class="h-5 w-5" aria-hidden="true" />
+						<span class="absolute end-1 top-1 flex" aria-hidden="true">{@render newsDot()}</span>
 					{/if}
 				</button>
 			</div>
@@ -310,7 +326,7 @@
 							}}
 							onmouseup={blurAfterPointerActivation}
 						>
-							<span class="pointer-events-none">{translations.nav.moreInfo}</span>
+							<span class="pointer-events-none inline-flex items-center gap-2">{translations.nav.moreInfo} {@render newsDot()}</span>
 							<ChevronDown
 								class={`pointer-events-none h-4 w-4 transition-transform ${mobileMoreInfoOpen ? 'rotate-180' : ''}`}
 								aria-hidden="true"
@@ -327,7 +343,10 @@
 											closeMobileMenu();
 										}}
 									>
-										{item.label}
+										<span class="inline-flex items-center gap-2">
+											{item.label}
+											{#if item.href === newsPath}{@render newsDot()}{/if}
+										</span>
 									</a>
 								{/each}
 							</div>

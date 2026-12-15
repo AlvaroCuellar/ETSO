@@ -25,6 +25,7 @@ const STATIC_PATHS = [
 	'/equipo',
 	'/contacto',
 	'/mas-informacion',
+	'/novedades',
 	'/licencias',
 	'/privacidad',
 	'/repercusion'

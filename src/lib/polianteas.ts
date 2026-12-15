@@ -10,7 +10,7 @@ const pageCounts = new Map<string, number>([
 	['NOMEXY_ParnassusPoeticus', 975],
 	['MIRANDULA_IllustriumPoetarumFlores', 685],
 	['PEREZDEMOYA_PhilosophiaSecreta', 568],
-	['VITORIA_TheatroDiosesGentilidad', 1597],
+	['VITORIA_TheatroDiosesGentilidad', 1593],
 	['ESTIENNE_Dictionarium1590', 904],
 	['POLYANTHEA_Nova_1607', 1257],
 	['CONTI_Mythologiae_1596', 909],
@@ -42,6 +42,8 @@ export async function readPoliantea(
 			for (const line of lines) {
 				if (!line) continue;
 				const { n, html, jornada } = JSON.parse(line);
+				// Los archivos anteriores incluyen un segundo escaneo de las pp. 344–347 de Vitoria.
+				if (workId === 'VITORIA_TheatroDiosesGentilidad' && /^1620-(418|419|420|421)$/.test(n)) continue;
 				// El generador escapa el texto y solo emite estas etiquetas para el original y la traducción.
 				if (!n || !html || html.replace(proseTags, '').includes('<')) {
 					throw new Error('Página de lectura inválida');

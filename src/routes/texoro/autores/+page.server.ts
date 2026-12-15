@@ -1,3 +1,4 @@
+import { attributionAuthorIds } from '$lib/domain/author-work-public-ids';
 import { isPersonAuthor } from '$lib/domain/catalog';
 import { setPublicCatalogCacheHeaders } from '$lib/server/cache-control';
 import { getAllAuthors, getAllWorks } from '$lib/server/catalog-runtime';
@@ -12,23 +13,17 @@ export const load: PageServerLoad = async ({ setHeaders }) => {
 	>();
 
 	for (const work of works) {
-		if (work.traditionalAttribution.unresolved) continue;
-		for (const group of work.traditionalAttribution.groups) {
-			for (const member of group.members) {
-				const authorId = member.authorId.trim();
-				if (!authorId) continue;
-
-				const authorWorks = worksByTraditionalAuthorId.get(authorId) ?? [];
-				authorWorks.push({
-					slug: work.slug,
-					title: work.title,
-					titleVariants: work.titleVariants,
-					collectionSize: work.collectionSize,
-					generalGenre: work.generalGenre || 'Teatro',
-					genre: work.genre
-				});
-				worksByTraditionalAuthorId.set(authorId, authorWorks);
-			}
+		for (const authorId of attributionAuthorIds(work.traditionalAttribution)) {
+			const authorWorks = worksByTraditionalAuthorId.get(authorId) ?? [];
+			authorWorks.push({
+				slug: work.slug,
+				title: work.title,
+				titleVariants: work.titleVariants,
+				collectionSize: work.collectionSize,
+				generalGenre: work.generalGenre || 'Teatro',
+				genre: work.genre
+			});
+			worksByTraditionalAuthorId.set(authorId, authorWorks);
 		}
 	}
 

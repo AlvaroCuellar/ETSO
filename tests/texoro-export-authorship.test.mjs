@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
 import ExcelJS from 'exceljs';
+import { readFilterValues, readTexoroConditions, readTexoroFilters } from '../src/lib/server/texoro-request.ts';
 import { formatAttribution } from '../src/lib/domain/catalog.ts';
 import { formatTraditionalAttributionCompact } from '../src/lib/utils/traditional-attribution-phrase.ts';
 import { buildWorkTitleSearchText, formatDisplayWorkTitle } from '../src/lib/utils/format-display-work-title.ts';
@@ -24,8 +25,9 @@ const makeResult = (id, inAuthorshipExam) => ({
   // Empty non-Examen data must not be presented as an unperformed analysis.
   stylometryAttribution:inAuthorshipExam ? attribution('Estilométrico') : {connector:'and',groups:[]}}
 });
-const exportWorkbook = async (results, filters, checkSearchOptions) => {
+const exportWorkbook = async (results, filters, checkSearchOptions, payload = {}) => {
  const dependencies = {
+  readFilterValues, readTexoroConditions, readTexoroFilters,
   ExcelJS, TEXORO_COLLECTIONS, formatAttribution, formatTraditionalAttributionCompact, buildWorkTitleSearchText, formatDisplayWorkTitle,
   normalizeResultSort, normalizeResultSortDirection, resultSortDirectionLabel, resultSortLabel, sortSearchResults,
   error:(status,message) => {throw new Error(`${status}: ${message}`);},
@@ -33,12 +35,16 @@ const exportWorkbook = async (results, filters, checkSearchOptions) => {
    checkSearchOptions?.(options);
    return {
     execution:{allResults:results,parsed:{warnings:[]},indexVersion:'fixture'},
-    engine:{getOccurrencesForMatch:async () => ({items:[{tokenIndex:1,tokenEndIndex:1,tokenCount:10,snippet:'un amor verdadero'}]})}
+    engine:{getOccurrencesForMatch:async (_result, match, {maxItems}) => ({
+     items: Array.from({length:Math.min(match.occurrences, maxItems)}, (_, index) => ({
+      tokenIndex:index+1,tokenEndIndex:index+1,tokenCount:100,snippet:`contexto ${index+1} de ${match.source}`
+     }))
+    })}
    };
   }
  };
  const post = new Function(...Object.keys(dependencies),`${compiled}\nreturn POST;`)(...Object.values(dependencies));
- const response = await post({request:new Request('https://local.test/export',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:'amor',sort:'title',filters})})});
+ const response = await post({request:new Request('https://local.test/export',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:'amor',sort:'title',filters,...payload})})});
  assert.equal(response.status,200);
  const workbook = new ExcelJS.Workbook();
  await workbook.xlsx.load(await response.arrayBuffer());
@@ -113,4 +119,75 @@ test('XLSX applies collection and genre filters to results and occurrences', asy
  const querySheet = workbook.getWorksheet('Consulta');
  const rows = querySheet.getRows(1, querySheet.rowCount).map((row) => row.values.slice(1));
  assert.deepEqual(rows.find(([key]) => key === 'Filtro colección'), ['Filtro colección', 'Libros de caballerías']);
+});
+
+test('XLSX only counts the compound proximity actually reported by the engine', async () => {
+ const work = makeResult('Amor, astucia y valor', true);
+ const proximityTerms = ['de', 'que'].map(value => ({ value, distance: 5, order: 'any' }));
+ const source = JSON.stringify({anchor:'amor', terms:proximityTerms});
+ work.matches = [{ kind:'proximityGroup', source, occurrences:5 }];
+ const structuredQuery = { main:'amor', proximityMode:'all', proximityTerms };
+ const terms = [
+  { key:'term:amor', label:'amor' },
+  ...proximityTerms.map(({value}) => ({ key:`proximity:amor ~any<=5 ${value}`, label:`${value} cerca de amor` }))
+ ];
+ const workbook = await exportWorkbook([work], {}, (options) => assert.deepEqual(options.structuredQuery, structuredQuery), {structuredQuery,terms});
+ const {headers,records} = sheetRecords(workbook.getWorksheet('Resultados'));
+ const label = 'de, que junto a amor';
+ assert.deepEqual(headers.slice(headers.indexOf('Palabras del texto')+1), [label]);
+ assert.equal(records[0][label], 5);
+ assert.equal(records[0]['Total ocurrencias'], 5);
+ const contexts = sheetRecords(workbook.getWorksheet('Ocurrencias')).records;
+ assert.equal(contexts.length, 5);
+ assert.ok(contexts.every(row => row['Término/condición'] === label && row.Tipo === 'proximidad'));
+ assert.equal(new Set(contexts.map(row => row.Contexto)).size, 5);
+});
+
+test('XLSX keeps the 81st traditional author and every matching context', async () => {
+ const work = makeResult('Fuente Ovejuna', true);
+ work.meta.traditionalAttribution = attribution('Lope');
+ work.matches[0].occurrences = 27;
+ const traditionalAuthorIds = [...Array.from({length:80}, (_,i) => `autor_${i}`), 'lope'];
+ const filters = {titleIds:[work.workId], traditionalAuthorIds, traditionalMatch:'or'};
+ const workbook = await exportWorkbook([work], filters, options => {
+  assert.deepEqual(options.workIds, filters.titleIds);
+  assert.deepEqual(options.traditionalAuthorIds, traditionalAuthorIds);
+ });
+ assert.equal(sheetRecords(workbook.getWorksheet('Resultados')).records[0].amor, 27);
+ assert.equal(sheetRecords(workbook.getWorksheet('Ocurrencias')).records.length, 27);
+ const rows = sheetRecords(workbook.getWorksheet('Consulta')).records;
+ assert.equal(rows.find(row => row.Campo === 'Filtro autoría tradicional').Valor, traditionalAuthorIds.join('; '));
+});
+
+test('XLSX preserves valid large selections across Excel cells and rejects over-limit queries', async () => {
+ const ids = Array.from({length:5000}, (_,i) => `autor_${i}`);
+ const filters = {stylometryAuthorIds: [...ids, ' autor_3 ']};
+ const workbook = await exportWorkbook([], filters, options => assert.deepEqual(options.stylometryAuthorIds, ids));
+ const parts = sheetRecords(workbook.getWorksheet('Consulta')).records
+  .filter(row => row.Campo === 'Filtro autoría estilométrica').map(row => row.Valor);
+ assert.ok(parts.every(part => part.length <= 32767));
+ assert.equal(parts.join('; '), ids.join('; '));
+ const overLimit = [...ids,'extra'];
+ const rejected = limit => error => error.status === 400 && error.body.message.includes(String(limit));
+ for (const field of ['traditionalAuthorIds','stylometryAuthorIds','titleIds','generalGenres','genres','states']) {
+  await assert.rejects(exportWorkbook([], {[field]:overLimit}), rejected(5000));
+ }
+ await assert.rejects(exportWorkbook([], {}, undefined, {
+  structuredQuery:{main:'amor', additionalTerms:Array(10).fill('de')}
+ }), rejected(10));
+});
+
+test('XLSX preserves labels and real zeroes for alternative terms matched in different works', async () => {
+ const words = ['amor', 'vida'];
+ const works = words.map(word => ({
+  ...makeResult(word, false),
+  matches:[{kind:'term',source:word,occurrences:1}]
+ }));
+ const terms = words.map(word => ({key:`term:${word}`, label:word.toUpperCase()}));
+ const structuredQuery = {main:'amor', additionalTerms:['vida'], additionalMode:'globalAny'};
+ const workbook = await exportWorkbook(works, {}, undefined, {structuredQuery,terms});
+ const results = sheetRecords(workbook.getWorksheet('Resultados')).records;
+ assert.deepEqual(results.map(({AMOR, VIDA}) => [AMOR,VIDA]), [[1,0],[0,1]]);
+ const contexts = sheetRecords(workbook.getWorksheet('Ocurrencias')).records;
+ assert.deepEqual(contexts.map(row => row['Término/condición']), ['AMOR','VIDA']);
 });

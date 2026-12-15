@@ -8,13 +8,15 @@ import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import ts from 'typescript';
 
-test('compound proximity counts agree with displayed distinct groups for repeated anchors, phrases, orders and sections', async (t) => {
+test('proximity counts agree with displayed pairs and groups for wildcards, repeated anchors, phrases, orders and sections', async (t) => {
  const root = await mkdtemp(join(tmpdir(), 'etso-proximity-parity-'));
  let server;
  try {
   const input = join(root, 'texts'), output = join(root, 'index'), modules = join(root, 'modules');
   await mkdir(input); await mkdir(modules);
   const texts = new Map([
+   ['pairs', 'amor amor amores amor\n\f\namor amor'],
+   ['pair-phrases', 'luz azul luz azul luz azules luz azul'],
    ['repeated', 'amor amor vida vida vida vida vida vida vida amor amor cielo'],
    ['phrases', 'luz azul amor verde cielo claro luz azul amor verde cielo claro'],
    ['sections', 'amor amor\n\f\ncielo']
@@ -38,6 +40,21 @@ test('compound proximity counts agree with displayed distinct groups for repeate
   const engine = new TexoroSearchEngine({ indexBaseUrl: `http://127.0.0.1:${server.address().port}`, textLoader: async (id) => texts.get(id.replace(/\.txt$/, '')), cacheInIndexedDb: false });
   const attribution = { groups: [], connector: 'and' };
   const metadata = new Map(works.works.map((row) => [row[1], { id: row[1], inAuthorshipExam: false, title: row[1], titleVariants: [], slug: row[1], genre: 'Comedia', textState: '', shortSummary: '', textLinks: [], traditionalAttribution: attribution, stylometryAttribution: attribution }]));
+  const verifyPair = async (id, main, value, order, distance, expected) => {
+   const structuredQuery = { main, proximityTerms: [{ value, order, distance }] };
+   const found = await engine.search(main, metadata, { workIds: [id], structuredQuery });
+   assert.equal(found.totalOccurrences, expected.length, main + ' ' + order + ' ' + value);
+   const result = found.results[0];
+   const detail = await engine.getOccurrencesForMatch(result, result.matches[0]);
+   assert.equal(detail.count, found.totalOccurrences);
+   assert.deepEqual(detail.items.map(item => [item.tokenIndex, item.tokenEndIndex]), expected);
+  };
+  await verifyPair('pairs', 'amor', 'amor*', 'any', 0, [[1, 2], [2, 3], [3, 4], [5, 6]]);
+  await verifyPair('pairs', 'amor', 'amor*', 'before', 0, [[1, 2], [3, 4], [5, 6]]);
+  await verifyPair('pairs', 'amor', 'amor*', 'after', 0, [[1, 2], [2, 3], [5, 6]]);
+  await verifyPair('pairs', 'amor', 'amor', 'any', 0, [[1, 2], [5, 6]]);
+  await verifyPair('pairs', 'amor', 'amor', 'any', 1, [[1, 2], [2, 4], [5, 6]]);
+  await verifyPair('pair-phrases', '"luz azul"', '"luz azul*"', 'any', 0, [[1, 4], [3, 6], [5, 8]]);
   const verify = async (id, main, terms, expected) => {
    const structuredQuery = { main, proximityMode: 'all', proximityTerms: terms.map(([value, order]) => ({ value, order, distance: 20 })) };
    const found = await engine.search(main, metadata, { workIds: [id], structuredQuery });

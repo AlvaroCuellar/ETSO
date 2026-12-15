@@ -2,6 +2,7 @@ import ExcelJS from 'exceljs';
 import { error } from '@sveltejs/kit';
 import { formatAttribution, type AttributionSet } from '$lib/domain/catalog';
 import { formatTraditionalAttributionCompact } from '$lib/utils/traditional-attribution-phrase';
+import { readFilterValues, readTexoroConditions, readTexoroFilters } from '$lib/server/texoro-request';
 import { searchTexoroWithEngine } from '$lib/server/texoro-runtime';
 import { buildWorkTitleSearchText, formatDisplayWorkTitle } from '$lib/utils/format-display-work-title';
 import { TEXORO_COLLECTIONS } from '$lib/search/collections';
@@ -18,11 +19,9 @@ import {
 import type { RequestHandler } from './$types';
 import type {
 	AdditionalSearchMode,
-	SearchBooleanMode,
 	SearchExecution,
 	SearchMatchOccurrence,
 	SearchOptions,
-	SearchProximityOrder,
 	SearchResult,
 	SearchResultMatch,
 	StructuredSearchQuery,
@@ -31,6 +30,7 @@ import type {
 
 const CONTEXT_EXPORT_LIMIT_PER_WORK = 100;
 const RESULT_EXPORT_LIMIT = 100_000;
+const EXCEL_CELL_MAX_LENGTH = 32_767;
 const SNIPPET_RADIUS = 115;
 const LINE_CONTEXT = 3;
 const SLOW_API_LOG_MS = 1_500;
@@ -41,26 +41,17 @@ const CONTEXT_LIMIT_NOTICE =
 interface SubmittedTermPayload {
 	key: string;
 	label: string;
-	operator: string | null;
 }
 
-interface TexoroExportFilters {
+type TexoroExportFilters = ReturnType<typeof readTexoroFilters> & {
 	title: string;
-	titleIds: string[];
 	titleLabels: string[];
-	generalGenres: string[];
-	collectionId: string;
-	genres: string[];
-	traditionalAuthorIds: string[];
-	traditionalMatch: 'or' | 'and';
-	stylometryAuthorIds: string[];
-	stylometryMatch: 'or' | 'and';
-	states: string[];
-}
+};
 
 interface TexoroExportPayload {
 	query: string;
 	structuredQuery?: StructuredSearchQuery;
+	structuredClauses?: SearchOptions['structuredClauses'];
 	terms: SubmittedTermPayload[];
 	filters: TexoroExportFilters;
 	sort: ResultSort;
@@ -76,52 +67,10 @@ interface OccurrenceExportRow {
 
 const normalizeString = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
-const normalizeStringList = (value: unknown, max = 80): string[] =>
-	Array.isArray(value)
-		? Array.from(new Set(value.map(normalizeString).filter(Boolean))).slice(0, max)
-		: [];
-
-const normalizeBooleanMode = (value: unknown): SearchBooleanMode =>
-	value === 'any' ? 'any' : 'all';
-
-const normalizeAdditionalMode = (value: unknown): AdditionalSearchMode =>
-	value === 'any' || value === 'globalAny' ? value : 'all';
-
 const additionalModeLabel = (mode: AdditionalSearchMode | undefined): string => {
 	if (mode === 'globalAny') return 'Cualquiera, incluido principal';
 	if (mode === 'any') return 'Puede aparecer cualquiera';
 	return 'Deben aparecer todos';
-};
-
-const normalizeStructuredQuery = (value: unknown): StructuredSearchQuery | undefined => {
-	if (!value || typeof value !== 'object') return undefined;
-	const raw = value as Record<string, unknown>;
-	const main = normalizeString(raw.main);
-	if (!main) return undefined;
-
-	return {
-		main,
-		additionalMode: normalizeAdditionalMode(raw.additionalMode),
-		additionalTerms: normalizeStringList(raw.additionalTerms, 9),
-		proximityMode: normalizeBooleanMode(raw.proximityMode),
-		proximityTerms: Array.isArray(raw.proximityTerms)
-			? raw.proximityTerms
-					.map((item) => {
-						if (!item || typeof item !== 'object') return null;
-						const rawTerm = item as Record<string, unknown>;
-						const termValue = normalizeString(rawTerm.value);
-						const distance =
-							typeof rawTerm.distance === 'number' && Number.isFinite(rawTerm.distance)
-								? Math.min(100, Math.max(0, Math.floor(rawTerm.distance)))
-								: 5;
-						const order: SearchProximityOrder =
-							rawTerm.order === 'after' || rawTerm.order === 'before' ? rawTerm.order : 'any';
-						return termValue ? { value: termValue, distance, order } : null;
-					})
-					.filter((item): item is NonNullable<typeof item> => Boolean(item))
-					.slice(0, 9)
-			: []
-	};
 };
 
 const normalizeTerms = (value: unknown): SubmittedTermPayload[] =>
@@ -132,30 +81,17 @@ const normalizeTerms = (value: unknown): SubmittedTermPayload[] =>
 					const raw = item as Record<string, unknown>;
 					const key = normalizeString(raw.key);
 					const label = normalizeString(raw.label);
-					const operator = raw.operator === null || typeof raw.operator === 'string' ? raw.operator : null;
-					return key && label ? { key, label, operator } : null;
+					return key && label ? { key, label } : null;
 				})
 				.filter((item): item is SubmittedTermPayload => Boolean(item))
-				.slice(0, 40)
 		: [];
 
 const normalizeFilters = (value: unknown): TexoroExportFilters => {
 	const raw = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
-	if (raw.collectionId !== undefined && typeof raw.collectionId !== 'string') {
-		throw error(400, 'Colección no válida');
-	}
 	return {
+		...readTexoroFilters({ ...raw, workIds: raw.titleIds }),
 		title: normalizeString(raw.title),
-		titleIds: normalizeStringList(raw.titleIds, 5_000),
-		titleLabels: normalizeStringList(raw.titleLabels, 5_000),
-		generalGenres: normalizeStringList(raw.generalGenres),
-		collectionId: normalizeString(raw.collectionId),
-		genres: normalizeStringList(raw.genres),
-		traditionalAuthorIds: normalizeStringList(raw.traditionalAuthorIds),
-		traditionalMatch: raw.traditionalMatch === 'and' ? 'and' : 'or',
-		stylometryAuthorIds: normalizeStringList(raw.stylometryAuthorIds),
-		stylometryMatch: raw.stylometryMatch === 'and' ? 'and' : 'or',
-		states: normalizeStringList(raw.states)
+		titleLabels: readFilterValues(raw.titleLabels)
 	};
 };
 
@@ -167,7 +103,7 @@ const normalizePayload = async (request: Request): Promise<TexoroExportPayload> 
 
 	return {
 		query,
-		structuredQuery: normalizeStructuredQuery(body?.structuredQuery),
+		...readTexoroConditions(body, true),
 		terms: normalizeTerms(body?.terms),
 		filters: normalizeFilters(body?.filters),
 		sort,
@@ -197,30 +133,12 @@ const formatCompactTraditional = (meta: NonNullable<SearchResult['meta']>): stri
 	return formatTraditionalAttributionCompact(meta.traditionalAttribution, 'Sin datos');
 };
 
-const collectAuthorIds = (set: AttributionSet): Set<string> => {
-	const authorIds = new Set<string>();
-	if (set.unresolved) return authorIds;
-	for (const group of set.groups) {
-		for (const member of group.members) {
-			const id = member.authorId?.trim();
-			if (id) authorIds.add(id);
-		}
-	}
-	return authorIds;
-};
-
-const matchesByMode = (haystack: Set<string>, selectedIds: string[], mode: 'or' | 'and'): boolean => {
-	if (selectedIds.length === 0) return true;
-	if (mode === 'and') return selectedIds.every((id) => haystack.has(id));
-	return selectedIds.some((id) => haystack.has(id));
-};
-
 const sumResultOccurrences = (result: SearchResult): number =>
 	result.matches.reduce((sum, match) => sum + (match.occurrences ?? 0), 0);
 
 const formatTitleFilter = (filters: TexoroExportFilters): string => {
 	if (filters.titleLabels.length > 0) return filters.titleLabels.join('; ');
-	if (filters.titleIds.length > 0) return filters.titleIds.join('; ');
+	if (filters.workIds.length > 0) return filters.workIds.join('; ');
 	return filters.title || 'Sin filtro';
 };
 
@@ -231,7 +149,7 @@ const filterResults = (
 	sortDirection: ResultSortDirection
 ): SearchResult[] => {
 	const normalizedTitle = normalizeText(filters.title);
-	const selectedWorkIds = new Set(filters.titleIds);
+	const selectedWorkIds = new Set(filters.workIds);
 	const filtered = execution.allResults
 		.filter((result) => {
 			const meta = result.meta;
@@ -244,24 +162,7 @@ const filterResults = (
 			if (filters.generalGenres.length > 0 && !filters.generalGenres.includes(meta.generalGenre?.trim() || 'Teatro')) return false;
 			if (filters.collectionId && !meta.collectionIds?.includes(filters.collectionId)) return false;
 			if (filters.genres.length > 0 && !filters.genres.includes(meta.genre)) return false;
-			if (
-				!matchesByMode(
-					collectAuthorIds(meta.traditionalAttribution),
-					filters.traditionalAuthorIds,
-					filters.traditionalMatch
-				)
-			) {
-				return false;
-			}
-			if (
-				!matchesByMode(
-					collectAuthorIds(meta.stylometryAttribution),
-					filters.stylometryAuthorIds,
-					filters.stylometryMatch
-				)
-			) {
-				return false;
-			}
+			// The engine already resolved alternative attributions and poem-level authorship.
 			if (filters.states.length > 0 && !filters.states.includes(meta.textState)) return false;
 			return true;
 		});
@@ -289,18 +190,21 @@ const defaultMatchLabel = (match: Pick<SearchResultMatch, 'kind' | 'source'>): s
 	return match.source;
 };
 
-const columnSafeLabel = (value: string): string => value.replace(/\s+/g, ' ').trim().slice(0, 120);
-
 const buildMatchColumns = (terms: SubmittedTermPayload[], results: SearchResult[]): SubmittedTermPayload[] => {
-	const byKey = new Map<string, SubmittedTermPayload>();
-	for (const term of terms) byKey.set(term.key, term);
+	// The engine reports a compound proximity as a single match. The form's
+	// component terms supply labels and order, never independent counts.
+	const columns = new Map<string, SubmittedTermPayload>();
 	for (const result of results) {
 		for (const match of result.matches) {
 			const key = keyForMatch(match);
-			if (!byKey.has(key)) byKey.set(key, { key, label: defaultMatchLabel(match), operator: null });
+			if (!columns.has(key)) columns.set(key, { key, label: defaultMatchLabel(match) });
 		}
 	}
-	return Array.from(byKey.values());
+	const ordered: SubmittedTermPayload[] = [];
+	for (const term of terms) {
+		if (columns.delete(term.key)) ordered.push(term);
+	}
+	return [...ordered, ...columns.values()];
 };
 
 const addWorksheetHeaderStyle = (worksheet: ExcelJS.Worksheet): void => {
@@ -325,7 +229,17 @@ const addKeyValueRows = (worksheet: ExcelJS.Worksheet, rows: Array<[string, stri
 		{ header: 'Campo', key: 'field', width: 36 },
 		{ header: 'Valor', key: 'value', width: 90 }
 	];
-	for (const [field, value] of rows) worksheet.addRow({ field, value });
+	for (const [field, value] of rows) {
+		// Thousands of selected titles or authors may exceed Excel's limit per cell.
+		let remaining = value;
+		while (typeof remaining === 'string' && remaining.length > EXCEL_CELL_MAX_LENGTH) {
+			const separator = remaining.lastIndexOf('; ', EXCEL_CELL_MAX_LENGTH);
+			const end = separator > 0 ? separator : EXCEL_CELL_MAX_LENGTH;
+			worksheet.addRow({ field, value: remaining.slice(0, end) });
+			remaining = remaining.slice(separator > 0 ? end + 2 : end);
+		}
+		worksheet.addRow({ field, value: remaining });
+	}
 	addWorksheetHeaderStyle(worksheet);
 	worksheet.getColumn('value').alignment = { wrapText: true, vertical: 'top' };
 };
@@ -437,7 +351,7 @@ const addResultsSheet = (
 		{ header: 'Total ocurrencias', key: 'totalOccurrences', width: 20 },
 		{ header: 'Palabras del texto', key: 'tokenCount', width: 18 },
 		...matchColumns.map((term, index) => ({
-			header: columnSafeLabel(term.label),
+			header: term.label,
 			key: `term_${index}`,
 			width: 18
 		}))
@@ -546,21 +460,15 @@ const addQuerySheet = (
 export const POST: RequestHandler = async ({ request }) => {
 	const startedAt = Date.now();
 	const payload = await normalizePayload(request);
+	const { title: _title, titleLabels: _titleLabels, ...filters } = payload.filters;
 	const options: SearchOptions = {
 		limit: 1,
 		maxPhraseVerificationDocs: 220,
 		snippetRadius: SNIPPET_RADIUS,
 		includeSnippets: false,
 		structuredQuery: payload.structuredQuery,
-		workIds: payload.filters.titleIds,
-		generalGenres: payload.filters.generalGenres,
-		collectionId: payload.filters.collectionId,
-		genres: payload.filters.genres,
-		states: payload.filters.states,
-		traditionalAuthorIds: payload.filters.traditionalAuthorIds,
-		traditionalMatch: payload.filters.traditionalMatch,
-		stylometryAuthorIds: payload.filters.stylometryAuthorIds,
-		stylometryMatch: payload.filters.stylometryMatch
+		structuredClauses: payload.structuredClauses,
+		...filters
 	};
 
 	try {

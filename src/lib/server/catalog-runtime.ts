@@ -167,6 +167,7 @@ interface InformeBibliographyEntryRaw {
 	type?: unknown;
 	author?: unknown;
 	authors?: unknown;
+	bibtexNote?: unknown;
 	year?: unknown;
 	title?: unknown;
 	journal?: unknown;
@@ -1659,13 +1660,14 @@ const asWorkAuthorshipType = (value: string): WorkAuthorshipType | null => {
 	return null;
 };
 
-const collectAuthorIds = (set: AttributionSet): Set<string> => {
+const collectAuthorIds = (set: AttributionSet, confidences: string[] = []): Set<string> => {
 	const authorIds = new Set<string>();
 	if (set.unresolved) return authorIds;
 
 	for (const group of set.groups) {
 		for (const member of group.members) {
 			if (!member.authorId) continue;
+			if (confidences.length && (!member.confidence || !confidences.includes(member.confidence))) continue;
 			authorIds.add(member.authorId);
 		}
 	}
@@ -1675,9 +1677,17 @@ const collectAuthorIds = (set: AttributionSet): Set<string> => {
 const matchesByMode = (
 	haystack: Set<string>,
 	selectedIds: string[],
-	matchMode: ExamenWorksMatchMode
+	matchMode: ExamenWorksMatchMode,
+	attribution?: AttributionSet,
+	confidences: string[] = []
 ): boolean => {
 	if (selectedIds.length === 0) return true;
+	if (matchMode === 'and' && selectedIds.length > 1 && attribution?.connector === 'or') {
+		return attribution.groups.some(({ members }) => selectedIds.every((id) =>
+			members.some((member) => member.authorId === id &&
+				(!confidences.length || (member.confidence && confidences.includes(member.confidence))))
+		));
+	}
 	if (matchMode === 'and') return selectedIds.every((candidate) => haystack.has(candidate));
 	return selectedIds.some((candidate) => haystack.has(candidate));
 };
@@ -1688,7 +1698,6 @@ interface ExamenWorkSearchRecord {
 	traditionalAuthorIds: Set<string>;
 	stylometryAuthorIds: Set<string>;
 	allAuthorIds: Set<string>;
-	stylometryConfidence: Set<Confidence>;
 	authorshipType: WorkAuthorshipType;
 	yearMonth: number | null;
 }
@@ -1697,15 +1706,6 @@ const toExamenWorkSearchRecord = (work: CatalogWork): ExamenWorkSearchRecord => 
 	const traditionalAuthorIds = collectAuthorIds(work.traditionalAttribution);
 	const stylometryAuthorIds = collectAuthorIds(work.stylometryAttribution);
 	const allAuthorIds = new Set([...traditionalAuthorIds, ...stylometryAuthorIds]);
-	const stylometryConfidence = new Set<Confidence>();
-
-	if (!work.stylometryAttribution.unresolved) {
-		for (const group of work.stylometryAttribution.groups) {
-			for (const member of group.members) {
-				if (member.confidence) stylometryConfidence.add(member.confidence);
-			}
-		}
-	}
 
 	return {
 		work,
@@ -1713,7 +1713,6 @@ const toExamenWorkSearchRecord = (work: CatalogWork): ExamenWorkSearchRecord => 
 		traditionalAuthorIds,
 		stylometryAuthorIds,
 		allAuthorIds,
-		stylometryConfidence,
 		authorshipType: inferWorkAuthorshipType(work),
 		yearMonth: parseYearMonth(work.addedOn)
 	};
@@ -1803,15 +1802,6 @@ const getCachedExamenFilteredRecords = (
 	return records;
 };
 
-const matchesConfidenceFilter = (
-	record: ExamenWorkSearchRecord,
-	selectedValues: string[]
-): boolean => {
-	if (selectedValues.length === 0) return true;
-	if (record.stylometryConfidence.size === 0) return false;
-	return selectedValues.some((selectedValue) => record.stylometryConfidence.has(selectedValue as Confidence));
-};
-
 const matchesDateRangeFilter = (
 	record: ExamenWorkSearchRecord,
 	filters: ExamenWorksFilters
@@ -1840,9 +1830,14 @@ const matchesExamenFilters = (
 	if (!titleTerms.every((term) => record.titleSearch.includes(term))) return false;
 	if (filters.genero.length > 0 && !filters.genero.includes(record.work.genre)) return false;
 	if (!matchesByMode(record.allAuthorIds, effectiveMainAuthors, 'or')) return false;
-	if (!matchesByMode(record.traditionalAuthorIds, filters.autor_trad, filters.autor_trad_match)) return false;
-	if (!matchesByMode(record.stylometryAuthorIds, filters.autor_esto, filters.autor_esto_match)) return false;
-	if (!matchesConfidenceFilter(record, filters.confianza)) return false;
+	if (!matchesByMode(record.traditionalAuthorIds, filters.autor_trad, filters.autor_trad_match,
+		record.work.traditionalAttribution)) return false;
+	const stylometryAuthorIds = filters.confianza.length
+		? collectAuthorIds(record.work.stylometryAttribution, filters.confianza)
+		: record.stylometryAuthorIds;
+	if (filters.confianza.length && !stylometryAuthorIds.size) return false;
+	if (!matchesByMode(stylometryAuthorIds, filters.autor_esto, filters.autor_esto_match,
+		record.work.stylometryAttribution, filters.confianza)) return false;
 	if (selectedAuthorshipValues.length > 0 && !selectedAuthorshipValues.includes(record.authorshipType)) return false;
 	if (filters.estado.length > 0 && !filters.estado.includes(record.work.textState)) return false;
 	if (hasValidDateRange && !matchesDateRangeFilter(record, filters)) return false;
@@ -1875,35 +1870,52 @@ const addAuthorFilter = (
 	args: SqlArg[],
 	authorIds: string[],
 	attributionType: string | null,
-	matchMode: ExamenWorksMatchMode
+	matchMode: ExamenWorksMatchMode,
+	confidences: string[] = []
 ): void => {
 	const ids = normalizeSqlFilterValues(authorIds);
-	if (ids.length === 0) return;
-	const typeCondition = attributionType ? ' AND wai.attribution_type = ?' : '';
-	const typeArgs = attributionType ? [attributionType] : [];
+	const selected = normalizeSqlFilterValues(confidences).flatMap((value) =>
+		value === 'no_concluyente' ? ['no_concluyente', 'sin_confianza'] : [value]
+	);
+	if (!ids.length && !selected.length) return;
 
-	if (matchMode === 'and') {
+	// work_author_index flattens alternatives. A joint attribution must be
+	// supported by a single hypothesis, including each member's confidence.
+	if (matchMode === 'and' && ids.length > 1 && attributionType) {
+		const joint = ['s.attribution_type = ?'];
+		args.push(attributionType);
+		addInFilter(joint, args, 'm.author_id', ids);
+		addInFilter(joint, args, 'm.confianza', selected);
 		conditions.push(
 			`w.id IN (
-				SELECT wai.work_id
-				FROM work_author_index wai
-				WHERE wai.author_id IN (${createPlaceholders(ids)})${typeCondition}
-				GROUP BY wai.work_id
-				HAVING COUNT(DISTINCT wai.author_id) = ?
+				SELECT s.work_id
+				FROM attribution_sets s
+				JOIN attribution_groups g ON g.attribution_set_id = s.id
+				JOIN attribution_members m ON m.attribution_group_id = g.id
+				WHERE ${joint.join(' AND ')}
+				GROUP BY s.id, CASE WHEN s.raw_expression LIKE '% OR %' THEN g.id ELSE 0 END
+				HAVING COUNT(DISTINCT m.author_id) = ?
 			)`
 		);
-		args.push(...ids, ...typeArgs, ids.length);
+		args.push(ids.length);
 		return;
 	}
 
+	// Match confidence on each author's own row before counting the requested authors.
+	const rowConditions: string[] = [];
+	if (attributionType) {
+		rowConditions.push('wai.attribution_type = ?');
+		args.push(attributionType);
+	}
+	addInFilter(rowConditions, args, 'wai.author_id', ids);
+	addInFilter(rowConditions, args, 'wai.confianza', selected);
 	conditions.push(
 		`w.id IN (
 			SELECT wai.work_id
 			FROM work_author_index wai
-			WHERE wai.author_id IN (${createPlaceholders(ids)})${typeCondition}
+			WHERE ${rowConditions.join(' AND ')}
 		)`
 	);
-	args.push(...ids, ...typeArgs);
 };
 
 const stylometryAuthorCountSql = `(
@@ -1970,23 +1982,6 @@ const addAuthorshipTypeFilter = async (conditions: string[], values: string[]): 
 	conditions.push(`${classification} IN (${selected.map((type) => `'${type}'`).join(', ')})`);
 };
 
-const addConfidenceFilter = (conditions: string[], args: SqlArg[], values: string[]): void => {
-	const selected = normalizeSqlFilterValues(values).flatMap((value) =>
-		value === 'no_concluyente' ? ['no_concluyente', 'sin_confianza'] : [value]
-	);
-	if (selected.length === 0) return;
-	conditions.push(
-		`EXISTS (
-			SELECT 1
-			FROM work_author_index wai
-			WHERE wai.work_id = w.id
-				AND wai.attribution_type = 'estilometria'
-				AND wai.confianza IN (${createPlaceholders(selected)})
-		)`
-	);
-	args.push(...selected);
-};
-
 const yearMonthSql = "CAST(REPLACE(SUBSTR(w.adicion, 1, 7), '/', '') AS INTEGER)";
 const validYearMonthSql = "w.adicion GLOB '[0-9][0-9][0-9][0-9][/-][0-9]*'";
 
@@ -2035,8 +2030,7 @@ const buildExamenWhereClause = async (filters: ExamenWorksFilters): Promise<SqlW
 	const mainAuthorDisabled = filters.autor_trad.length > 0 || filters.autor_esto.length > 0;
 	if (!mainAuthorDisabled) addAuthorFilter(conditions, args, filters.autor, null, 'or');
 	addAuthorFilter(conditions, args, filters.autor_trad, 'tradicional', filters.autor_trad_match);
-	addAuthorFilter(conditions, args, filters.autor_esto, 'estilometria', filters.autor_esto_match);
-	addConfidenceFilter(conditions, args, filters.confianza);
+	addAuthorFilter(conditions, args, filters.autor_esto, 'estilometria', filters.autor_esto_match, filters.confianza);
 	await addAuthorshipTypeFilter(conditions, filters.tipo_autoria);
 	addInFilter(conditions, args, "COALESCE(NULLIF(TRIM(w.estado_texto), ''), 'Sin estado')", filters.estado);
 	addDateRangeFilter(conditions, args, filters);
@@ -2495,6 +2489,7 @@ const buildWorkNetworkGraph = async (nearestPerWork = 3): Promise<WorkNetworkGra
 
 	const visibleLinkByPair = new Map<string, WorkNetworkGraph['links'][number]>();
 	const layoutLinkByPair = new Map<string, WorkNetworkGraph['links'][number]>();
+	const neighborsByWork = new Map<string, DistanceRow[]>();
 	for (const row of rows) {
 		if (normalizeDistanceAmbito(row.ambito) !== 'obracompleta') continue;
 		if (!workIds.has(row.work_id) || !workIds.has(row.related_work_id)) continue;
@@ -2512,6 +2507,11 @@ const buildWorkNetworkGraph = async (nearestPerWork = 3): Promise<WorkNetworkGra
 			layoutLinkByPair.set(key, candidate);
 		}
 		if (row.rank > limit) continue;
+		// El informe conserva el orden de cada obra aunque el dibujo comparta la arista.
+		const neighbors = neighborsByWork.get(row.work_id) ?? [];
+		neighbors.push({ rank: row.rank, relatedWorkId: row.related_work_id, distancia: row.distancia });
+		neighborsByWork.set(row.work_id, neighbors);
+
 		const currentVisible = visibleLinkByPair.get(key);
 		if (!currentVisible || currentVisible.distance > row.distancia) {
 			visibleLinkByPair.set(key, candidate);
@@ -2549,9 +2549,9 @@ const buildWorkNetworkGraph = async (nearestPerWork = 3): Promise<WorkNetworkGra
 				authors: traditionalAuthors,
 				traditionalAuthors,
 				stylometryAuthors,
+				neighbors: neighborsByWork.get(work.id) ?? [],
 				searchText: [
-					work.title,
-					...work.titleVariants,
+					buildWorkTitleSearchText(work.title, work.titleVariants),
 					work.genre,
 					...traditionalAuthors,
 					...stylometryAuthors
@@ -3377,7 +3377,9 @@ const buildBibtexFromBibLikeEntry = (raw: InformeBibliographyEntryRaw, id: strin
 		if (trimmed) fields.set(name, trimmed);
 	};
 
-	addField('author', asFieldString(raw.author) || asFieldString(raw.authors));
+	// La fórmula de pantalla puede contener apellidos con «y» y menciones de responsabilidad.
+	const authors = asFieldStringList(raw.authors);
+	addField('author', authors.join(' and ') || asFieldString(raw.author) || asFieldString(raw.authors));
 	addField('year', asFieldString(raw.year));
 	addField('title', asFieldString(raw.title));
 	addField('journal', asFieldString(raw.journal));
@@ -3391,7 +3393,7 @@ const buildBibtexFromBibLikeEntry = (raw: InformeBibliographyEntryRaw, id: strin
 
 	const details = asFieldString(raw.details);
 	const note = asFieldString(raw.note);
-	if (details || note) addField('note', [details, note].filter(Boolean).join('. '));
+	addField('note', [details, note, asFieldString(raw.bibtexNote)].filter(Boolean).join('. '));
 
 	if (fields.size === 0) return undefined;
 

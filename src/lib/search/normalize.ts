@@ -1,4 +1,5 @@
-﻿const TOKEN_REGEX = /[\p{L}\p{N}]+/gu;
+﻿// Keep in sync with scripts/build-search-index.mjs. Offsets refer to the unmodified text.
+const TOKEN_REGEX = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu;
 
 export interface NormalizedToken {
 	raw: string;
@@ -8,7 +9,7 @@ export interface NormalizedToken {
 }
 
 export const normalizePlainText = (input: string, preserveEnie = true): string => {
-	const lower = input.toLowerCase();
+	const lower = input.normalize('NFC').toLowerCase();
 	if (!preserveEnie) {
 		return lower.normalize('NFD').replace(/\p{M}+/gu, '');
 	}

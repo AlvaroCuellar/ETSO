@@ -32,6 +32,10 @@ Germán (2023).
    año, título y datos editoriales; añadir DOI o URL cuando corresponda. No cambiar
    una clave para corregir un título o una errata. El estado «En prensa» se declara
    en `note` y no equivale a publicación confirmada.
+   En trabajos colectivos, conservar en `author` la fórmula que se muestra en
+   pantalla y añadir en `authors` una lista ordenada de personas para BibTeX,
+   por ejemplo `["Cuéllar, Álvaro", "Vega García-Luengos, Germán"]`. Reservar
+   `bibtexNote` para indicaciones como la coordinación que ya figuren en `author`.
 2. Incorporar la clave a `views.comoCitarnos.sections[id=algunos-trabajos].entryKeys`
    en el orden deseado. Así aparece automáticamente en «Más información» de los
    informes que no la muestran arriba.

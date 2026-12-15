@@ -344,7 +344,8 @@
 		--site-header-bar-height: 4.75rem;
 	}
 
-	.mobile-nav-panel {
+	.mobile-nav-panel,
+	#language-selector-menu {
 		max-height: calc(100vh - var(--site-header-bar-height) - 1px);
 		max-height: calc(100dvh - var(--site-header-bar-height) - 1px);
 		overflow-y: auto;

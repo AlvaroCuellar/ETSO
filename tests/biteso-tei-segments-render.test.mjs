@@ -12,7 +12,8 @@ test('TEI shared pages have distinct anchors and logical segments claim no page 
 	const candidate = process.env.BITESO_UI_CANDIDATE;
 	const server = await createServer({ root, server: { middlewareMode: true }, appType: 'custom',
 		plugins: [{ name: 'biteso-candidate', enforce: 'pre', async load(id) {
-			if (id.split('?')[0] === path.join(root, 'src/routes/biteso/[id]/+page.svelte')) {
+			// Leave Svelte's virtual CSS subrequests to its own loader.
+			if (id === path.join(root, 'src/routes/biteso/[id]/+page.svelte')) {
 				// SSR renders closed navigation by default. Open the fixture's groups
 				// through initial state so its real href generation is exercised.
 				const source = await readFile(candidate || id.split('?')[0], 'utf8');

@@ -3,6 +3,7 @@
 		"etso-web": {
 			"entryType": "webpage",
 			"author": "Cuéllar, Álvaro y Germán Vega García-Luengos",
+			"authors": ["Cuéllar, Álvaro", "Vega García-Luengos, Germán"],
 			"title": "ETSO: Estilometría aplicada al Teatro del Siglo de Oro",
 			"details": "2017-2026",
 			"publisher": "Recurso web",
@@ -11,6 +12,7 @@
 		"texoro-web": {
 			"entryType": "webpage",
 			"author": "Cuéllar, Álvaro y Germán Vega García-Luengos",
+			"authors": ["Cuéllar, Álvaro", "Vega García-Luengos, Germán"],
 			"title": "TEXORO: Textos del Siglo de Oro",
 			"details": "2022-2026",
 			"publisher": "Recurso web",
@@ -19,6 +21,7 @@
 		"biteso-web": {
 			"entryType": "webpage",
 			"author": "Cuéllar, Álvaro y Germán Vega García-Luengos",
+			"authors": ["Cuéllar, Álvaro", "Vega García-Luengos, Germán"],
 			"title": "BITESO: Biblioteca digital del Teatro del Siglo de Oro",
 			"details": "2026",
 			"publisher": "Recurso web",
@@ -27,6 +30,7 @@
 		"red-3d-web": {
 			"entryType": "webpage",
 			"author": "Cuéllar, Álvaro y Germán Vega García-Luengos",
+			"authors": ["Cuéllar, Álvaro", "Vega García-Luengos, Germán"],
 			"title": "Red 3D: red estilométrica de obras del Teatro del Siglo de Oro",
 			"details": "2026",
 			"publisher": "Recurso web",
@@ -44,6 +48,7 @@
 		"rucio-vega-2025-ia-bne": {
 			"entryType": "incollection",
 			"author": "Rucio Zamorano, María José y Germán Vega García-Luengos",
+			"authors": ["Rucio Zamorano, María José", "Vega García-Luengos, Germán"],
 			"year": "2025",
 			"title": "«La IA en la Biblioteca Nacional de España: el proyecto ETSO y el fondo de manuscritos teatrales del Siglo de Oro»",
 			"containerTitle": "La Ciencia y el Arte X. Ciencias y tecnologías aplicadas a la conservación del patrimonio",
@@ -81,6 +86,7 @@
 		"cetso-web": {
 			"entryType": "webpage",
 			"author": "Cuéllar, Álvaro y Germán Vega García-Luengos",
+			"authors": ["Cuéllar, Álvaro", "Vega García-Luengos, Germán"],
 			"title": "CETSO: Corpus de Estilometría aplicada al Teatro del Siglo de Oro",
 			"details": "2017-2023",
 			"publisher": "Recurso web",
@@ -132,6 +138,7 @@
 		"cuellar-gonzalez-vega-2026-velez": {
 			"entryType": "article",
 			"author": "Cuéllar, Álvaro; Javier J. González Martínez y Germán Vega García-Luengos",
+			"authors": ["Cuéllar, Álvaro", "González Martínez, Javier J.", "Vega García-Luengos, Germán"],
 			"year": "2026",
 			"title": "«Propuestas novedosas para incrementar y depurar el repertorio dramático de Luis Vélez de Guevara»",
 			"journal": "Revista de Literatura",
@@ -141,6 +148,13 @@
 		"toselli-cuellar-boadas-vidal-sanchez-2026-writer-identification": {
 			"entryType": "article",
 			"author": "Toselli, Alejandro H.; Álvaro Cuéllar; Sònia Boadas; Enrique Vidal y Joan Andreu Sánchez",
+			"authors": [
+				"Toselli, Alejandro H.",
+				"Cuéllar, Álvaro",
+				"Boadas, Sònia",
+				"Vidal, Enrique",
+				"Sánchez, Joan Andreu"
+			],
 			"year": "2026",
 			"title": "Simple Handwritten Text Recognition Techniques for Highly Accurate Writer Identification",
 			"journal": "Pattern Analysis and Applications",
@@ -175,6 +189,7 @@
 		"cuellar-boadas-2025-calligraphic": {
 			"entryType": "article",
 			"author": "Cuéllar, Álvaro y Sònia Boadas",
+			"authors": ["Cuéllar, Álvaro", "Boadas, Sònia"],
 			"year": "2025",
 			"title": "Artificial Intelligence for Calligraphic Writer Identification: The Case of Lope de Vega’s Autographs",
 			"journal": "Hipogrifo. Revista de Literatura y Cultura del Siglo de Oro",
@@ -184,6 +199,13 @@
 		"toselli-cuellar-boadas-vidal-sanchez-2025-simplified-htr": {
 			"entryType": "incollection",
 			"author": "Toselli, Alejandro H.; Álvaro Cuéllar; Sònia Boadas; Enrique Vidal y Joan Andreu Sánchez",
+			"authors": [
+				"Toselli, Alejandro H.",
+				"Cuéllar, Álvaro",
+				"Boadas, Sònia",
+				"Vidal, Enrique",
+				"Sánchez, Joan Andreu"
+			],
 			"year": "2025",
 			"title": "Writer Identification Using Simplified Handwritten Text Recognition Models",
 			"containerTitle": "Pattern Recognition and Image Analysis. IbPRIA",
@@ -193,6 +215,7 @@
 		"cuellar-vega-2025-bandolero-solposto": {
 			"entryType": "article",
 			"author": "Cuéllar, Álvaro y Germán Vega García-Luengos",
+			"authors": ["Cuéllar, Álvaro", "Vega García-Luengos, Germán"],
 			"year": "2025",
 			"title": "«Crece el repertorio de Calderón con El bandolero Solposto, una nueva comedia en colaboración»",
 			"journal": "Anuario Calderoniano",
@@ -210,6 +233,7 @@
 		"de-la-rosa-cuellar-lehmann-2024-modernisa": {
 			"entryType": "article",
 			"author": "De la Rosa, Javier; Álvaro Cuéllar y Jörg Lehmann",
+			"authors": ["De la Rosa, Javier", "Cuéllar, Álvaro", "Lehmann, Jörg"],
 			"year": "2024",
 			"title": "The Moderniſa Project: orthographic modernization of Spanish golden age dramas with language models",
 			"journal": "Anuario Lope de Vega. Texto, literatura, cultura",
@@ -228,6 +252,26 @@
 		"cuellar-2023-coloso-espanol": {
 			"entryType": "article",
 			"author": "Cuéllar, Álvaro (coord.); Stefano Bazzaco; Alba Comino; Andrés Echavarría Peláez; José Manuel Fradejas Rueda; Francisco Gago Jover; Ana García Serrano; Raquel Liceras-Garrido; Patricia Murrieta-Flores; Humberto Olea Montero; Rocío Ortuño Casanova; Fernando J. Pancorbo; Milena Peralta Friedburg; Eva Sánchez-Salido; Rodrigo Vega Sánchez; Juan Carlos Vallejo Velásquez y Ezequiel Villani",
+			"authors": [
+				"Cuéllar, Álvaro",
+				"Bazzaco, Stefano",
+				"Comino, Alba",
+				"Echavarría Peláez, Andrés",
+				"Fradejas Rueda, José Manuel",
+				"Gago Jover, Francisco",
+				"García Serrano, Ana",
+				"Liceras-Garrido, Raquel",
+				"Murrieta-Flores, Patricia",
+				"Olea Montero, Humberto",
+				"Ortuño Casanova, Rocío",
+				"Pancorbo, Fernando J.",
+				"Peralta Friedburg, Milena",
+				"Sánchez-Salido, Eva",
+				"Vega Sánchez, Rodrigo",
+				"Vallejo Velásquez, Juan Carlos",
+				"Villani, Ezequiel"
+			],
+			"bibtexNote": "Coordinación de Álvaro Cuéllar",
 			"year": "2023",
 			"title": "«Coloso Español - Modelo general de transcripción con 11 millones de palabras»",
 			"publisher": "Transkribus",
@@ -264,6 +308,7 @@
 		"cuellar-vega-2023-francesa-laura-libro": {
 			"entryType": "book",
 			"author": "Cuéllar, Álvaro y Germán Vega García-Luengos",
+			"authors": ["Cuéllar, Álvaro", "Vega García-Luengos, Germán"],
 			"year": "2023",
 			"title": "La francesa Laura",
 			"note": "Bibl. Lope De Vega",
@@ -273,6 +318,7 @@
 		"cuellar-vega-2023-francesa-laura-articulo": {
 			"entryType": "article",
 			"author": "Cuéllar, Álvaro y Germán Vega García-Luengos",
+			"authors": ["Cuéllar, Álvaro", "Vega García-Luengos, Germán"],
 			"year": "2023",
 			"title": "«La francesa Laura. El hallazgo de una nueva comedia del Lope de Vega último»",
 			"journal": "Anuario Lope de Vega. Texto, literatura, cultura",
@@ -282,6 +328,7 @@
 		"cuellar-vega-2023-claramonte": {
 			"entryType": "article",
 			"author": "Cuéllar, Álvaro y Germán Vega García-Luengos",
+			"authors": ["Cuéllar, Álvaro", "Vega García-Luengos, Germán"],
 			"year": "2023",
 			"title": "«Un nuevo repertorio dramático para Andrés de Claramonte»",
 			"journal": "Hipogrifo. Revista de literatura y cultura del Siglo de Oro",
@@ -300,6 +347,7 @@
 		"martinez-carro-cuellar-2023-moretiana": {
 			"entryType": "incollection",
 			"author": "Martínez Carro, Elena y Álvaro Cuéllar",
+			"authors": ["Martínez Carro, Elena", "Cuéllar, Álvaro"],
 			"year": "2023",
 			"title": "«El periodo final de la dramaturgia moretiana (1655-1669): apuntes desde la estilometría»",
 			"details": "En Escudero Baztán, Juan Manuel (ed.), Bajo la égida calderoniana. Calderón y los dramaturgos de la segunda mitad del siglo XVII, pp. 165-198",
@@ -317,6 +365,7 @@
 		"campion-cuellar-2021-refundicion": {
 			"entryType": "article",
 			"author": "Campión Larumbe, Miguel y Álvaro Cuéllar",
+			"authors": ["Campión Larumbe, Miguel", "Cuéllar, Álvaro"],
 			"year": "2021",
 			"title": "«Discernir entre original y refundición en el teatro del Siglo de Oro a través de la estilometría: el caso de El mejor amigo, el muerto»",
 			"journal": "Talía. Revista de Estudios Teatrales",
@@ -1609,6 +1658,7 @@
 		"cuellar-ulla-vega-2027-infante-aragon": {
 			"entryType": "article",
 			"author": "Cuéllar, Álvaro, Alejandra Ulla Lorenzo y Germán Vega García-Luengos",
+			"authors": ["Cuéllar, Álvaro", "Ulla Lorenzo, Alejandra", "Vega García-Luengos, Germán"],
 			"year": "2027",
 			"title": "«El infante de Aragón y sus credenciales para considerarla una nueva comedia de Lope de Vega»",
 			"journal": "Anuario Lope de Vega. Texto, literatura, cultura",

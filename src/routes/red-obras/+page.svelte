@@ -10,7 +10,7 @@
 	import { normalizePlainText } from '$lib/search/normalize';
 	import { formatDisplayWorkTitle } from '$lib/utils/format-display-work-title';
 
-	import type { WorkNetworkGraph, WorkNetworkLink, WorkNetworkNode } from '$lib/domain/catalog';
+	import type { WorkNetworkGraph, WorkNetworkNode } from '$lib/domain/catalog';
 
 	const emptyGraph: WorkNetworkGraph = { nodes: [], links: [] };
 
@@ -134,18 +134,13 @@
 			.slice(0, 12)
 	);
 
-	const selectedLinks = $derived.by(() => {
-		if (!selectedId) return [];
-		return graph.links
-			.filter((link) => link.source === selectedId || link.target === selectedId)
-			.map((link) => ({
-				link,
-				node: nodeById.get(link.source === selectedId ? link.target : link.source)
-			}))
-			.filter((entry): entry is { link: WorkNetworkLink; node: WorkNetworkNode } => Boolean(entry.node))
-			.sort((a, b) => a.link.distance - b.link.distance)
-			.slice(0, MAX_DISPLAYED_CONNECTED_WORKS);
-	});
+	const selectedNeighbors = $derived(
+		(selectedNode?.neighbors ?? []).slice(0, MAX_DISPLAYED_CONNECTED_WORKS).flatMap((row) => {
+			const node = nodeById.get(row.relatedWorkId);
+			return node ? [{ node, distance: row.distancia }] : [];
+		})
+	);
+	const selectedNeighborIds = $derived(new Set(selectedNeighbors.map(({ node }) => node.id)));
 
 	const selectWork = (nodeId: string): void => {
 		if (graphUnavailable) {
@@ -186,7 +181,6 @@
 		let initialFocusTimeout: number | null = null;
 
 		const nodePositions = new Map<string, import('three').Vector3>();
-		const selectedNeighbors = new Set<string>();
 		const normalizedAuthorsByMode: Record<AttributionMode, Map<string, Set<string>>> = {
 			traditional: new Map(),
 			stylometry: new Map()
@@ -194,7 +188,7 @@
 
 		const init = async () => {
 			const response = await fetch('/data/red-obras.json', {
-				cache: 'force-cache',
+				cache: 'no-cache',
 				signal: abortController.signal
 			});
 			if (!response.ok) throw new Error(`No se pudo cargar el grafo: ${response.status}`);
@@ -337,7 +331,7 @@
 					if (!position) continue;
 					const isSelected = node.id === selectedId;
 					const isHovered = node.id === hoveredId;
-					const isNeighbor = selectedNeighbors.has(node.id);
+					const isNeighbor = selectedNeighborIds.has(node.id);
 					const isVisible = visible.has(node.id);
 					const nodeDegree = degree.get(node.id) ?? 1;
 					const base = 0.95 + Math.min(1.35, Math.log1p(nodeDegree) * 0.22);
@@ -371,21 +365,10 @@
 			};
 
 			const updateHighlight = () => {
-				selectedNeighbors.clear();
 				const selectedPosition = nodePositions.get(selectedId);
 				const positions: number[] = [];
 				if (selectedPosition) {
-					const closestLinks = graph.links
-						.map((link) => ({
-							link,
-							relatedId:
-								link.source === selectedId ? link.target : link.target === selectedId ? link.source : ''
-						}))
-						.filter((entry) => entry.relatedId)
-						.sort((a, b) => a.link.distance - b.link.distance)
-						.slice(0, MAX_DISPLAYED_CONNECTED_WORKS);
-					for (const { relatedId } of closestLinks) {
-						selectedNeighbors.add(relatedId);
+					for (const relatedId of selectedNeighborIds) {
 						const relatedPosition = nodePositions.get(relatedId);
 						if (!relatedPosition) continue;
 						positions.push(
@@ -412,7 +395,7 @@
 				const labelIds = new Set<string>();
 				if (selectedId) labelIds.add(selectedId);
 				if (hoveredId) labelIds.add(hoveredId);
-				for (const id of selectedNeighbors) labelIds.add(id);
+				for (const id of selectedNeighborIds) labelIds.add(id);
 				if (query) {
 					for (const node of visibleResults.slice(0, 24)) labelIds.add(node.id);
 				}
@@ -589,7 +572,7 @@
 					const top = ((1 - vector.y) / 2) * rect.height;
 					const cameraDistance = camera.position.distanceTo(position);
 					const baseRadius = Math.max(5.2, Math.min(18, 2200 / Math.max(85, cameraDistance)));
-					const active = node.id === hoveredId || selectedNeighbors.has(node.id);
+					const active = node.id === hoveredId || selectedNeighborIds.has(node.id);
 					nextMarkers.push({
 						id: `${node.id}:${assignment.author}`,
 						left,
@@ -1015,18 +998,18 @@
 						</div>
 					</div>
 
-					{#if selectedLinks.length > 0}
+					{#if selectedNeighbors.length > 0}
 						<div class="border-t border-border pt-3 md:border-l md:border-t-0 md:pl-4 md:pt-0">
 							<p class="m-0 mb-2 text-[0.72rem] font-bold uppercase tracking-[0.05em] text-text-soft">Obras conectadas (se indican las 3 más próximas)</p>
 							<div class="grid max-h-40 gap-2 overflow-auto pr-1">
-								{#each selectedLinks as entry}
+								{#each selectedNeighbors as entry}
 									<button
 										type="button"
 										class="grid rounded-md border border-border/80 bg-white/70 px-3 py-2 text-left text-[0.78rem] leading-[1.25] text-brand-blue hover:bg-surface-accent-blue"
 										onclick={() => selectWork(entry.node.id)}
 									>
 										<span data-i18n-skip class="font-semibold">{formatDisplayWorkTitle(entry.node.title)}</span>
-										<span class="text-text-soft">{entry.node.genre} · distancia {entry.link.distance.toFixed(3)}</span>
+										<span class="text-text-soft">{entry.node.genre} · distancia {entry.distance.toFixed(3)}</span>
 										<span class="text-text-soft">Trad.: <span data-i18n-skip={entry.node.traditionalAuthors.length > 0 || undefined}>{formatPeople(entry.node.traditionalAuthors)}</span></span>
 										<span class="text-text-soft">Estil.: <span data-i18n-skip={entry.node.stylometryAuthors.length > 0 || undefined}>{formatPeople(entry.node.stylometryAuthors)}</span></span>
 									</button>

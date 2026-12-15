@@ -829,7 +829,7 @@
 											<MatchToggle
 												name="autor_match_trad"
 												value={tradMatch}
-												helpText="OR muestra obras con cualquiera de los autores seleccionados. AND exige que estén todos."
+												helpText="OR admite cualquiera de los autores seleccionados. AND exige que todos figuren en una misma atribución."
 												onChange={(next) => {
 													tradMatch = next;
 												}}
@@ -858,7 +858,7 @@
 												<MatchToggle
 													name="autor_match_esto"
 													value={estoMatch}
-													helpText="OR muestra obras con cualquiera de los autores seleccionados. AND exige que estén todos."
+													helpText="OR admite cualquiera de los autores seleccionados. AND exige que todos figuren en una misma atribución."
 													onChange={(next) => {
 														estoMatch = next;
 													}}

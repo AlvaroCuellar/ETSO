@@ -7,7 +7,8 @@ import process from 'node:process';
 import { DatabaseSync } from 'node:sqlite';
 import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 
-const TOKEN_REGEX = /[\p{L}\p{N}]+/gu;
+// Match on the source text so UTF-8 positions include any combining marks.
+const TOKEN_REGEX = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu;
 const parseOptionalPositiveInt = (raw) => {
 	const value = Number.parseInt(raw, 10);
 	return Number.isFinite(value) && value > 0 ? value : null;
@@ -154,7 +155,7 @@ const stableCompare = (a, b) => {
 };
 
 const normalizePlainText = (input, preserveEnie) => {
-	const lower = input.toLowerCase();
+	const lower = input.normalize('NFC').toLowerCase();
 	if (!preserveEnie) {
 		return lower.normalize('NFD').replace(/\p{M}+/gu, '');
 	}

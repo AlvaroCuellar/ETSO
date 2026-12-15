@@ -5,8 +5,8 @@ import { buildSnippet, normalizePattern, normalizePlainText, tokenizeWithOffsets
 import {
 	assignDistinctProximitySpans,
 	orderProximityCandidates,
-	canonicalSpanPairKey,
-	canonicalSpanSetKey
+	canonicalSpanSetKey,
+	type TokenSpan
 } from './proximity-assignment';
 import { parseSearchQuery, parseStructuredQuery, parseStructuredSearchQuery } from './query';
 
@@ -127,6 +127,22 @@ const matchesByMode = (haystack: Set<string>, selectedIds: string[], mode: 'or' 
 	return selectedIds.some((id) => haystack.has(id));
 };
 
+const matchesAttribution = (
+	set: TexoroWorkMeta['traditionalAttribution'],
+	selectedIds: string[],
+	mode: 'or' | 'and'
+): boolean => {
+	if (!selectedIds.length) return true;
+	if (set.unresolved) return false;
+	// Each alternative may itself name a team. Never combine members of rival hypotheses.
+	if (mode === 'and' && set.connector === 'or') {
+		return set.groups.some(({ members }) =>
+			selectedIds.every((id) => members.some((member) => member.authorId?.trim() === id))
+		);
+	}
+	return matchesByMode(collectAuthorIds(set), selectedIds, mode);
+};
+
 const normalizeOptionList = (values: string[] | undefined): string[] =>
 	Array.from(new Set((values ?? []).map((value) => value.trim()).filter(Boolean)));
 
@@ -163,25 +179,8 @@ const matchesMetadataFilters = (meta: TexoroWorkMeta | undefined, filters: Norma
 	if (filters.generalGenres.length > 0 && !filters.generalGenres.includes(meta.generalGenre || 'Teatro')) return false;
 	if (filters.collectionId && !meta.collectionIds?.includes(filters.collectionId)) return false;
 	if (filters.states.length > 0 && !filters.states.includes(meta.textState)) return false;
-	if (
-		!matchesByMode(
-			collectAuthorIds(meta.traditionalAttribution),
-			filters.traditionalAuthorIds,
-			filters.traditionalMatch
-		)
-	) {
-		return false;
-	}
-	if (
-		!matchesByMode(
-			collectAuthorIds(meta.stylometryAttribution),
-			filters.stylometryAuthorIds,
-			filters.stylometryMatch
-		)
-	) {
-		return false;
-	}
-	return true;
+	return matchesAttribution(meta.traditionalAttribution, filters.traditionalAuthorIds, filters.traditionalMatch) &&
+		matchesAttribution(meta.stylometryAttribution, filters.stylometryAuthorIds, filters.stylometryMatch);
 };
 
 interface TermMeta {
@@ -231,18 +230,19 @@ interface RawOccurrenceHighlight {
 	tokenIndex: number;
 }
 
-type SimpleParsedClause = Extract<ParsedQueryClause, { kind: 'term' | 'phrase' }>;
-
-const simpleClausePatterns = (clause: SimpleParsedClause): string[] =>
-	clause.kind === 'term' ? [clause.pattern] : clause.patterns;
-
-const simpleClausesMatchSameOccurrences = (left: SimpleParsedClause, right: SimpleParsedClause): boolean => {
-	const leftPatterns = simpleClausePatterns(left);
-	const rightPatterns = simpleClausePatterns(right);
-	return (
-		leftPatterns.length === rightPatterns.length &&
-		leftPatterns.every((pattern, index) => pattern === rightPatterns[index])
-	);
+// Each term or phrase produces sorted spans of fixed width, at most one per start.
+// Only spans matched on both sides can occur again in a reversed pair.
+const sharedSpanStarts = (left: TokenSpan[], right: TokenSpan[]): Set<number> => {
+	const shared = new Set<number>();
+	let index = 0;
+	for (const span of left) {
+		while (index < right.length && right[index].tokenStart < span.tokenStart) index++;
+		if (index === right.length) break;
+		if (right[index].tokenStart === span.tokenStart && right[index].tokenEnd === span.tokenEnd) {
+			shared.add(span.tokenStart);
+		}
+	}
+	return shared;
 };
 
 interface TextLineRange {
@@ -1238,50 +1238,23 @@ export class TexoroSearchEngine {
 				.filter((span) => matchesAuthor(span.tokenStart + 1) && this.#sameSection(resolvedDocId!, span.tokenStart + 1, span.tokenEnd + 1));
 			const rightSpans = findPreparedSpans(prepared.tokens, proximity.right)
 				.filter((span) => matchesAuthor(span.tokenStart + 1) && this.#sameSection(resolvedDocId!, span.tokenStart + 1, span.tokenEnd + 1));
-			const seenUnorderedPairs =
-				proximity.order === 'any' &&
-				proximity.left.length === proximity.right.length &&
-				proximity.left.every((pattern, index) => pattern === proximity.right[index])
-					? new Set<string>()
-					: null;
-
-			for (const leftSpan of leftSpans) {
-				for (const rightSpan of rightSpans) {
-					if (!this.#sameSection(resolvedDocId!, Math.min(leftSpan.tokenStart, rightSpan.tokenStart) + 1, Math.max(leftSpan.tokenEnd, rightSpan.tokenEnd) + 1)) continue;
-					const gap = this.#proximityGap(leftSpan, rightSpan, proximity.order);
-					if (gap === null) continue;
-					if (gap > proximity.distance) {
-						if (rightSpan.tokenStart > leftSpan.tokenEnd) break;
-						continue;
-					}
-					if (seenUnorderedPairs) {
-						const pairKey = canonicalSpanPairKey(leftSpan, rightSpan);
-						if (seenUnorderedPairs.has(pairKey)) continue;
-						seenUnorderedPairs.add(pairKey);
-					}
-					count += 1;
-					if (items.length < maxItems) {
-						const first = leftSpan.start < rightSpan.start ? leftSpan : rightSpan;
-						const last = leftSpan.start < rightSpan.start ? rightSpan : leftSpan;
-						const snippet = buildOccurrenceSnippet(
-							first.start,
-							last.end,
-							[
-								{ start: leftSpan.start, end: leftSpan.end, tokenIndex: leftSpan.tokenStart + 1 },
-								{ start: rightSpan.start, end: rightSpan.end, tokenIndex: rightSpan.tokenStart + 1 }
-							]
-						);
-						items.push({
-							start: first.start,
-							end: last.end,
-							tokenIndex: Math.min(leftSpan.tokenStart, rightSpan.tokenStart) + 1,
-							tokenEndIndex: Math.max(leftSpan.tokenEnd, rightSpan.tokenEnd) + 1,
-							tokenCount: prepared.tokens.length,
-							...snippet
-						});
-					}
-				}
-			}
+			count = this.#countProximityPairs(resolvedDocId!, leftSpans, rightSpans, proximity, 1, (left, right) => {
+				if (items.length >= maxItems) return;
+				const first = left.start < right.start ? left : right;
+				const last = left.start < right.start ? right : left;
+				const snippet = buildOccurrenceSnippet(first.start, last.end, [
+					{ start: left.start, end: left.end, tokenIndex: left.tokenStart + 1 },
+					{ start: right.start, end: right.end, tokenIndex: right.tokenStart + 1 }
+				]);
+				items.push({
+					start: first.start,
+					end: last.end,
+					tokenIndex: first.tokenStart + 1,
+					tokenEndIndex: last.tokenEnd + 1,
+					tokenCount: prepared.tokens.length,
+					...snippet
+				});
+			});
 		} else if (match.kind === 'term') {
 			const regexes = patterns.map((pattern) => wildcardToRegex(pattern));
 			for (let index = 0; index < prepared.tokens.length; index += 1) {
@@ -1790,6 +1763,35 @@ export class TexoroSearchEngine {
 		return null;
 	}
 
+	#countProximityPairs<T extends TokenSpan>(
+		docId: number,
+		leftSpans: T[],
+		rightSpans: T[],
+		{ order, distance }: { order: 'any' | 'after' | 'before'; distance: number },
+		sectionOffset: 0 | 1,
+		onPair?: (left: T, right: T) => void
+	): number {
+		const shared = order === 'any' ? sharedSpanStarts(leftSpans, rightSpans) : null;
+		let count = 0;
+		let firstRight = 0;
+		for (const left of leftSpans) {
+			// Advance the distance window monotonically, even across section boundaries.
+			while (firstRight < rightSpans.length && rightSpans[firstRight].tokenEnd < left.tokenStart - distance - 1) firstRight++;
+			for (let index = firstRight; index < rightSpans.length; index++) {
+				const right = rightSpans[index];
+				if (right.tokenStart > left.tokenEnd + distance + 1) break;
+				if (this.#proximityGap(left, right, order) === null) continue;
+				if (right.tokenStart < left.tokenStart && shared?.has(left.tokenStart) && shared.has(right.tokenStart)) continue;
+				const start = Math.min(left.tokenStart, right.tokenStart) + sectionOffset;
+				const end = Math.max(left.tokenEnd, right.tokenEnd) + sectionOffset;
+				if (!this.#sameSection(docId, start, end)) continue;
+				count++;
+				onPair?.(left, right);
+			}
+		}
+		return count;
+	}
+
 	async #evaluateProximityClause(clause: Extract<ParsedQueryClause, { kind: 'proximity' }>, authorSections: AuthorSections): Promise<ClauseEvaluation> {
 		const [leftPositions, rightPositions] = await Promise.all([
 			this.#positionsForSimpleClause(clause.left, authorSections),
@@ -1801,29 +1803,7 @@ export class TexoroSearchEngine {
 		for (const [docId, leftOccurrences] of leftPositions) {
 			const rightOccurrences = rightPositions.get(docId);
 			if (!rightOccurrences || leftOccurrences.length === 0 || rightOccurrences.length === 0) continue;
-			let count = 0;
-			const seenUnorderedPairs =
-				clause.order === 'any' && simpleClausesMatchSameOccurrences(clause.left, clause.right)
-					? new Set<string>()
-					: null;
-
-			for (const left of leftOccurrences) {
-				for (const right of rightOccurrences) {
-					if (!this.#sameSection(docId, Math.min(left.tokenStart, right.tokenStart), Math.max(left.tokenEnd, right.tokenEnd))) continue;
-					const gap = this.#proximityGap(left, right, clause.order);
-					if (gap === null) continue;
-					if (gap > clause.distance) {
-						if (right.tokenStart > left.tokenEnd) break;
-						continue;
-					}
-					if (seenUnorderedPairs) {
-						const pairKey = canonicalSpanPairKey(left, right);
-						if (seenUnorderedPairs.has(pairKey)) continue;
-						seenUnorderedPairs.add(pairKey);
-					}
-					count += 1;
-				}
-			}
+			const count = this.#countProximityPairs(docId, leftOccurrences, rightOccurrences, clause, 0);
 			if (count <= 0) continue;
 			docs.add(docId);
 			scores.set(docId, count);

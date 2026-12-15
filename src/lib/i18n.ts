@@ -864,8 +864,8 @@ const esToEn: Record<string, string> = {
 	'condiciones contando la búsqueda principal.': 'conditions, counting the main search.',
 	'Modo de combinación de términos adicionales': 'Combination mode for additional terms',
 	'Modo de combinación de condiciones de proximidad': 'Combination mode for proximity conditions',
-	'OR muestra obras con cualquiera de los autores seleccionados. AND exige que estén todos.':
-		'OR shows works with any of the selected authors. AND requires all of them.',
+	'OR admite cualquiera de los autores seleccionados. AND exige que todos figuren en una misma atribución.':
+		'OR matches any selected author. AND requires all of them to appear in the same attribution.',
 	'Búsqueda textual': 'Text search',
 	'Consulta': 'Query',
 	'Frecuencia': 'Frequency',
@@ -1265,8 +1265,8 @@ const esToFr: Record<string, string> = {
 	'condiciones contando la búsqueda principal.': 'conditions en comptant la recherche principale.',
 	'Modo de combinación de términos adicionales': 'Mode de combinaison des termes additionnels',
 	'Modo de combinación de condiciones de proximidad': 'Mode de combinaison des conditions de proximité',
-	'OR muestra obras con cualquiera de los autores seleccionados. AND exige que estén todos.':
-		'OR affiche les œuvres avec l’un des auteurs sélectionnés. AND exige qu’ils soient tous présents.',
+	'OR admite cualquiera de los autores seleccionados. AND exige que todos figuren en una misma atribución.':
+		'OR accepte au moins un des auteurs sélectionnés. AND exige que tous figurent dans une même attribution.',
 	'Búsqueda textual': 'Recherche textuelle',
 	'Consulta': 'Requête',
 	'Frecuencia': 'Fréquence',

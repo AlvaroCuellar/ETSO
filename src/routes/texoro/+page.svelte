@@ -42,7 +42,7 @@
 	import ArrowUpNarrowWide from 'lucide-svelte/icons/arrow-up-narrow-wide';
 	import X from 'lucide-svelte/icons/x';
 
-	import { normalizePattern, normalizePlainText } from '$lib/search';
+	import { normalizePattern, tokenizeWithOffsets } from '$lib/search';
 	import { TEXORO_COLLECTIONS } from '$lib/search/collections';
 	import { canSearchWithFrequencies } from '$lib/search/frequency-query';
 	import {
@@ -332,13 +332,6 @@
 		value: string;
 	}
 
-	interface SnippetToken {
-		raw: string;
-		start: number;
-		end: number;
-		norm: string;
-	}
-
 	interface HighlightRange {
 		start: number;
 		end: number;
@@ -485,7 +478,7 @@
 	const TEXORO_PRIME_DEBOUNCE_MS = 500;
 	const TEXORO_STATS_REFRESH_MS = 10 * 60 * 1000;
 	const TEXORO_STATS_RETRY_MS = 30_000;
-	const QUERY_ALLOWED_PATTERN = /^[\p{L}\p{N}*?\s]+$/u;
+	const QUERY_ALLOWED_PATTERN = /^(?:[\p{L}\p{N}]\p{M}*|[*?\s])+$/u;
 	const SHOW_AUTOMATIC_CHARTS = false;
 	const RESULT_PREVIEW_OCCURRENCE_LIMIT = 10;
 	const INITIAL_PREVIEW_RESULT_COUNT = 3;
@@ -1188,7 +1181,7 @@
 		proximityModePillStyle = `width: ${button.offsetWidth}px; transform: translateX(${button.offsetLeft}px); opacity: 1;`;
 	};
 
-	const normalizeSearchValue = (value: string): string => value.trim().replace(/\s+/g, ' ');
+	const normalizeSearchValue = (value: string): string => value.normalize('NFC').trim().replace(/\s+/g, ' ');
 
 	const formatFormulaValue = (value: string): string => {
 		const normalized = normalizeSearchValue(value);
@@ -2331,18 +2324,7 @@
 		const eligible = assignments.filter((assignment) => assignment.regexes.length > 0);
 		if (eligible.length === 0) return [];
 
-		const wordRegex = /[\p{L}\p{N}]+/gu;
-		const tokens: SnippetToken[] = [];
-		for (const tokenMatch of snippet.matchAll(wordRegex)) {
-			const raw = tokenMatch[0];
-			const start = tokenMatch.index ?? 0;
-			tokens.push({
-				raw,
-				start,
-				end: start + raw.length,
-				norm: normalizePlainText(raw, preserveEnieForHighlight)
-			});
-		}
+		const tokens = tokenizeWithOffsets(snippet, preserveEnieForHighlight);
 
 		if (tokens.length === 0) return [];
 
@@ -3571,7 +3553,7 @@
 								<MatchToggle
 									name="texoro-trad-match"
 									value={tradMatch}
-									helpText="OR muestra obras con cualquiera de los autores seleccionados. AND exige que estén todos."
+									helpText="OR admite cualquiera de los autores seleccionados. AND exige que todos figuren en una misma atribución."
 									onChange={(next) => {
 										tradMatch = next;
 									}}
@@ -3599,7 +3581,7 @@
 								<MatchToggle
 									name="texoro-esto-match"
 									value={estoMatch}
-									helpText="OR muestra obras con cualquiera de los autores seleccionados. AND exige que estén todos."
+									helpText="OR admite cualquiera de los autores seleccionados. AND exige que todos figuren en una misma atribución."
 									onChange={(next) => {
 										estoMatch = next;
 									}}

@@ -70,6 +70,21 @@ test('author filters restrict poem counts, phrases, proximity, snippets and prev
   // Existing coauthored theatre keeps work-level authorship semantics.
   const ordinary = new Map([[id, { ...meta, generalGenre: 'Teatro', collectionSize: undefined }]]);
   assert.equal((await engine.search('amor', ordinary, opts(['cervantes']))).totalOccurrences, 4);
+  // The same names can occur in rival hypotheses, each with a genuine collaborator.
+  const teams = ['cervantes', 'lope'].map(authorId => ({ members: [{ authorId }, { authorId: 'correa' }] }));
+  for (const kind of ['traditional', 'stylometry']) {
+   const check = async (set, authors, match, expected) => {
+    const works = new Map([[id, { ...ordinary.get(id), [kind + 'Attribution']: set }]]);
+    const result = await engine.search('amor', works, { [kind + 'AuthorIds']: authors, [kind + 'Match']: match });
+    assert.equal(result.totalOccurrences, expected, kind + ' ' + authors.join(' ' + match + ' '));
+   };
+   const alternatives = { connector: 'or', groups: teams };
+   await check(alternatives, ['cervantes', 'lope'], 'and', 0);
+   await check(alternatives, ['cervantes', 'lope'], 'or', 4);
+   await check(alternatives, ['lope', 'correa'], 'and', 4);
+   await check({ connector: 'and', groups: teams }, ['cervantes', 'lope'], 'and', 4);
+   await check({ ...alternatives, unresolved: true }, ['lope', 'correa'], 'and', 0);
+  }
   // An old index must report unavailable filtering instead of a false zero.
   works.works[0].length = 7;
   await writeFile(join(output, 'works.json'), JSON.stringify(works));

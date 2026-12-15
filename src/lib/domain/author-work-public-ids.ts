@@ -18,11 +18,14 @@ type AuthorWorkSets = {
 	stylometry: Set<number>;
 };
 
-const attributionAuthorIds = (attribution: AttributionSet): Set<string> => {
+export const attributionAuthorIds = (attribution: AttributionSet): Set<string> => {
 	const authorIds = new Set<string>();
 	if (!attribution.unresolved) {
 		for (const group of attribution.groups) {
-			for (const member of group.members) authorIds.add(member.authorId);
+			for (const member of group.members) {
+				const id = member.authorId.trim();
+				if (id) authorIds.add(id);
+			}
 		}
 	}
 	return authorIds;

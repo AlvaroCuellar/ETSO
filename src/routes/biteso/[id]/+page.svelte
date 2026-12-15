@@ -88,6 +88,19 @@
 			section: 'صفحات العمل'
 		}
 	};
+	const additionLabels: Record<Locale, { margin: string; other: string }> = {
+		es: { margin: 'Adición marginal', other: 'Adición' },
+		en: { margin: 'Marginal addition', other: 'Addition' },
+		fr: { margin: 'Ajout en marge', other: 'Ajout' },
+		pt: { margin: 'Adição à margem', other: 'Adição' },
+		it: { margin: 'Aggiunta a margine', other: 'Aggiunta' },
+		de: { margin: 'Ergänzung am Rand', other: 'Ergänzung' },
+		zh: { margin: '页边增补', other: '增补' },
+		ja: { margin: '欄外の追記', other: '追記' },
+		ko: { margin: '여백에 추가된 글', other: '추가된 글' },
+		ru: { margin: 'Дополнение на полях', other: 'Дополнение' },
+		ar: { margin: 'إضافة في الهامش', other: 'إضافة' }
+	};
 	const displayWorkTitle = $derived.by(() => formatDisplayWorkTitle(data.work.title));
 	const displayBitesoTitle = $derived.by(() => `${translateText(data.locale, 'Texto digital de')} ${displayWorkTitle}`);
 	const publicationDateLabel = $derived.by(() => {
@@ -997,6 +1010,11 @@
 											data-i18n-skip
 										>
 											{block.speaker ?? ''}
+											{#if block.addition}
+												<span class="block font-medium normal-case tracking-normal text-text-accent-purple">
+													{additionLabels[data.locale][block.addition]}
+												</span>
+											{/if}
 										</div>
 										<div class="grid gap-1.5">
 											{#each block.lines ?? [] as line}

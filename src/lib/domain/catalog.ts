@@ -93,6 +93,7 @@ export interface WorkNetworkNode {
 	traditionalAuthors: string[];
 	stylometryAuthors: string[];
 	searchText: string;
+	neighbors: DistanceRow[];
 	x: number;
 	y: number;
 	z: number;
@@ -315,6 +316,7 @@ export interface BitesoTeiLine {
 
 export interface BitesoTeiBlock {
 	type: 'speech' | 'stage' | 'note';
+	addition?: 'margin' | 'other';
 	speaker?: string;
 	text?: string;
 	lines?: BitesoTeiLine[];

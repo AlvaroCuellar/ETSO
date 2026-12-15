@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import { isPoliantea, readPoliantea, type ReadingPage } from '$lib/polianteas';
 	import Breadcrumbs from '$lib/components/ui/Breadcrumbs.svelte';
 	import CitationSuggestionCard from '$lib/components/ui/CitationSuggestionCard.svelte';
 	import LegalCard from '$lib/components/ui/LegalCard.svelte';
@@ -299,6 +300,41 @@
 		return segments;
 	};
 
+	const streamed = $derived(isPoliantea(data.work.id));
+	const hasTei = $derived(streamed || Boolean(data.biteso.tei));
+	let streamedPages = $state.raw<ReadingPage[]>([]);
+	const readingPages = $derived<ReadingPage[]>(streamed ? streamedPages : data.biteso.tei?.pages ?? []);
+	let loading = $state(true);
+	let loadFailed = $state(false);
+	let retry = $state(0);
+
+	$effect(() => {
+		const { id } = data.work;
+		const slug = data.biteso.id;
+		void retry;
+		streamedPages = [];
+		if (!streamed) return;
+		const controller = new AbortController();
+		const { signal } = controller;
+		loading = true;
+		loadFailed = false;
+		void readPoliantea(id, slug, signal, (batch) => {
+			if (!signal.aborted) streamedPages = [...streamedPages, ...batch];
+		}).then(async () => {
+			if (signal.aborted) return;
+			loading = false;
+			await tick();
+			if (!signal.aborted && /^#tei-(page|jornada)-/.test(location.hash)) {
+				document.getElementById(location.hash.slice(1))?.scrollIntoView();
+			}
+		}).catch(() => {
+			if (signal.aborted) return;
+			loading = false;
+			loadFailed = true;
+		});
+		return () => controller.abort();
+	});
+
 	type TeiPageLocation = {
 		n?: string;
 		folio?: string;
@@ -316,7 +352,7 @@
 		return `Pag. ${page.n || page.folio || index + 1}`;
 	};
 	const teiPageAnchorIds = $derived.by(() => {
-		const pages = data.biteso.tei?.pages ?? [];
+		const pages = readingPages;
 		const bases = pages.map((page, index) => `tei-page-${page.n || index + 1}`);
 		const reserved = new Set(bases);
 		const used = new Set<string>();
@@ -335,10 +371,10 @@
 	const formatJornadaAnchorId = (page: { jornada?: { id?: string; n?: string } }, index: number): string =>
 		`tei-jornada-${page.jornada?.id || page.jornada?.n || index + 1}`;
 	const isFirstTeiPageOfJornada = (index: number): boolean => {
-		const current = data.biteso.tei?.pages[index]?.jornada?.id || data.biteso.tei?.pages[index]?.jornada?.n || '';
+		const current = readingPages[index]?.jornada?.id || readingPages[index]?.jornada?.n || '';
 		const previous =
 			index > 0
-				? data.biteso.tei?.pages[index - 1]?.jornada?.id || data.biteso.tei?.pages[index - 1]?.jornada?.n || ''
+				? readingPages[index - 1]?.jornada?.id || readingPages[index - 1]?.jornada?.n || ''
 				: '';
 		return Boolean(current) && current !== previous;
 	};
@@ -361,7 +397,7 @@
 			const marks: NavigationMark[] = [];
 			let lastJornadaId = '';
 
-			for (const [index, page] of data.biteso.tei?.pages.entries() ?? []) {
+			for (const [index, page] of readingPages.entries()) {
 				const pageId = formatTeiPageAnchorId(page, index);
 				const jornadaId = page.jornada?.id || page.jornada?.n || '';
 				if (jornadaId && jornadaId !== lastJornadaId) {
@@ -386,7 +422,7 @@
 		const groups: TeiNavigationGroup[] = [];
 		let currentGroup: TeiNavigationGroup | undefined;
 
-		for (const [index, page] of data.biteso.tei?.pages.entries() ?? []) {
+		for (const [index, page] of readingPages.entries()) {
 			const pageMark: NavigationMark = {
 				id: formatTeiPageAnchorId(page, index),
 				label: formatTeiPageLabel(page, index, true),
@@ -422,16 +458,25 @@
 
 		return groups;
 	});
-	const textNavigationMarks = $derived.by(() => (data.biteso.tei ? teiPageMarks : jornadaMarks));
+	const textNavigationMarks = $derived.by(() => (hasTei ? teiPageMarks : jornadaMarks));
 	const facsimileLabels = $derived(facsimileLabelsByLocale[data.locale] ?? facsimileLabelsByLocale.es);
-	const facsimileImages = $derived.by(() =>
-		[
-			data.work.facsimileFirstUrl
-				? { src: data.work.facsimileFirstUrl, label: facsimileLabels.first }
-				: undefined,
-			data.work.facsimileLastUrl ? { src: data.work.facsimileLastUrl, label: facsimileLabels.last } : undefined
-		].filter((item): item is { src: string; label: string } => Boolean(item))
-	);
+	const facsimileImages = $derived.by(() => {
+		const first = data.work.facsimileFirstUrl;
+		const last = data.work.facsimileLastUrl;
+		if (data.work.id === 'VITORIA_TheatroDiosesGentilidad' && first && last) {
+			const base = '/facsimiles/' + data.work.id + '/';
+			return [
+				{ src: first, label: facsimileLabels.first + ' · 1620' },
+				{ src: base + '1620_ultima_pagina_texto.jpg', label: facsimileLabels.last + ' · 1620' },
+				{ src: base + '1623_primera_pagina_texto.jpg', label: facsimileLabels.first + ' · 1623' },
+				{ src: last, label: facsimileLabels.last + ' · 1623' }
+			];
+		}
+		return [
+			first ? { src: first, label: facsimileLabels.first } : undefined,
+			last ? { src: last, label: facsimileLabels.last } : undefined
+		].filter((item): item is { src: string; label: string } => Boolean(item));
+	});
 
 	let activeTextAnchor = $state('biteso-text-start');
 	let isCorrectionFormOpen = $state(false);
@@ -504,23 +549,19 @@
 
 		let frame = 0;
 
-		const resolveTargets = (): HTMLElement[] =>
-			['biteso-text-start', ...textNavigationMarks.map((mark) => mark.id)]
-				.map((id) => document.getElementById(id))
-				.filter((element): element is HTMLElement => Boolean(element));
-
 		const updateActiveAnchor = (): void => {
 			frame = 0;
 			const threshold = Math.round(window.innerHeight * 0.34);
-			let current = 'biteso-text-start';
-
-			for (const target of resolveTargets()) {
-				if (target.getBoundingClientRect().top <= threshold) {
-					current = target.id;
-				}
+			const marks = textNavigationMarks;
+			let lo = 0;
+			let hi = marks.length;
+			while (lo < hi) {
+				const mid = (lo + hi) >>> 1;
+				const target = document.getElementById(marks[mid].id);
+				if (target && target.getBoundingClientRect().top <= threshold) lo = mid + 1;
+				else hi = mid;
 			}
-
-			activeTextAnchor = current;
+			activeTextAnchor = lo ? marks[lo - 1].id : 'biteso-text-start';
 		};
 
 		const requestUpdate = (): void => {
@@ -581,19 +622,29 @@
 			</LegalCard>
 
 			<LegalCard label="Licencia">
-				<p>
-					Este contenido se ofrece bajo la licencia Creative Commons CC BY-NC 4.0. Reutilización permitida
-					con cita; usos comerciales no permitidos.
-				</p>
-				<a
-					class="inline-flex w-fit items-center"
-					href="https://creativecommons.org/licenses/by-nc/4.0/deed.es"
-					target="_blank"
-					rel="noopener noreferrer"
-					aria-label="Ver detalles de la licencia Creative Commons CC BY-NC 4.0"
-				>
-					<img src={byNcLogo} alt="Licencia Creative Commons CC BY-NC 4.0" width="110" height="39" />
-				</a>
+				{#if data.work.id === 'TEXTOR_Epitheta_1607'}
+					<p>
+						Texto latino de <a href="https://github.com/nevenjovanovic/camena-neolatinlit/tree/771bb7f96826dfacdd920e48b8dfb2c33c52efe7/thesaurus">CAMENA Heidelberg–Mannheim</a>,
+						Ruediger Niehl, Reinhard Gruhl y Neven Jovanović
+						(<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>).
+						Adaptación y traducción automática al castellano bajo
+						<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+					</p>
+				{:else}
+					<p>
+						Este contenido se ofrece bajo la licencia Creative Commons CC BY-NC 4.0. Reutilización permitida
+						con cita; usos comerciales no permitidos.
+					</p>
+					<a
+						class="inline-flex w-fit items-center"
+						href="https://creativecommons.org/licenses/by-nc/4.0/deed.es"
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-label="Ver detalles de la licencia Creative Commons CC BY-NC 4.0"
+					>
+						<img src={byNcLogo} alt="Licencia Creative Commons CC BY-NC 4.0" width="110" height="39" />
+					</a>
+				{/if}
 			</LegalCard>
 		</div>
 
@@ -639,7 +690,7 @@
 			>
 				Proponer corrección
 			</InlineActionButton>
-			{#if data.biteso.tei}
+			{#if hasTei}
 				<div class="relative">
 					<InlineActionButton
 						type="button"
@@ -654,28 +705,39 @@
 						<div
 							class="absolute right-0 z-20 mt-2 grid min-w-56 gap-1 rounded-[8px] border border-border bg-white p-1.5 font-ui text-[0.82rem] shadow-lg"
 						>
-							<button
-								type="button"
-								disabled={!data.biteso.tei.downloads?.teiXml}
-								class="rounded-[6px] px-3 py-2 text-left text-text-main transition hover:bg-surface-soft hover:text-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-								onclick={() => downloadText('tei')}
-							>
-								TEI completo
-							</button>
-							<button
-								type="button"
-								class="rounded-[6px] px-3 py-2 text-left text-text-main transition hover:bg-surface-soft hover:text-brand-blue-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-								onclick={() => downloadText('txt-didascalias')}
-							>
-								TXT con didascalias
-							</button>
-							<button
-								type="button"
-								class="rounded-[6px] px-3 py-2 text-left text-text-main transition hover:bg-surface-soft hover:text-brand-blue-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-								onclick={() => downloadText('txt-verses')}
-							>
-								{hasTeiProse ? 'TXT sin didascalias' : 'TXT solo con versos'}
-							</button>
+							{#if streamed}
+								{#each ['tei', 'txt'] as format}
+									<a
+										href={'/biteso/' + data.biteso.id + '/archivo/' + format}
+										download
+										data-sveltekit-reload
+										class="rounded-[6px] px-3 py-2 text-left text-text-main hover:bg-surface-soft hover:text-brand-blue-dark"
+									>{format.toUpperCase()} completo</a>
+								{/each}
+							{:else if data.biteso.tei}
+								<button
+									type="button"
+									disabled={!data.biteso.tei.downloads?.teiXml}
+									class="rounded-[6px] px-3 py-2 text-left text-text-main transition hover:bg-surface-soft hover:text-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+									onclick={() => downloadText('tei')}
+								>
+									TEI completo
+								</button>
+								<button
+									type="button"
+									class="rounded-[6px] px-3 py-2 text-left text-text-main transition hover:bg-surface-soft hover:text-brand-blue-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+									onclick={() => downloadText('txt-didascalias')}
+								>
+									TXT con didascalias
+								</button>
+								<button
+									type="button"
+									class="rounded-[6px] px-3 py-2 text-left text-text-main transition hover:bg-surface-soft hover:text-brand-blue-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+									onclick={() => downloadText('txt-verses')}
+								>
+									{hasTeiProse ? 'TXT sin didascalias' : 'TXT solo con versos'}
+								</button>
+							{/if}
 						</div>
 					{/if}
 				</div>
@@ -708,8 +770,13 @@
 						BITESO es una biblioteca en construcción. Si has localizado una errata, una lectura mejorable o
 						una corrección textual, puedes proponernos una modificación. La propuesta no se publicará
 						automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será
-						reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o
-						explicar directamente qué habría que mejorar en el comentario.
+						reconocida en esta página.
+						{#if streamed}
+							Indica la página en el comentario y copia el fragmento con la corrección propuesta.
+						{:else}
+							Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente
+							qué habría que mejorar en el comentario.
+						{/if}
 					</p>
 				</div>
 
@@ -831,7 +898,7 @@
 					>
 						Inicio
 					</a>
-					{#if data.biteso.tei}
+					{#if hasTei}
 						{#each teiNavigationGroups as group}
 							<div class="mt-1.5 grid gap-1">
 								<button
@@ -887,8 +954,17 @@
 			<div
 				class="mx-auto grid w-full max-w-[82ch] gap-4 px-0 font-reading text-base leading-[1.8] text-text-main md:px-[clamp(0.5rem,2.8vw,2.25rem)]"
 			>
-				{#if data.biteso.tei}
-					{#each data.biteso.tei.pages as page, pageIndex}
+				{#if hasTei}
+					{#if streamed && loading}
+						<p role="status">Cargando el texto completo…</p>
+					{:else if streamed && loadFailed}
+						<p role="alert">
+							No se ha podido cargar el texto completo.
+							<button type="button" class="underline" onclick={() => retry++}>Volver a intentar</button>
+							o <a data-sveltekit-reload download href={'/biteso/' + data.biteso.id + '/archivo/txt'}>descargar el TXT</a>.
+						</p>
+					{/if}
+					{#each readingPages as page, pageIndex}
 						{#if isFirstTeiPageOfJornada(pageIndex)}
 							<h2
 								id={formatJornadaAnchorId(page, pageIndex)}
@@ -898,10 +974,11 @@
 								{page.jornada?.label}
 							</h2>
 						{/if}
-						<section id={formatTeiPageAnchorId(page, pageIndex)} class="grid scroll-mt-28 gap-3">
+						<section id={formatTeiPageAnchorId(page, pageIndex)} class="grid scroll-mt-28 gap-3" class:poliantea={streamed} data-i18n-skip={streamed ? '' : undefined}>
 							<h3 class="mt-8 mb-1 font-ui text-[0.82rem] font-bold uppercase tracking-[0.08em] text-text-accent-purple">
 								{formatTeiPageLabel(page, pageIndex)}
 							</h3>
+							{#if streamed && page.html}{@html page.html}{/if}
 							{#each page.blocks as block}
 								{#if block.type === 'stage'}
 									<p class="m-0 py-1 font-ui text-[0.92rem] leading-[1.65] text-text-soft italic" data-i18n-skip>
@@ -979,7 +1056,7 @@
 		>
 			Inicio
 		</a>
-		{#if data.biteso.tei}
+		{#if hasTei}
 			{#each teiNavigationGroups as group}
 				<div class="grid gap-1">
 					<button
@@ -1045,3 +1122,29 @@
 		<List class="h-[1.4rem] w-[1.4rem] stroke-[2.5px]" />
 	{/if}
 </button>
+
+<style>
+	.poliantea {
+		content-visibility: auto;
+		contain-intrinsic-size: auto 95rem;
+		overflow-wrap: anywhere;
+		min-width: 0;
+	}
+	.poliantea :global(p) {
+		color: #000;
+		margin: 0;
+		line-height: 1.75;
+		white-space: pre-wrap;
+	}
+	.poliantea :global(.translation) {
+		color: var(--color-brand-blue, #0d3f91);
+	}
+	.poliantea :global(p.translation) {
+		margin: -0.45rem 0 0.75rem;
+	}
+	@media print {
+		.poliantea {
+			content-visibility: visible;
+		}
+	}
+</style>

@@ -10,6 +10,11 @@ const CHIVALRY_COLLECTION = {
 	label: 'Libros de caballerías',
 	description: 'Los 14 libros de caballerías de la Universidad de Wisconsin–Madison.'
 };
+const POLIANTEAS_COLLECTION = {
+	id: 'polianteas',
+	label: 'Polianteas',
+	description: 'Polianteas, florilegios, diccionarios y tratados mitográficos.'
+};
 
 const AUTHOR_COLLECTIONS = [
 	{ id: 'lope-de-vega', label: 'Lope de Vega', authorId: 'vega_carpio_lope_de' },
@@ -27,7 +32,8 @@ export const TEXORO_COLLECTIONS = [
 		label,
 		description: 'Obras teatrales con atribución estilométrica segura o probable a este autor, incluidas participaciones y colaboraciones.'
 	})),
-	CHIVALRY_COLLECTION
+	CHIVALRY_COLLECTION,
+	POLIANTEAS_COLLECTION
 ];
 
 const collectionIdByLabel = new Map(TEXORO_COLLECTIONS.map(({ label, id }) => [label, id]));

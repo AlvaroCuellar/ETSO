@@ -167,48 +167,6 @@ const normalizePlainText = (input, preserveEnie) => {
 		.replaceAll(ENIE_MARKER, 'ñ');
 };
 
-const tokenize = (normalizedText) => normalizedText.match(TOKEN_REGEX) ?? [];
-
-const buildByteOffsets = (text) => {
-	const offsets = new Array(text.length + 1);
-	let bytes = 0;
-	for (let index = 0; index < text.length;) {
-		const codePoint = text.codePointAt(index);
-		const char = String.fromCodePoint(codePoint);
-		const width = char.length;
-		for (let offset = 0; offset < width; offset += 1) {
-			offsets[index + offset] = bytes;
-		}
-		bytes += Buffer.byteLength(char, 'utf8');
-		index += width;
-	}
-	offsets[text.length] = bytes;
-	return offsets;
-};
-
-const tokenizeWithOffsets = (rawText, preserveEnie) => {
-	const byteOffsets = buildByteOffsets(rawText);
-	const tokens = [];
-	let tokenIndex = 1;
-	for (const match of rawText.matchAll(TOKEN_REGEX)) {
-		const raw = match[0];
-		const start = match.index ?? 0;
-		const end = start + raw.length;
-		const norm = normalizePlainText(raw, preserveEnie);
-		if (!norm) continue;
-		tokens.push({
-			norm,
-			tokenIndex,
-			start,
-			end,
-			byteStart: byteOffsets[start],
-			byteEnd: byteOffsets[end]
-		});
-		tokenIndex += 1;
-	}
-	return tokens;
-};
-
 const estimateBytes = (value) => Buffer.byteLength(JSON.stringify(value), 'utf8');
 
 const chunkByTargetBytes = (items, targetBytes, estimateItemBytes) => {
@@ -334,29 +292,43 @@ const analyzeDocument = async ({ docId, fileName, input, encoding, preserveEnie 
 	const workId = basename(fileName, '.txt');
 	const filePath = join(input, fileName);
 	const rawText = await readFile(filePath, encoding);
-	const tokens = tokenizeWithOffsets(rawText, preserveEnie);
 	const localTf = new Map();
-	// Form feeds delimit independently authored texts inside a collection.
 	const sectionStarts = [1];
+	let tokenCount = 0;
 	let previousEnd = 0;
-	for (const token of tokens) {
-		if (rawText.slice(previousEnd, token.start).includes('\f') && token.tokenIndex > 1) {
-			sectionStarts.push(token.tokenIndex);
-		}
-		previousEnd = token.end;
+	let byteEnd = 0;
+	for (const match of rawText.matchAll(TOKEN_REGEX)) {
+		const raw = match[0];
+		const start = match.index;
+		const norm = normalizePlainText(raw, preserveEnie);
+		if (!norm) continue;
+		const gap = rawText.slice(previousEnd, start);
+		// Form feeds delimit independently authored texts inside a collection.
+		if (tokenCount && gap.includes('\f')) sectionStarts.push(tokenCount + 1);
+		const byteStart = byteEnd + Buffer.byteLength(gap);
+		byteEnd = byteStart + Buffer.byteLength(raw);
+		previousEnd = start + raw.length;
+		if (!localTf.has(norm)) localTf.set(norm, []);
+		localTf.get(norm).push(++tokenCount, byteStart, byteEnd);
 	}
 
-	for (const token of tokens) {
-		if (!localTf.has(token.norm)) localTf.set(token.norm, []);
-		localTf.get(token.norm).push([token.tokenIndex, token.byteStart, token.byteEnd]);
+	// Pack all triples for a document into one transferable buffer. No per-token
+	// objects are retained while the remaining documents are indexed.
+	const positions = new Uint32Array(tokenCount * 3);
+	const terms = [];
+	let offset = 0;
+	for (const [term, triples] of localTf) {
+		positions.set(triples, offset);
+		terms.push([term, offset, triples.length / 3]);
+		offset += triples.length;
 	}
-
 	return {
 		docId,
-		work: [docId, workId, fileName, `${workId}.txt`, tokens.length, rawText.length, ...(sectionStarts.length > 1 ? [sectionStarts] : [])],
+		work: [docId, workId, fileName, `${workId}.txt`, tokenCount, rawText.length, ...(sectionStarts.length > 1 ? [sectionStarts] : [])],
 		charCount: rawText.length,
-		tokenCount: tokens.length,
-		terms: Array.from(localTf.entries())
+		tokenCount,
+		terms,
+		positions
 	};
 };
 
@@ -364,19 +336,33 @@ const mergeDocument = (result, state) => {
 	state.works[result.docId] = result.work;
 	state.totalChars += result.charCount;
 	state.totalTokens += result.tokenCount;
+	state.positions[result.docId] = result.positions;
 
-	for (const [term, occurrences] of result.terms) {
+	for (const [term, offset, tf] of result.terms) {
 		let current = state.termStats.get(term);
 		if (!current) {
-			current = { cf: 0, df: 0, docTf: new Map(), docPositions: new Map() };
+			current = { cf: 0, docs: [] };
 			state.termStats.set(term, current);
 		}
-		current.cf += occurrences.length;
-		current.df += 1;
-		current.docTf.set(result.docId, occurrences.length);
-		current.docPositions.set(result.docId, occurrences);
+		current.cf += tf;
+		current.docs.push([result.docId, offset, tf]);
 	}
 };
+
+const postingRow = (entry) => [entry.termId, entry.docs.map(([docId, , tf]) => [docId, tf])];
+
+// Expand only the shard being sized or written, in the existing on-disk format.
+const positionRow = (entry, positions) => [
+	entry.termId,
+	entry.docs.map(([docId, offset, tf]) => {
+		const packed = positions[docId];
+		const occurrences = new Array(tf);
+		for (let i = 0; i < tf; i++, offset += 3) {
+			occurrences[i] = [packed[offset], packed[offset + 1], packed[offset + 2]];
+		}
+		return [docId, tf, occurrences];
+	})
+];
 
 const buildDocumentJob = (docId, fileNames, options) => ({
 	docId,
@@ -475,6 +461,7 @@ const buildIndex = async (options) => {
 
 	const state = {
 		works: new Array(fileNames.length),
+		positions: new Array(fileNames.length),
 		termStats: new Map(),
 		totalChars: 0,
 		totalTokens: 0
@@ -486,29 +473,16 @@ const buildIndex = async (options) => {
 
 	const sortedTerms = Array.from(termStats.entries()).sort((a, b) => stableCompare(a[0], b[0]));
 	const termEntries = sortedTerms.map(([term, stats], termId) => {
-		const postings = Array.from(stats.docTf.entries())
-			.map(([docId, tf]) => [docId, tf])
-			.sort((a, b) => a[0] - b[0]);
-		const positions = Array.from(stats.docPositions.entries())
-			.map(([docId, occurrences]) => [docId, occurrences.length, occurrences])
-			.sort((a, b) => a[0] - b[0]);
-		return {
-			termId,
-			term,
-			df: stats.df,
-			cf: stats.cf,
-			len: term.length,
-			postings,
-			positions
-		};
+		const docs = stats.docs.sort((a, b) => a[0] - b[0]);
+		return { termId, term, df: docs.length, cf: stats.cf, len: term.length, docs };
 	});
 
-	const totalPostingsPairs = termEntries.reduce((sum, entry) => sum + entry.postings.length, 0);
+	const totalPostingsPairs = termEntries.reduce((sum, entry) => sum + entry.df, 0);
 
 	const postingsChunks = chunkByTargetBytes(
 		termEntries,
 		options.postingsShardTargetBytes,
-		(entry) => estimateBytes([entry.termId, entry.postings]) + 1
+		(entry) => estimateBytes(postingRow(entry)) + 1
 	);
 
 	const postingsDir = join(options.output, 'postings');
@@ -542,7 +516,7 @@ const buildIndex = async (options) => {
 	const positionsChunks = chunkByTargetBytes(
 		termEntries,
 		options.positionsShardTargetBytes,
-		(entry) => estimateBytes([entry.termId, entry.positions]) + 1
+		(entry) => estimateBytes(positionRow(entry, state.positions)) + 1
 	);
 
 	for (let i = 0; i < positionsChunks.length; i += 1) {
@@ -672,7 +646,7 @@ const buildIndex = async (options) => {
 				schemaVersion: 'etso-search-postings-v1',
 				indexVersion,
 				shard,
-				postings: chunk.items.map((entry) => [entry.termId, entry.postings])
+				postings: chunk.items.map((entry) => postingRow(entry))
 			},
 			options.pretty
 		);
@@ -687,7 +661,7 @@ const buildIndex = async (options) => {
 				schemaVersion: 'etso-search-positions-v1',
 				indexVersion,
 				shard,
-				positions: chunk.items.map((entry) => [entry.termId, entry.positions])
+				positions: chunk.items.map((entry) => positionRow(entry, state.positions))
 			},
 			options.pretty
 		);
@@ -907,7 +881,8 @@ const runWorker = () => {
 			return;
 		}
 		try {
-			parentPort.postMessage({ result: await analyzeDocument(job) });
+			const result = await analyzeDocument(job);
+			parentPort.postMessage({ result }, [result.positions.buffer]);
 		} catch (error) {
 			parentPort.postMessage({ error: error instanceof Error ? error.message : String(error) });
 		}

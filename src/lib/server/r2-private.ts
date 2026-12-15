@@ -1,5 +1,5 @@
 import { createHash, createHmac } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { open, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { dev } from '$app/environment';
 
@@ -175,24 +175,45 @@ export const readPrivateR2Object = async (
 const signedR2Get = (key: string, range?: string): Promise<Response> =>
 	readPrivateR2Object(assertR2Config(), key, range);
 
-const loadPrivateTextByFileName = async (fileName: string): Promise<string | null> => {
+const openPrivateTextFromR2 = async (fileName: string): Promise<Response | null> => {
 	const { textPrefix } = assertR2Config();
-	const startedAt = Date.now();
 
 	for (const prefix of uniqueTextPrefixes(textPrefix)) {
 		const response = await signedR2Get(joinTextKey(prefix, fileName));
-		if (response.status === 404) continue;
-		if (!response.ok) {
+		if (response.ok) return response;
+		await response.body?.cancel();
+		if (response.status !== 404) {
 			throw new Error(`No se pudo leer texto privado desde R2: ${response.status}`);
 		}
-
-		const text = await response.text();
-		logSlowR2('text read', startedAt, fileName);
-		return text;
 	}
 
-	logSlowR2('text miss', startedAt, fileName);
 	return null;
+};
+
+export const streamPrivateTextByTextKey = async (
+	textKey: string
+): Promise<ReadableStream<Uint8Array> | null> => {
+	const fileName = ensurePlainFileName(textKey);
+	if (dev && env.LOCAL_CATALOG_ONLY === 'true') {
+		const directory = env.LOCAL_TEXORO_TEXTS_PATH?.trim();
+		if (!directory) throw new Error('Falta LOCAL_TEXORO_TEXTS_PATH para la vista local');
+		try {
+			const file = await open(resolve(directory, fileName), 'r');
+			return file.readableWebStream({ autoClose: true }) as ReadableStream<Uint8Array>;
+		} catch (cause) {
+			if ((cause as NodeJS.ErrnoException).code === 'ENOENT') return null;
+			throw cause;
+		}
+	}
+	return (await openPrivateTextFromR2(fileName))?.body ?? null;
+};
+
+const loadPrivateTextByFileName = async (fileName: string): Promise<string | null> => {
+	const startedAt = Date.now();
+	const response = await openPrivateTextFromR2(fileName);
+	const text = response ? await response.text() : null;
+	logSlowR2(response ? 'text read' : 'text miss', startedAt, fileName);
+	return text;
 };
 
 export const readPrivateTextByTextKey = async (textKey: string): Promise<string | null> => {

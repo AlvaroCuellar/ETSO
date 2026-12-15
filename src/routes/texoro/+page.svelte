@@ -1645,7 +1645,7 @@
 		resultsPage = 1;
 		resultSort = 'occurrences';
 		resultSortDirection = 'desc';
-		syncResultSortUrl();
+		syncResultSortUrl(true);
 		isSearching = false;
 		isPreparingResults = false;
 		searchError = '';
@@ -2668,8 +2668,12 @@
 		prefetchResultsPage(nextPage, 'top');
 	};
 
-	const syncResultSortUrl = (): void => {
+	const syncResultSortUrl = (clearLinkedSearch = false): void => {
 		const url = new URL(window.location.href);
+		if (clearLinkedSearch && url.searchParams.has('coleccion')) {
+			url.searchParams.delete('coleccion');
+			url.searchParams.delete('q');
+		}
 		if (resultSort === 'occurrences' && resultSortDirection === 'desc') {
 			url.searchParams.delete('orden');
 			url.searchParams.delete('direccion');
@@ -2784,6 +2788,12 @@
 
 	onMount(() => {
 		frequencyWorkerInUse = true;
+		const collection = page.url.searchParams.get('coleccion');
+		if (collection && collectionLabelById.has(collection)) {
+			selectedCollectionId = collection;
+			mainQuery = page.url.searchParams.get('q')?.trim() ?? '';
+			if (mainQuery) void submitSearch();
+		}
 		const frequencyWarmupTimer = data.frequencyIndexBaseUrl
 			? window.setTimeout(() => {
 				void initializeFrequencyWorker()
@@ -2830,8 +2840,9 @@
 		};
 	});
 
-	const submitSearch = async (event: SubmitEvent): Promise<void> => {
-		event.preventDefault();
+	const submitSearch = async (event?: SubmitEvent): Promise<void> => {
+		event?.preventDefault();
+		if (event && page.url.searchParams.has('coleccion')) syncResultSortUrl(true);
 		searchError = '';
 		exportError = '';
 		searchExecution = null;

@@ -1,3 +1,4 @@
+import { isPoliantea } from '$lib/polianteas';
 import { withLegacyAttributionColumns } from '$lib/server/catalog-schema-compat';
 import { resolveStylometryResult } from '$lib/utils/stylometry-result';
 import { createClient } from '@libsql/client';
@@ -2938,6 +2939,9 @@ const buildWorkNetworkGraph = async (nearestPerWork = 3): Promise<WorkNetworkGra
 	return { nodes, links };
 };
 
+export const getBitesoCreditsByWorkId = async (id: string) =>
+	parseBitesoCredits((await getSnapshot()).bitesoNameByWorkId.get(id));
+
 const getBitesoForWork = async (
 	work: CatalogWork | undefined,
 	snapshot: Snapshot
@@ -2945,11 +2949,12 @@ const getBitesoForWork = async (
 	if (!work) return undefined;
 	if (!work.textLinks.some((link) => link.kind === 'biteso')) return undefined;
 
-	const text = await readPrivateTextByWorkId(work.id);
-	if (!text) return undefined;
+	const streamed = isPoliantea(work.id);
+	const text = streamed ? '' : (await readPrivateTextByWorkId(work.id) ?? '');
+	if (!streamed && !text) return undefined;
 	const bitesoCredits = parseBitesoCredits(snapshot.bitesoNameByWorkId.get(work.id));
 	let tei: BitesoTeiViewer | undefined;
-	if (work.hasTeiViewer) {
+	if (work.hasTeiViewer && !streamed) {
 		const rawTei = await readPrivateTextByTextKey(`${work.id}.tei.json`);
 		if (rawTei) {
 			try {
@@ -2966,7 +2971,7 @@ const getBitesoForWork = async (
 		bitesoNombre: bitesoCredits.nombre,
 		bitesoRevisores: bitesoCredits.revisores,
 		title: `Texto digital de ${work.title}`,
-		text: tei ? text : formatBitesoJornadas(text, (bitesoJornadasSource as Record<string, BitesoJornadas>)[work.id]),
+		text: tei || streamed ? text : formatBitesoJornadas(text, (bitesoJornadasSource as Record<string, BitesoJornadas>)[work.id]),
 		tei
 	};
 };

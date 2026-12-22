@@ -64,7 +64,14 @@ export const createOrganizationJsonLd = (name = SITE_NAME) => ({
 	'@type': ['Organization', 'ResearchProject'],
 	name,
 	alternateName: SITE_SHORT_NAME,
-	url: SITE_URL
+	url: SITE_URL,
+	member: {
+		'@type': 'Person',
+		'@id': 'https://www.alvarocuellar.com/#person',
+		name: 'Álvaro Cuéllar',
+		url: 'https://www.alvarocuellar.com/',
+		sameAs: ['https://www.wikidata.org/entity/Q142875818']
+	}
 });
 
 export const createWebPageJsonLd = ({

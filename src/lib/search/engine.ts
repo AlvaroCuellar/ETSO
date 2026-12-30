@@ -1853,7 +1853,8 @@ export class TexoroSearchEngine {
 
 	async #positionsForSimpleClause(
 		clause: Extract<ParsedQueryClause, { kind: 'term' | 'phrase' }>,
-		authorSections: AuthorSections
+		authorSections: AuthorSections,
+		candidates?: ReadonlySet<number>
 	): Promise<Map<number, ClausePositionOccurrence[]>> {
 		if (clause.kind === 'term') {
 			const termIds = await this.#resolvePatternTermIds(clause.pattern);
@@ -1861,15 +1862,12 @@ export class TexoroSearchEngine {
 			for (const termId of termIds) {
 				const docs = await this.#getPositionsForTerm(termId);
 				for (const [docId, , occurrences] of docs) {
+					if (candidates && !candidates.has(docId)) continue;
 					const current = byDoc.get(docId) ?? [];
-					current.push(
-						...occurrences.filter(([tokenIndex]) => this.#matchesAuthorSection(docId, tokenIndex, authorSections)).map((occurrence) => ({
-							tokenStart: occurrence[0],
-							tokenEnd: occurrence[0],
-							byteStart: occurrence[1],
-							byteEnd: occurrence[2]
-						}))
-					);
+					for (const [tokenStart, byteStart, byteEnd] of occurrences) {
+						if (!this.#matchesAuthorSection(docId, tokenStart, authorSections)) continue;
+						current.push({ tokenStart, tokenEnd: tokenStart, byteStart, byteEnd });
+					}
 					byDoc.set(docId, current);
 				}
 			}
@@ -1879,9 +1877,21 @@ export class TexoroSearchEngine {
 			return byDoc;
 		}
 
+		// Intersect document postings before expanding positions for common words.
+		let eligible: Set<number> | undefined;
+		for (const pattern of clause.patterns) {
+			const docs = new Set<number>();
+			for (const termId of await this.#resolvePatternTermIds(pattern)) {
+				for (const [docId] of await this.#getPostingsForTerm(termId)) {
+					if (!eligible || eligible.has(docId)) docs.add(docId);
+				}
+			}
+			if (!docs.size) return new Map();
+			eligible = docs;
+		}
 		const patternDocs: Array<Map<number, ClausePositionOccurrence[]>> = [];
 		for (const pattern of clause.patterns) {
-			patternDocs.push(await this.#positionsForSimpleClause({ kind: 'term', pattern }, authorSections));
+			patternDocs.push(await this.#positionsForSimpleClause({ kind: 'term', pattern }, authorSections, eligible));
 		}
 		if (patternDocs.length === 0) return new Map();
 
@@ -2016,7 +2026,7 @@ export class TexoroSearchEngine {
 		for (const [length, ids] of lengths) {
 			if (length < minLength) continue;
 			if (length > maxLength) continue;
-			selected.push(...ids);
+			for (const id of ids) selected.push(id);
 		}
 		return selected.length > 0 ? selected.sort((a, b) => a - b) : [];
 	}

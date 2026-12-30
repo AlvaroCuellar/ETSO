@@ -15,6 +15,7 @@ test('proximity counts agree with displayed pairs and groups for wildcards, repe
   const input = join(root, 'texts'), output = join(root, 'index'), modules = join(root, 'modules');
   await mkdir(input); await mkdir(modules);
   const texts = new Map([
+   ['large', 'y '.repeat(150000) + 'duelos y quebrantos'],
    ['pairs', 'amor amor amores amor\n\f\namor amor'],
    ['pair-phrases', 'luz azul luz azul luz azules luz azul'],
    ['repeated', 'amor amor vida vida vida vida vida vida vida amor amor cielo'],
@@ -40,6 +41,9 @@ test('proximity counts agree with displayed pairs and groups for wildcards, repe
   const engine = new TexoroSearchEngine({ indexBaseUrl: `http://127.0.0.1:${server.address().port}`, textLoader: async (id) => texts.get(id.replace(/\.txt$/, '')), cacheInIndexedDb: false });
   const attribution = { groups: [], connector: 'and' };
   const metadata = new Map(works.works.map((row) => [row[1], { id: row[1], inAuthorshipExam: false, title: row[1], titleVariants: [], slug: row[1], genre: 'Comedia', textState: '', shortSummary: '', textLinks: [], traditionalAttribution: attribution, stylometryAttribution: attribution }]));
+  const phrase = 'duelos y quebrantos';
+  const exact = await engine.search(phrase, metadata, { structuredQuery: { main: phrase } });
+  assert.equal(exact.allResults.find(row => row.workId === 'large')?.matches[0].occurrences, 1);
   const verifyPair = async (id, main, value, order, distance, expected) => {
    const structuredQuery = { main, proximityTerms: [{ value, order, distance }] };
    const found = await engine.search(main, metadata, { workIds: [id], structuredQuery });

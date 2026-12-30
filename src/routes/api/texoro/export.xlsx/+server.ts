@@ -29,14 +29,16 @@ import type {
 } from '$lib/search';
 
 const CONTEXT_EXPORT_LIMIT_PER_WORK = 100;
-const RESULT_EXPORT_LIMIT = 100_000;
+// Bound both dense matches and sparse searches, including empty detail responses.
+const CONTEXT_EXPORT_LIMIT = 2_000;
+const CONTEXT_REQUEST_LIMIT = 200;
 const EXCEL_CELL_MAX_LENGTH = 32_767;
 const SNIPPET_RADIUS = 115;
 const LINE_CONTEXT = 3;
 const SLOW_API_LOG_MS = 1_500;
 const UNRESOLVED_ATTRIBUTION_LABEL = 'El análisis no apunta hacia ningún autor';
 const CONTEXT_LIMIT_NOTICE =
-	'Para evitar la saturación de la base de datos, se limita la recuperación de ocurrencias a 100 por obra como máximo. Si necesitas los listados completos, contacta con el equipo de ETSO.';
+	`Hasta ${CONTEXT_EXPORT_LIMIT_PER_WORK} contextos por obra, ${CONTEXT_EXPORT_LIMIT} por archivo y ${CONTEXT_REQUEST_LIMIT} consultas de detalle, en el orden de los resultados. Para obtener el listado completo, contacta con el equipo de ETSO.`;
 
 interface SubmittedTermPayload {
 	key: string;
@@ -133,7 +135,8 @@ const formatCompactTraditional = (meta: NonNullable<SearchResult['meta']>): stri
 	return formatTraditionalAttributionCompact(meta.traditionalAttribution, 'Sin datos');
 };
 
-const sumResultOccurrences = (result: SearchResult): number =>
+// Context rows are per term, including overlapping alternatives.
+const sumContextRows = (result: SearchResult): number =>
 	result.matches.reduce((sum, match) => sum + (match.occurrences ?? 0), 0);
 
 const formatTitleFilter = (filters: TexoroExportFilters): string => {
@@ -166,7 +169,7 @@ const filterResults = (
 			if (filters.states.length > 0 && !filters.states.includes(meta.textState)) return false;
 			return true;
 		});
-	return sortSearchResults(filtered, sort, sortDirection, 'es').slice(0, RESULT_EXPORT_LIMIT);
+	return sortSearchResults(filtered, sort, sortDirection, 'es');
 };
 
 const keyForMatch = (match: Pick<SearchResultMatch, 'kind' | 'source'>): string => `${match.kind}:${match.source}`;
@@ -264,11 +267,12 @@ const buildOccurrenceRows = async (
 	matchColumns: SubmittedTermPayload[]
 ): Promise<OccurrenceExportRow[]> => {
 	const rows: OccurrenceExportRow[] = [];
+	let requests = 0;
+	const matchOrder = new Map(matchColumns.map((term, index) => [term.key, index]));
 	const labelByKey = new Map(matchColumns.map((term) => [term.key, term.label]));
 
 	for (const result of results) {
 		let workContextCount = 0;
-		const matchOrder = new Map(matchColumns.map((term, index) => [term.key, index]));
 		const matches = result.matches
 			.slice()
 			.sort(
@@ -280,7 +284,13 @@ const buildOccurrenceRows = async (
 
 		for (const match of matches) {
 			if (workContextCount >= CONTEXT_EXPORT_LIMIT_PER_WORK) break;
-			const remaining = CONTEXT_EXPORT_LIMIT_PER_WORK - workContextCount;
+			if (match.occurrences <= 0) continue;
+			if (requests >= CONTEXT_REQUEST_LIMIT || rows.length >= CONTEXT_EXPORT_LIMIT) return rows;
+			const remaining = Math.min(
+				CONTEXT_EXPORT_LIMIT_PER_WORK - workContextCount,
+				CONTEXT_EXPORT_LIMIT - rows.length
+			);
+			requests += 1;
 			const details = await engine.getOccurrencesForMatch(
 				{ docId: result.docId, workId: result.workId, publicId: result.publicId },
 				match,
@@ -291,7 +301,7 @@ const buildOccurrenceRows = async (
 					lineContext: LINE_CONTEXT
 				}
 			);
-			for (const item of details.items) {
+			for (const item of details.items.slice(0, remaining)) {
 				rows.push({
 					result,
 					match,
@@ -299,7 +309,6 @@ const buildOccurrenceRows = async (
 					item
 				});
 				workContextCount += 1;
-				if (workContextCount >= CONTEXT_EXPORT_LIMIT_PER_WORK) break;
 			}
 		}
 	}
@@ -369,7 +378,7 @@ const addResultsSheet = (
 			collectionSize: meta?.collectionSize ?? '',
 			textState: meta?.textState?.trim() || 'Sin estado',
 			...authorshipValues(meta),
-			totalOccurrences: sumResultOccurrences(result),
+			totalOccurrences: result.totalOccurrences ?? sumContextRows(result),
 			tokenCount: result.docTokenCount
 		};
 		matchColumns.forEach((term, termIndex) => {
@@ -380,7 +389,7 @@ const addResultsSheet = (
 	applyReadableCells(worksheet);
 };
 
-const addOccurrencesSheet = (workbook: ExcelJS.Workbook, rows: OccurrenceExportRow[], results: SearchResult[]): void => {
+const addOccurrencesSheet = (workbook: ExcelJS.Workbook, rows: OccurrenceExportRow[], results: SearchResult[], partial: boolean): void => {
 	const worksheet = workbook.addWorksheet('Ocurrencias');
 	setColumns(worksheet, [
 		{ header: 'Orden', key: 'rank', width: 9 },
@@ -388,7 +397,7 @@ const addOccurrencesSheet = (workbook: ExcelJS.Workbook, rows: OccurrenceExportR
 		{ header: 'Término/condición', key: 'matchLabel', width: 28 },
 		{ header: 'Tipo', key: 'kind', width: 15 },
 		{ header: 'Posición', key: 'position', width: 24 },
-		{ header: 'Contexto', key: 'snippet', width: 90 },
+		{ header: partial ? 'Contexto (listado parcial, recuentos completos en Resultados)' : 'Contexto', key: 'snippet', width: 90 },
 		{ header: 'Género', key: 'generalGenre', width: 20 },
 		{ header: 'Subgénero', key: 'genre', width: 20 },
 		{ header: 'Procedencia', key: 'origin', width: 48 },
@@ -418,8 +427,8 @@ const addOccurrencesSheet = (workbook: ExcelJS.Workbook, rows: OccurrenceExportR
 const addQuerySheet = (
 	workbook: ExcelJS.Workbook,
 	payload: TexoroExportPayload,
-	execution: SearchExecution,
-	indexVersion: string
+	execution: SearchExecution & { indexVersion: string },
+	contextNotice: string
 ): void => {
 	const worksheet = workbook.addWorksheet('Consulta');
 	const query = payload.structuredQuery;
@@ -429,6 +438,7 @@ const addQuerySheet = (
 			.join('; ') || 'Sin proximidad';
 
 	addKeyValueRows(worksheet, [
+		['Contextos exportados', contextNotice],
 		['Consulta técnica', payload.query],
 		['Búsqueda principal', query?.main ?? payload.query],
 		['Términos adicionales', query?.additionalTerms?.join('; ') || 'Sin términos adicionales'],
@@ -450,7 +460,7 @@ const addQuerySheet = (
 			'Orden de resultados',
 			`${resultSortLabel(payload.sort)} · ${resultSortDirectionLabel(payload.sort, payload.sortDirection)}`
 		],
-		['Versión del índice', indexVersion],
+		['Versión del índice', execution.indexVersion],
 		['Avisos de consulta', execution.parsed.warnings.join('; ') || 'Sin avisos'],
 		['Fecha de exportación', new Date().toISOString()],
 		['Límite de contextos', CONTEXT_LIMIT_NOTICE]
@@ -484,8 +494,12 @@ export const POST: RequestHandler = async ({ request }) => {
 		workbook.properties.date1904 = false;
 
 		addResultsSheet(workbook, results, matchColumns);
-		addOccurrencesSheet(workbook, occurrenceRows, results);
-		addQuerySheet(workbook, payload, execution, execution.indexVersion);
+		const total = results.reduce((sum, result) => sum + sumContextRows(result), 0);
+		const partial = occurrenceRows.length < total;
+		addOccurrencesSheet(workbook, occurrenceRows, results, partial);
+		addQuerySheet(workbook, payload, execution, partial
+			? `Listado parcial de contextos (${occurrenceRows.length} de ${total}). La hoja Resultados conserva todos los recuentos.`
+			: `Listado completo (${total}).`);
 
 		const buffer = await workbook.xlsx.writeBuffer();
 		const elapsed = Date.now() - startedAt;

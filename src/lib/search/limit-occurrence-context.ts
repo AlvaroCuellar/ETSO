@@ -39,6 +39,39 @@ const renderExcerpt = (value: Snippet, ranges: Range[], gap: string): Snippet =>
 	return { snippet, highlights: value.highlights ? highlights : undefined };
 };
 
+// Scan outward from the hit. Only an extra word justifies dropping outer punctuation.
+const leftContextStart = (text: string, hitStart: number, limit: number): number => {
+	let start = hitStart;
+	let count = 0;
+	let inWord = false;
+	for (let end = hitStart; end > 0;) {
+		const index = end - 1 - Number(splitsSurrogate(text, end - 1));
+		const char = text.slice(index, end);
+		if (/[\p{L}\p{N}]/u.test(char)) {
+			if (!inWord && ++count > limit) return start;
+			inWord = true;
+			start = index;
+		} else if (!/\p{M}/u.test(char)) {
+			// Combining marks join a word but cannot start one.
+			inWord = false;
+		}
+		end = index;
+	}
+	return 0;
+};
+
+const rightContextEnd = (text: string, hitEnd: number, limit: number): number => {
+	let end = hitEnd;
+	let count = 0;
+	const words = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu;
+	words.lastIndex = hitEnd + Number(splitsSurrogate(text, hitEnd));
+	for (const word of text.matchAll(words)) {
+		if (++count > limit) return end;
+		end = word.index + word[0].length;
+	}
+	return text.length;
+};
+
 // Bound line context in words and every excerpt in characters, including the match itself.
 // The character mode already selects its context by radius, so it skips the word limit.
 export const limitOccurrenceContext = (value: Snippet, wordsPerSide: number | null = 40): Snippet => {
@@ -54,13 +87,8 @@ export const limitOccurrenceContext = (value: Snippet, wordsPerSide: number | nu
 	let left = 0;
 	let right = value.snippet.length;
 	if (hitEnd > hitStart && wordsPerSide !== null) {
-		const before = [...value.snippet.slice(0, hitStart).matchAll(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu)];
-		const after = [...value.snippet.slice(hitEnd).matchAll(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu)];
-		if (before.length > wordsPerSide) left = before[before.length - wordsPerSide]?.index ?? hitStart;
-		if (after.length > wordsPerSide) {
-			const lastWord = after[wordsPerSide - 1];
-			right = lastWord ? hitEnd + lastWord.index! + lastWord[0].length : hitEnd;
-		}
+		left = leftContextStart(value.snippet, hitStart, wordsPerSide);
+		right = rightContextEnd(value.snippet, hitEnd, wordsPerSide);
 	}
 
 	const gap = wordsPerSide === null ? ' … ' : '\n…\n';

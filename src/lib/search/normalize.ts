@@ -21,6 +21,12 @@ export const normalizePlainText = (input: string, preserveEnie = true): string =
 		.replaceAll(marker, 'ñ');
 };
 
+// Index token boundaries, with the two query wildcards allowed anywhere in a token.
+const QUERY_TOKEN_REGEX = /[\p{L}\p{N}*?][\p{L}\p{M}\p{N}*?]*/gu;
+
+export const normalizeSearchValue = (value: string): string =>
+	value.normalize('NFC').match(QUERY_TOKEN_REGEX)?.join(' ') ?? '';
+
 export const normalizePattern = (input: string, preserveEnie = true): string => {
 	const marker = '\u0001';
 	const withWildcards = input.replaceAll('*', marker).replaceAll('?', `${marker}?${marker}`);
@@ -59,14 +65,23 @@ export const tokenizeWithOffsets = (rawText: string, preserveEnie = true): Norma
 	return output;
 };
 
+export const snippetBounds = (rawText: string, start: number, end: number, radius: number) => {
+	const context = Math.max(0, Math.floor(radius));
+	let left = Math.max(0, start - context);
+	let right = Math.min(rawText.length, end + context);
+	// A supplementary code point immediately before a cut straddles that boundary.
+	if ((rawText.codePointAt(left - 1) ?? 0) > 0xffff) left++;
+	if ((rawText.codePointAt(right - 1) ?? 0) > 0xffff) right--;
+	return { left, right };
+};
+
 export const buildSnippet = (
 	rawText: string,
 	start: number,
 	end: number,
 	radius = 110
 ): string => {
-	const left = Math.max(0, start - radius);
-	const right = Math.min(rawText.length, end + radius);
+	const { left, right } = snippetBounds(rawText, start, end, radius);
 	const prefix = left > 0 ? '... ' : '';
 	const suffix = right < rawText.length ? ' ...' : '';
 	return `${prefix}${rawText.slice(left, right).replace(/\s+/g, ' ').trim()}${suffix}`;

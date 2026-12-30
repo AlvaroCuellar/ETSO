@@ -271,6 +271,8 @@ export interface SearchResultMatch {
 }
 
 export interface SearchResult {
+	/** Aggregate count with overlapping term alternatives counted once. */
+	totalOccurrences?: number;
 	workId: string;
 	publicId: number | null;
 	docId: number;

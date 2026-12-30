@@ -25,7 +25,7 @@ const makeResult = (id, inAuthorshipExam) => ({
   // Empty non-Examen data must not be presented as an unperformed analysis.
   stylometryAttribution:inAuthorshipExam ? attribution('Estilométrico') : {connector:'and',groups:[]}}
 });
-const exportWorkbook = async (results, filters, checkSearchOptions, payload = {}) => {
+const exportWorkbook = async (results, filters, checkSearchOptions, payload = {}, onDetail) => {
  const dependencies = {
   readFilterValues, readTexoroConditions, readTexoroFilters,
   ExcelJS, TEXORO_COLLECTIONS, formatAttribution, formatTraditionalAttributionCompact, buildWorkTitleSearchText, formatDisplayWorkTitle,
@@ -35,11 +35,14 @@ const exportWorkbook = async (results, filters, checkSearchOptions, payload = {}
    checkSearchOptions?.(options);
    return {
     execution:{allResults:results,parsed:{warnings:[]},indexVersion:'fixture'},
-    engine:{getOccurrencesForMatch:async (_result, match, {maxItems}) => ({
+    engine:{getOccurrencesForMatch:async (_result, match, {maxItems}) => {
+     onDetail?.(maxItems);
+     return {
      items: Array.from({length:Math.min(match.occurrences, maxItems)}, (_, index) => ({
       tokenIndex:index+1,tokenEndIndex:index+1,tokenCount:100,snippet:`contexto ${index+1} de ${match.source}`
      }))
-    })}
+     };
+    }}
    };
   }
  };
@@ -190,4 +193,42 @@ test('XLSX preserves labels and real zeroes for alternative terms matched in dif
  assert.deepEqual(results.map(({AMOR, VIDA}) => [AMOR,VIDA]), [[1,0],[0,1]]);
  const contexts = sheetRecords(workbook.getWorksheet('Ocurrencias')).records;
  assert.deepEqual(contexts.map(row => row['Término/condición']), ['AMOR','VIDA']);
+});
+
+test('XLSX limits dense contexts and detail calls independently while preserving every result', async () => {
+ for (const [works, hits, contexts, calls] of [[25, 150, 2000, 20], [1100, 1, 200, 200], [1, 101, 100, 1]]) {
+  const results = Array.from({length:works}, (_, index) => {
+   const work = makeResult(`obra-${index}`, false);
+   work.matches[0].occurrences = hits;
+   return work;
+  });
+  const requests = [];
+  const workbook = await exportWorkbook(results, {}, undefined, {}, limit => requests.push(limit));
+  assert.equal(requests.length, calls);
+  assert.ok(requests.every(limit => limit <= 100));
+  const {records} = sheetRecords(workbook.getWorksheet('Resultados'));
+  assert.equal(records.length, works);
+  assert.ok(records.every(row => row.amor === hits && row['Total ocurrencias'] === hits));
+  const occurrences = sheetRecords(workbook.getWorksheet('Ocurrencias'));
+  assert.equal(occurrences.records.length, contexts);
+  assert.ok(occurrences.headers.some(header => header.includes('listado parcial')));
+  const query = sheetRecords(workbook.getWorksheet('Consulta')).records;
+  assert.ok(query.find(row => row.Campo === 'Contextos exportados').Valor.includes(`parcial de contextos (${contexts} de ${works * hits})`));
+ }
+});
+
+test('OR totals count shared positions once for sorting and XLSX, with separate context rows per term', async () => {
+ const overlap = makeResult('overlap', true);
+ overlap.matches[0].occurrences = 60;
+ overlap.matches.push({kind:'term',source:'amor*',occurrences:60});
+ overlap.totalOccurrences = 60;
+ const legacy = makeResult('legacy', false);
+ legacy.matches[0].occurrences = 75;
+ assert.deepEqual(sortSearchResults([overlap,legacy], 'occurrences', 'desc'), [legacy,overlap]);
+ const workbook = await exportWorkbook([overlap], {});
+ const [row] = sheetRecords(workbook.getWorksheet('Resultados')).records;
+ assert.equal(row['Total ocurrencias'], 60);
+ assert.equal(row.amor, 60);
+ const query = sheetRecords(workbook.getWorksheet('Consulta')).records;
+ assert.match(query.find(row => row.Campo === 'Contextos exportados').Valor, /parcial de contextos \(100 de 120\)/);
 });

@@ -1,7 +1,7 @@
 import { limitOccurrenceContext } from './limit-occurrence-context';
 import { IndexedDbCache } from './idb-cache';
 import { isFrequencyIndexFile } from './frequency-index';
-import { buildSnippet, normalizePattern, normalizePlainText, tokenizeWithOffsets } from './normalize';
+import { buildSnippet, snippetBounds, normalizePattern, normalizePlainText, tokenizeWithOffsets } from './normalize';
 import {
 	assignDistinctProximitySpans,
 	orderProximityCandidates,
@@ -360,7 +360,7 @@ const buildTextLineRanges = (rawText: string): TextLineRange[] => {
 			start,
 			contentEnd,
 			end: index + 1,
-			isBlank: contentEnd === start
+			isBlank: rawText.slice(start, contentEnd).trim().length === 0
 		});
 		start = index + 1;
 	}
@@ -369,7 +369,7 @@ const buildTextLineRanges = (rawText: string): TextLineRange[] => {
 		start,
 		contentEnd: rawText.length,
 		end: rawText.length,
-		isBlank: rawText.length === start
+		isBlank: rawText.slice(start).trim().length === 0
 	});
 
 	return lines;
@@ -466,8 +466,7 @@ const buildSnippetWithHighlights = (
 	highlights: RawOccurrenceHighlight[],
 	radius = DEFAULT_SNIPPET_RADIUS
 ): Pick<SearchMatchOccurrence, 'snippet' | 'highlights'> => {
-	const left = Math.max(0, start - radius);
-	const right = Math.min(rawText.length, end + radius);
+	const { left, right } = snippetBounds(rawText, start, end, radius);
 	const rawSlice = rawText.slice(left, right);
 	const leadingWhitespace = rawSlice.match(/^\s*/u)?.[0].length ?? 0;
 	const trailingWhitespace = rawSlice.match(/\s*$/u)?.[0].length ?? 0;
@@ -629,7 +628,7 @@ export class TexoroSearchEngine {
 	readonly #frequencyOnly: boolean;
 	readonly #textsBaseUrl: string;
 	readonly #textLoader?: (textKey: string) => Promise<string | null>;
-	readonly #preserveEnie: boolean;
+	readonly #fallbackPreserveEnie: boolean;
 	readonly #cacheInIndexedDb: boolean;
 	readonly #preparedTextCacheMaxDocs: number;
 	readonly #cache: IndexedDbCache;
@@ -671,7 +670,7 @@ export class TexoroSearchEngine {
 		this.#cache = new IndexedDbCache(this.#frequencyOnly ? 'etso-texoro-frequencies' : undefined);
 		this.#textsBaseUrl = stripTrailingSlash(config.textsBaseUrl || '');
 		this.#textLoader = config.textLoader;
-		this.#preserveEnie = config.preserveEnie ?? true;
+		this.#fallbackPreserveEnie = config.preserveEnie ?? true;
 		this.#cacheInIndexedDb = config.cacheInIndexedDb ?? true;
 		this.#preparedTextCacheMaxDocs = Math.max(1, Math.floor(config.preparedTextCacheMaxDocs ?? 64));
 		const defaultBudget = config.indexLoader ? DEFAULT_SERVER_SHARD_CACHE_BYTES : Infinity;
@@ -685,6 +684,10 @@ export class TexoroSearchEngine {
 		this.#patternTermIds = new WeightedLruCache(
 			budget === Infinity ? Infinity : Math.min(MAX_PATTERN_CACHE_BYTES, Math.floor(budget / 16))
 		);
+	}
+
+	get #preserveEnie(): boolean {
+		return this.#manifest?.normalization?.preserveEnie ?? this.#fallbackPreserveEnie;
 	}
 
 	get manifest(): TexoroIndexManifest | null {
@@ -943,7 +946,7 @@ export class TexoroSearchEngine {
 		);
 
 		const verifiedCount = 0;
-		const rawResults: SearchResult[] = [];
+		const rawResults: (SearchResult & { totalOccurrences: number })[] = [];
 
 		for (const docId of orderedCandidates) {
 			const matchByKey = new Map<string, SearchResultMatch>();
@@ -1030,24 +1033,23 @@ export class TexoroSearchEngine {
 			if (!row) continue;
 			const workId = row[1];
 
+			const matches = Array.from(matchByKey.values());
 			rawResults.push({
+				totalOccurrences: matches.reduce((sum, match) => sum + (match.occurrences ?? 0), 0),
 				workId,
 				publicId: this.#publicIdByDocId.get(docId) ?? null,
 				docId,
 				docTokenCount: this.#filteredTokenCount(docId, authorSections),
 				score: (retrievalScores.get(docId) ?? 0) + matchedGroups,
 				meta: workMetaById.get(workId),
-				matches: Array.from(matchByKey.values())
+				matches
 			});
 		}
 
 		rawResults.sort((a, b) => b.score - a.score || a.docId - b.docId);
 		const textsWithOccurrences = rawResults.length;
-		const totalOccurrences = rawResults.reduce(
-			(acc, result) =>
-				acc + result.matches.reduce((matchAcc, match) => matchAcc + (match.occurrences ?? 0), 0),
-			0
-		);
+		if (parsed.groups.length > 1) await this.#discountOverlappingTerms(rawResults, authorSections);
+		const totalOccurrences = rawResults.reduce((sum, result) => sum + result.totalOccurrences, 0);
 
 		const limit = options.limit ?? DEFAULT_LIMIT;
 		const results = rawResults.slice(0, limit);
@@ -1069,6 +1071,57 @@ export class TexoroSearchEngine {
 			textLoads: this.#textLoadCount - textLoadsAtStart,
 			elapsedMs: Math.round(performance.now() - startedAt)
 		};
+	}
+
+	// The same vocabulary entry can satisfy several OR alternatives. Keep each
+	// match intact for drill-down, but count its postings only once per work.
+	async #discountOverlappingTerms(
+		results: (SearchResult & { totalOccurrences: number })[],
+		authorSections: AuthorSections
+	): Promise<void> {
+		const patterns = new Set<string>();
+		const byDoc = new Map<number, SearchResult & { totalOccurrences: number }>();
+		for (const result of results) {
+			const terms = result.matches.filter((match) => match.kind === 'term');
+			if (terms.length < 2) continue;
+			byDoc.set(result.docId, result);
+			for (const term of terms) patterns.add(term.source);
+		}
+		if (![...patterns].some((pattern) => /[*?]/.test(pattern))) return;
+
+		const firstPattern = new Map<number, string>();
+		const overlaps = new Map<number, Set<string>>();
+		for (const pattern of patterns) {
+			for (const id of await this.#resolvePatternTermIds(pattern)) {
+				const first = firstPattern.get(id);
+				if (first === undefined) firstPattern.set(id, pattern);
+				else {
+					const sources = overlaps.get(id) ?? new Set([first]);
+					sources.add(pattern);
+					overlaps.set(id, sources);
+				}
+			}
+		}
+
+		for (const [id, sources] of overlaps) {
+			const discount = (docId: number, count: number) => {
+				const result = byDoc.get(docId);
+				if (!result) return;
+				// Only branches satisfied by this work contributed to its count.
+				const copies = result.matches.filter((match) => match.kind === 'term' && sources.has(match.source)).length;
+				if (copies > 1) result.totalOccurrences -= (copies - 1) * count;
+			};
+			const postings = await this.#getPostingsForTerm(id);
+			for (const [docId, count] of postings) {
+				if (!authorSections.has(docId)) discount(docId, count);
+			}
+			if (postings.some(([docId]) => byDoc.has(docId) && authorSections.has(docId))) {
+				for (const [docId, , occurrences] of await this.#getPositionsForTerm(id)) {
+					if (authorSections.has(docId)) discount(docId, occurrences.filter(([tokenIndex]) =>
+						this.#matchesAuthorSection(docId, tokenIndex, authorSections)).length);
+				}
+			}
+		}
 	}
 
 	async ensureSnippets(results: SearchResult[], query: string, options: Pick<SearchOptions, 'snippetRadius'> = {}): Promise<void> {
@@ -1186,13 +1239,7 @@ export class TexoroSearchEngine {
 
 			for (const anchor of anchorSpans) {
 				const candidatesByTerm = group.terms.map((term, index) =>
-					orderProximityCandidates(anchor, termSpans[index]
-						.map((span) => ({ span, gap: this.#proximityGap(anchor, span, term.order) }))
-						.filter((candidate): candidate is { span: (typeof termSpans)[number][number]; gap: number } =>
-							candidate.gap !== null && candidate.gap <= term.distance &&
-							this.#sameSection(resolvedDocId!, Math.min(anchor.tokenStart, candidate.span.tokenStart) + 1, Math.max(anchor.tokenEnd, candidate.span.tokenEnd) + 1)
-						)
-						.map((candidate) => candidate.span))
+					this.#groupCandidates(resolvedDocId!, anchor, termSpans[index], term, 1)
 				);
 				const selected = assignDistinctProximitySpans(candidatesByTerm);
 				if (!selected) continue;
@@ -1763,6 +1810,35 @@ export class TexoroSearchEngine {
 		return null;
 	}
 
+	#groupCandidates<T extends TokenSpan>(
+		docId: number,
+		anchor: TokenSpan,
+		spans: readonly T[],
+		{ order, distance }: { order: 'any' | 'after' | 'before'; distance: number },
+		sectionOffset: 0 | 1
+	): T[] {
+		// Each term or phrase has fixed token width, so both endpoints are sorted.
+		const minEnd = anchor.tokenStart - distance - 1;
+		const maxStart = anchor.tokenEnd + distance + 1;
+		let low = 0;
+		let high = spans.length;
+		while (low < high) {
+			const mid = Math.floor((low + high) / 2);
+			if (spans[mid].tokenEnd < minEnd) low = mid + 1;
+			else high = mid;
+		}
+		const candidates: T[] = [];
+		for (let index = low; index < spans.length; index++) {
+			const span = spans[index];
+			if (span.tokenStart > maxStart) break;
+			if (this.#proximityGap(anchor, span, order) === null) continue;
+			const start = Math.min(anchor.tokenStart, span.tokenStart) + sectionOffset;
+			const end = Math.max(anchor.tokenEnd, span.tokenEnd) + sectionOffset;
+			if (this.#sameSection(docId, start, end)) candidates.push(span);
+		}
+		return orderProximityCandidates(anchor, candidates);
+	}
+
 	#countProximityPairs<T extends TokenSpan>(
 		docId: number,
 		leftSpans: T[],
@@ -1830,11 +1906,7 @@ export class TexoroSearchEngine {
 			const seenGroupOccurrences = new Set<string>();
 			for (const anchor of anchors) {
 				const candidatesByTerm = clause.terms.map((term, index) =>
-					orderProximityCandidates(anchor, positionsForDoc[index].filter((right) => {
-						const gap = this.#proximityGap(anchor, right, term.order);
-						return gap !== null && gap <= term.distance &&
-							this.#sameSection(docId, Math.min(anchor.tokenStart, right.tokenStart), Math.max(anchor.tokenEnd, right.tokenEnd));
-					}))
+					this.#groupCandidates(docId, anchor, positionsForDoc[index], term, 0)
 				);
 				const selected = assignDistinctProximitySpans(candidatesByTerm);
 				if (!selected) continue;
@@ -1897,18 +1969,23 @@ export class TexoroSearchEngine {
 
 		const output = new Map<number, ClausePositionOccurrence[]>();
 		for (const [docId, starts] of patternDocs[0]) {
-			const occurrenceSets = patternDocs.map((byDoc) => byDoc.get(docId));
-			if (occurrenceSets.some((items) => !items || items.length === 0)) continue;
-			const tokenLookup = occurrenceSets.map(
-				(items) => new Map((items ?? []).map((occurrence) => [occurrence.tokenStart, occurrence]))
-			);
+			const occurrenceSets = patternDocs.map((byDoc) => byDoc.get(docId) ?? []);
+			if (occurrenceSets.some((items) => items.length === 0)) continue;
+			// Term positions and starts are sorted. Each cursor advances only forward,
+			// avoiding a second per-token index for frequent words.
+			const cursors = new Array<number>(occurrenceSets.length).fill(0);
 			const matches: ClausePositionOccurrence[] = [];
 			for (const start of starts) {
 				let last = start;
 				let matched = true;
-				for (let offset = 1; offset < tokenLookup.length; offset += 1) {
-					const next = tokenLookup[offset].get(start.tokenStart + offset);
-					if (!next) {
+				for (let offset = 1; offset < occurrenceSets.length; offset += 1) {
+					const items = occurrenceSets[offset];
+					const target = start.tokenStart + offset;
+					let cursor = cursors[offset];
+					while (cursor + 1 < items.length && items[cursor + 1].tokenStart <= target) cursor += 1;
+					cursors[offset] = cursor;
+					const next = items[cursor];
+					if (next.tokenStart !== target) {
 						matched = false;
 						break;
 					}
@@ -2018,9 +2095,11 @@ export class TexoroSearchEngine {
 		const lengths = this.#wildcardLengths?.lengths;
 		if (!lengths || lengths.length === 0) return [];
 
-		const minLength = Array.from(pattern).filter((char) => char !== '*').length;
-		const hasStar = pattern.includes('*');
-		const maxLength = hasStar ? Number.POSITIVE_INFINITY : minLength;
+		// Indexed lengths use UTF-16 units. Each ? matches one code point (one or two units).
+		const minLength = pattern.replaceAll('*', '').length;
+		const maxLength = pattern.includes('*')
+			? Number.POSITIVE_INFINITY
+			: minLength + (pattern.match(/\?/g)?.length ?? 0);
 
 		const selected: number[] = [];
 		for (const [length, ids] of lengths) {

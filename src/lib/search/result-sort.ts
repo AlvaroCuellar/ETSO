@@ -45,7 +45,7 @@ export const resultSortDirectionLabel = (
 };
 
 const sumOccurrences = (result: SearchUiResult): number =>
-	result.matches.reduce((sum, match) => sum + (match.occurrences ?? 0), 0);
+	result.totalOccurrences ?? result.matches.reduce((sum, match) => sum + (match.occurrences ?? 0), 0);
 
 const attributionSortValue = (set: AttributionSet | undefined, collator: Intl.Collator): string | null => {
 	if (!set || set.unresolved) return null;

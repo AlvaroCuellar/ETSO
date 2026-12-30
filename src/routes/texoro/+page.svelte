@@ -42,7 +42,7 @@
 	import ArrowUpNarrowWide from 'lucide-svelte/icons/arrow-up-narrow-wide';
 	import X from 'lucide-svelte/icons/x';
 
-	import { normalizePattern, tokenizeWithOffsets } from '$lib/search';
+	import { normalizePattern, normalizeSearchValue, tokenizeWithOffsets } from '$lib/search';
 	import { TEXORO_COLLECTIONS } from '$lib/search/collections';
 	import { canSearchWithFrequencies } from '$lib/search/frequency-query';
 	import {
@@ -376,7 +376,7 @@
 	interface ComparisonAccumulator {
 		label: string;
 		occurrencesByTerm: Map<string, number>;
-		frequency10kByTerm: Map<string, number>;
+		totalTokens: number;
 		totalOccurrences: number;
 	}
 
@@ -478,7 +478,7 @@
 	const TEXORO_PRIME_DEBOUNCE_MS = 500;
 	const TEXORO_STATS_REFRESH_MS = 10 * 60 * 1000;
 	const TEXORO_STATS_RETRY_MS = 30_000;
-	const QUERY_ALLOWED_PATTERN = /^(?:[\p{L}\p{N}]\p{M}*|[*?\s])+$/u;
+	const QUERY_ALLOWED_PATTERN = /^(?:[\p{L}\p{N}]\p{M}*|[*?\s\p{Pd},'‘’“”«»])+$/u;
 	const SHOW_AUTOMATIC_CHARTS = false;
 	const RESULT_PREVIEW_OCCURRENCE_LIMIT = 10;
 	const INITIAL_PREVIEW_RESULT_COUNT = 3;
@@ -516,7 +516,8 @@
 	let lastSubmittedSearch = $state<SubmittedSearch | null>(null);
 	let isSearching = $state(false);
 	let isPreparingResults = $state(false);
-	let isExporting = $state(false);
+	let exportController = $state<AbortController | null>(null);
+	const isExporting = $derived(exportController !== null);
 	let searchError = $state('');
 	let exportError = $state('');
 	let searchExecution = $state<SearchUiExecution | null>(null);
@@ -552,6 +553,7 @@
 	let frequencyWorkerInitPromise: Promise<TexoroIndexManifest | null> | null = null;
 	let frequencyWorkerInUse = false;
 	let statsLoadPromise: Promise<void> | null = null;
+	let optionsLoadStatus = $state<'idle' | 'loading' | 'error'>('idle');
 	let optionsLoadPromise: Promise<void> | null = null;
 	let titleOptionItems = $state<TokenOption[]>([]);
 	let authorOptionItems = $state<TokenOption[]>([]);
@@ -563,7 +565,7 @@
 	let previewRequestVersion = 0;
 
 	const sumResultOccurrences = (result: SearchResult): number =>
-		result.matches.reduce((sum, match) => sum + (match.occurrences ?? 0), 0);
+		result.totalOccurrences ?? result.matches.reduce((sum, match) => sum + (match.occurrences ?? 0), 0);
 
 	const collectStylometryAuthors = (result: SearchResult): string[] => {
 		const set = result.meta?.stylometryAttribution;
@@ -719,6 +721,7 @@
 		selectedTitleIds.map((id) => titleLabelById.get(id) ?? id)
 	);
 
+	const searchRowCount = $derived(1 + additionalTerms.length + proximityTerms.length);
 	const activeSearchTermCount = $derived.by(() => {
 		let count = mainQuery.trim() ? 1 : 0;
 		for (const term of additionalTerms) {
@@ -800,7 +803,7 @@
 
 	const filteredResults = $derived.by(() => {
 		if (!searchExecution) return [] as SearchResult[];
-		return sortSearchResults(searchExecution.allResults, resultSort, resultSortDirection, numberLocale);
+		return sortSearchResults(searchExecution.allResults, resultSort, resultSortDirection, 'es');
 	});
 
 	const resultPageCount = $derived.by(() =>
@@ -947,7 +950,7 @@
 		const created: ComparisonAccumulator = {
 			label,
 			occurrencesByTerm: new Map<string, number>(),
-			frequency10kByTerm: new Map<string, number>(),
+			totalTokens: 0,
 			totalOccurrences: 0
 		};
 		target.set(label, created);
@@ -957,12 +960,10 @@
 	const addComparisonValue = (
 		acc: ComparisonAccumulator,
 		term: ComparisonTerm,
-		occurrences: number,
-		frequency10k: number
+		occurrences: number
 	): void => {
 		if (occurrences <= 0) return;
 		acc.occurrencesByTerm.set(term.key, (acc.occurrencesByTerm.get(term.key) ?? 0) + occurrences);
-		acc.frequency10kByTerm.set(term.key, (acc.frequency10kByTerm.get(term.key) ?? 0) + frequency10k);
 		acc.totalOccurrences += occurrences;
 	};
 
@@ -980,20 +981,13 @@
 			const others: ComparisonAccumulator = {
 				label: 'Otros',
 				occurrencesByTerm: new Map<string, number>(),
-				frequency10kByTerm: new Map<string, number>(),
+				totalTokens: 0,
 				totalOccurrences: 0
 			};
 			for (const row of sorted.slice(limit)) {
-				others.totalOccurrences += row.totalOccurrences;
+				others.totalTokens += row.totalTokens;
 				for (const term of terms) {
-					others.occurrencesByTerm.set(
-						term.key,
-						(others.occurrencesByTerm.get(term.key) ?? 0) + (row.occurrencesByTerm.get(term.key) ?? 0)
-					);
-					others.frequency10kByTerm.set(
-						term.key,
-						(others.frequency10kByTerm.get(term.key) ?? 0) + (row.frequency10kByTerm.get(term.key) ?? 0)
-					);
+					addComparisonValue(others, term, row.occurrencesByTerm.get(term.key) ?? 0);
 				}
 			}
 			if (others.totalOccurrences > 0) top.push(others);
@@ -1004,7 +998,9 @@
 			rows: top.map((row) => ({
 				label: row.label,
 				occurrences: terms.map((term) => row.occurrencesByTerm.get(term.key) ?? 0),
-				frequency10k: terms.map((term) => row.frequency10kByTerm.get(term.key) ?? 0),
+				frequency10k: terms.map((term) =>
+					row.totalTokens > 0 ? ((row.occurrencesByTerm.get(term.key) ?? 0) * 10_000) / row.totalTokens : 0
+				),
 				totalOccurrences: row.totalOccurrences
 			}))
 		};
@@ -1022,7 +1018,7 @@
 				result.matches.map((match) => [`${match.kind}:${match.source}`, match.occurrences])
 			);
 
-			const tokenCount = Math.max(1, result.docTokenCount || 0);
+			const tokenCount = Math.max(0, result.docTokenCount || 0);
 			const genre = result.meta?.genre?.trim() || 'Sin género';
 			const genreAcc = ensureComparisonAccumulator(byGenre, genre);
 
@@ -1031,17 +1027,16 @@
 			const authorShare = 1 / authorLabels.length;
 			const authorAccs = authorLabels.map((label) => ensureComparisonAccumulator(byAuthor, label));
 
+			// Cada obra cuenta una vez, incluso para los términos sin coincidencias en ella.
+			genreAcc.totalTokens += tokenCount;
+			for (const authorAcc of authorAccs) authorAcc.totalTokens += tokenCount * authorShare;
+
 			for (const term of comparisonTerms) {
 				const occurrences = matchesByKey.get(term.key) ?? 0;
 				if (occurrences <= 0) continue;
-				const frequency10k = (occurrences * 10_000) / tokenCount;
-
-				addComparisonValue(genreAcc, term, occurrences, frequency10k);
-
-				const authorOccurrences = occurrences * authorShare;
-				const authorFrequency10k = frequency10k * authorShare;
+				addComparisonValue(genreAcc, term, occurrences);
 				for (const authorAcc of authorAccs) {
-					addComparisonValue(authorAcc, term, authorOccurrences, authorFrequency10k);
+					addComparisonValue(authorAcc, term, occurrences * authorShare);
 				}
 			}
 		}
@@ -1106,7 +1101,7 @@
 	});
 
 	const addAdditionalTerm = (): void => {
-		if (additionalTerms.length + proximityTerms.length >= MAX_QUERY_TERMS - 1) return;
+		if (searchRowCount >= MAX_QUERY_TERMS) return;
 		additionalTerms = [...additionalTerms, createAdditionalTerm()];
 		advancedSearchOpen = true;
 	};
@@ -1141,7 +1136,7 @@
 	};
 
 	const addProximityTerm = (): void => {
-		if (additionalTerms.length + proximityTerms.length >= MAX_QUERY_TERMS - 1) return;
+		if (searchRowCount >= MAX_QUERY_TERMS) return;
 		proximityTerms = [...proximityTerms, createProximityTerm()];
 		advancedSearchOpen = true;
 	};
@@ -1180,8 +1175,6 @@
 		}
 		proximityModePillStyle = `width: ${button.offsetWidth}px; transform: translateX(${button.offsetLeft}px); opacity: 1;`;
 	};
-
-	const normalizeSearchValue = (value: string): string => value.normalize('NFC').trim().replace(/\s+/g, ' ');
 
 	const formatFormulaValue = (value: string): string => {
 		const normalized = normalizeSearchValue(value);
@@ -1291,6 +1284,19 @@
 	): void => {
 		const cleanOrder = term.order ?? 'any';
 		parts.push(termPart(quoteTerm(term.value)));
+		if (data.locale === 'es') {
+			const relation = cleanOrder === 'after' ? 'después de' : cleanOrder === 'before' ? 'antes de' : 'cerca de';
+			parts.push(textPart(` aparezca ${relation} `));
+			appendProximityTargets(parts, baseTerms, mode, { repeatPrefix: 'de ' });
+			if (cleanOrder === 'any') parts.push(textPart(', en cualquier orden'));
+			const gap = term.distance === 0
+				? 'sin palabras intermedias'
+				: term.distance === 1
+					? 'con un máximo de 1 palabra intermedia'
+					: `con un máximo de ${term.distance} palabras intermedias`;
+			parts.push(textPart(`, ${gap}`));
+			return;
+		}
 		if (cleanOrder === 'after') {
 			parts.push(textPart(' aparezca hasta {distance} palabras después de ', { distance: term.distance }));
 			appendProximityTargets(parts, baseTerms, mode, { repeatPrefix: 'de ' });
@@ -1538,7 +1544,7 @@
 		label: string,
 		operator: string | null
 	): SubmittedQueryTerm => {
-		const trimmed = value.trim().replace(/\s+/g, ' ');
+		const trimmed = normalizeSearchValue(value);
 		if (/\s/.test(trimmed)) {
 			return {
 				key: `phrase:"${trimmed}"`,
@@ -1608,9 +1614,9 @@
 
 	const validateSearchTerm = (value: string, label: string): string => {
 		const trimmed = value.trim();
-		if (!trimmed) return `${label}: introduce un término.`;
+		if (!normalizeSearchValue(trimmed)) return `${label}: introduce un término.`;
 		if (!QUERY_ALLOWED_PATTERN.test(trimmed)) {
-			return `${label}: solo se permiten palabras, espacios y los comodines * y ?.`;
+			return `${label}: solo se permiten palabras, espacios, guiones, comas, apóstrofos, comillas curvas o angulares y los comodines * y ?.`;
 		}
 		return '';
 	};
@@ -1642,7 +1648,7 @@
 		isSearching = false;
 		isPreparingResults = false;
 		searchError = '';
-		exportError = '';
+		cancelExport();
 		occurrencePreviews = new Map();
 		previewLoadsByDocId = new Map();
 		queuedPreviewDocIds = new Set();
@@ -1983,8 +1989,9 @@
 		return (await response.json()) as T;
 	}
 
-	async function postBlob(url: string, body: unknown): Promise<Blob> {
+	async function postBlob(url: string, body: unknown, signal: AbortSignal): Promise<Blob> {
 		const response = await fetch(url, {
+			signal,
 			method: 'POST',
 			headers: {
 				'content-type': 'application/json'
@@ -2036,6 +2043,7 @@
 	const ensureTexoroOptionsLoaded = async (): Promise<void> => {
 		// Revalidate on each page visit; reuse the result within this visit only.
 		if (optionsLoadPromise) return optionsLoadPromise;
+		optionsLoadStatus = 'loading';
 		optionsLoadPromise = (async () => {
 			try {
 				const response = await fetch('/api/texoro/options', { cache: dev ? 'no-store' : 'no-cache' });
@@ -2046,8 +2054,10 @@
 				generalGenreOptionItems = payload.generalGenres ?? generalGenreOptionItems;
 				genreOptionItems = payload.genres;
 				stateOptionItems = payload.states;
+				optionsLoadStatus = 'idle';
 			} catch (cause) {
 				console.warn('[texoro] options load failed', cause);
+				optionsLoadStatus = 'error';
 				optionsLoadPromise = null;
 			}
 		})();
@@ -2695,10 +2705,17 @@
 		void scrollToResults().then(() => prefetchResultsPage(1, 'all'));
 	};
 
-	const exportCurrentSearch = async (): Promise<void> => {
-		if (!lastSubmittedSearch || !searchExecution) return;
+	const cancelExport = (): void => {
+		exportController?.abort();
+		exportController = null;
 		exportError = '';
-		isExporting = true;
+	};
+
+	const exportCurrentSearch = async (): Promise<void> => {
+		if (!lastSubmittedSearch || !searchExecution || isExporting) return;
+		exportError = '';
+		const controller = new AbortController();
+		exportController = controller;
 		try {
 			const blob = await postBlob('/api/texoro/export.xlsx', {
 				query: lastSubmittedSearch.query,
@@ -2707,7 +2724,8 @@
 				filters: lastSubmittedSearch.filters,
 				sort: resultSort,
 				sortDirection: resultSortDirection
-			});
+			}, controller.signal);
+			if (controller.signal.aborted) return;
 			const downloadUrl = URL.createObjectURL(blob);
 			const anchor = document.createElement('a');
 			const stamp = formatDownloadStamp(new Date());
@@ -2718,9 +2736,10 @@
 			anchor.remove();
 			URL.revokeObjectURL(downloadUrl);
 		} catch (cause) {
+			if (controller.signal.aborted) return;
 			exportError = cause instanceof Error ? cause.message : 'No se pudo exportar la búsqueda';
 		} finally {
-			isExporting = false;
+			if (exportController === controller) exportController = null;
 		}
 	};
 
@@ -2736,10 +2755,10 @@
 		if (isSearching || !data.frequencyIndexBaseUrl) return;
 		const structuredQuery = buildCurrentStructuredQuery();
 		const filters = buildCurrentSearchFilters();
-		const terms = [structuredQuery.main, ...(structuredQuery.additionalTerms ?? [])];
+		const terms = [mainQuery, ...additionalTerms.map((term) => term.value).filter((value) => value.trim())];
 		if (structuredQuery.main.replace(/[*?\s]/g, '').length < 3 ||
 			terms.length > MAX_QUERY_TERMS ||
-			terms.some((term) => !QUERY_ALLOWED_PATTERN.test(term)) ||
+			terms.some((term) => validateSearchTerm(term, '')) ||
 			!canUseFrequencyWorker(structuredQuery, filters)) return;
 
 		const query = buildTechnicalFormula(structuredQuery);
@@ -2824,6 +2843,7 @@
 		void updateProximityModePill();
 		void loadTexoroStats();
 		return () => {
+			cancelExport();
 			frequencyWorkerInUse = false;
 			window.clearTimeout(frequencyWarmupTimer);
 			releaseTexoroClientWorker();
@@ -2837,7 +2857,7 @@
 		event?.preventDefault();
 		if (event && page.url.searchParams.has('coleccion')) syncResultSortUrl(true);
 		searchError = '';
-		exportError = '';
+		cancelExport();
 		searchExecution = null;
 		resultsPage = 1;
 		isPreparingResults = false;
@@ -3242,6 +3262,9 @@
 						{t('Añade términos y condiciones de cercanía sin escribir operadores. El límite total es de')} {MAX_QUERY_TERMS}
 						{t('condiciones contando la búsqueda principal.')}
 					</p>
+					<p class="mt-1 mb-0 text-[0.82rem] text-text-soft" aria-live="polite">
+						Filas utilizadas: {searchRowCount}/{MAX_QUERY_TERMS} · Condiciones activas: {activeSearchTermCount}
+					</p>
 
 					<div class="mt-5 grid gap-6">
 						<div class="grid gap-3">
@@ -3295,7 +3318,7 @@
 								<button
 									type="button"
 									class="rounded-[9px] border border-dashed border-border-accent-blue bg-surface px-3 py-2 text-left text-[0.78rem] font-semibold text-text-soft transition hover:bg-surface-accent-blue hover:text-text-main disabled:cursor-not-allowed disabled:opacity-55"
-									disabled={additionalTerms.length + proximityTerms.length >= MAX_QUERY_TERMS - 1}
+									disabled={searchRowCount >= MAX_QUERY_TERMS}
 									onclick={addAdditionalTerm}
 								>
 									Añadir términos adicionales
@@ -3339,14 +3362,11 @@
 									<button
 										type="button"
 										class="rounded-[9px] border border-dashed border-border-accent-blue bg-surface px-3 py-2 text-left text-[0.78rem] font-semibold text-text-soft transition hover:bg-surface-accent-blue hover:text-text-main disabled:cursor-not-allowed disabled:opacity-55"
-										disabled={additionalTerms.length + proximityTerms.length >= MAX_QUERY_TERMS - 1}
+										disabled={searchRowCount >= MAX_QUERY_TERMS}
 										onclick={addAdditionalTerm}
 									>
 										Añadir términos adicionales
 									</button>
-									<p class="m-0 text-[0.82rem] text-text-soft">
-										Condiciones activas: {activeSearchTermCount}/{MAX_QUERY_TERMS}
-									</p>
 								</div>
 							{/if}
 						</div>
@@ -3394,7 +3414,7 @@
 								<button
 									type="button"
 									class="rounded-[9px] border border-dashed border-border-accent-blue bg-surface px-3 py-2 text-left text-[0.78rem] font-semibold text-text-soft transition hover:bg-surface-accent-blue hover:text-text-main disabled:cursor-not-allowed disabled:opacity-55"
-									disabled={additionalTerms.length + proximityTerms.length >= MAX_QUERY_TERMS - 1}
+									disabled={searchRowCount >= MAX_QUERY_TERMS}
 									onclick={addProximityTerm}
 								>
 									Añadir términos de distancia
@@ -3465,7 +3485,7 @@
 									<button
 										type="button"
 										class="rounded-[9px] border border-dashed border-border-accent-blue bg-surface px-3 py-2 text-left text-[0.78rem] font-semibold text-text-soft transition hover:bg-surface-accent-blue hover:text-text-main disabled:cursor-not-allowed disabled:opacity-55"
-										disabled={additionalTerms.length + proximityTerms.length >= MAX_QUERY_TERMS - 1}
+										disabled={searchRowCount >= MAX_QUERY_TERMS}
 										onclick={addProximityTerm}
 									>
 										Añadir términos de distancia
@@ -3506,6 +3526,16 @@
 					}`}
 				>
 					<div class="grid gap-6">
+						{#if filtersOpen && optionsLoadStatus === 'error'}
+							<p role="alert" class="m-0 rounded-[9px] border border-[#f3c0ca] bg-[#fff5f7] px-3 py-2 text-[0.88rem] text-[#8f1e36]">
+								{t('No se pudieron cargar las opciones de los filtros.')}
+								<button type="button" class="ml-2 underline" onclick={() => void ensureTexoroOptionsLoaded()}>
+									{t('Reintentar')}
+								</button>
+							</p>
+						{:else if filtersOpen && optionsLoadStatus === 'loading'}
+							<p role="status" class="m-0 text-sm">{t('Cargando filtros…')}</p>
+						{/if}
 						<div class="grid gap-5 md:grid-cols-2">
 							<TokenMultiSelect
 								name="texoro-title"
@@ -4463,7 +4493,7 @@
 						<ul class="mb-0 mt-2 grid gap-2 pl-5 text-[0.92rem] leading-[1.52] text-text-main">
 							<li><b>Palabra exacta:</b> <code>amor</code>.</li>
 							<li><b>Frase exacta:</b> si escribes varias palabras, por ejemplo <code>amor constante</code>, se buscan juntas y en ese orden.</li>
-							<li><b>Caracteres permitidos:</b> letras, números, espacios y los comodines <code>*</code> {wildcardConnector} <code>?</code>.</li>
+							<li><b>Caracteres permitidos:</b> letras, números, espacios, guiones, comas, apóstrofos, comillas curvas o angulares y los comodines <code>*</code> {wildcardConnector} <code>?</code>.</li>
 						</ul>
 					</section>
 
@@ -4503,7 +4533,7 @@
 							<li>Los resultados se ordenan por relevancia y número de ocurrencias.</li>
 							<li>En cada obra se cargan contextos breves de las primeras ocurrencias visibles.</li>
 							<li>El detalle de ocurrencias muestra fragmentos localizados y posición aproximada en la obra.</li>
-							<li>La exportación XLSX guarda consulta, filtros, resultados y ocurrencias disponibles.</li>
+							<li>La exportación XLSX incluye la consulta, los filtros y todos los recuentos. Se incluyen hasta 100 contextos por obra y 2.000 en total, con un máximo de 200 consultas de detalle. El archivo indica si la selección es parcial.</li>
 						</ul>
 					</section>
 				</div>

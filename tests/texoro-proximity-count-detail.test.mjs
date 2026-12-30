@@ -20,6 +20,7 @@ test('proximity counts agree with displayed pairs and groups for wildcards, repe
    ['pair-phrases', 'luz azul luz azul luz azules luz azul'],
    ['repeated', 'amor amor vida vida vida vida vida vida vida amor amor cielo'],
    ['phrases', 'luz azul amor verde cielo claro luz azul amor verde cielo claro'],
+   ['edges', 'luz azul de amor en cielo claro\n\f\nluz azul de la amor en cielo claro\n\f\nluz azul de amor en el cielo claro'],
    ['sections', 'amor amor\n\f\ncielo']
   ]);
   try { texts.set('real', await readFile('deploy/input/private-assets/texts/LEIVA&CORREA_AmorAstuciaYValor(Transk-IMPR).txt', 'utf8')); }
@@ -60,7 +61,7 @@ test('proximity counts agree with displayed pairs and groups for wildcards, repe
   await verifyPair('pairs', 'amor', 'amor', 'any', 1, [[1, 2], [2, 4], [5, 6]]);
   await verifyPair('pair-phrases', '"luz azul"', '"luz azul*"', 'any', 0, [[1, 4], [3, 6], [5, 8]]);
   const verify = async (id, main, terms, expected) => {
-   const structuredQuery = { main, proximityMode: 'all', proximityTerms: terms.map(([value, order]) => ({ value, order, distance: 20 })) };
+   const structuredQuery = { main, proximityMode: 'all', proximityTerms: terms.map(([value, order, distance = 20]) => ({ value, order, distance })) };
    const found = await engine.search(main, metadata, { workIds: [id], structuredQuery });
    assert.equal(found.totalOccurrences, expected, `${id}: search`);
    if (expected === 0) return;
@@ -73,6 +74,10 @@ test('proximity counts agree with displayed pairs and groups for wildcards, repe
    assert.equal(new Set(detail.items.map((item) => JSON.stringify(item.highlights))).size, expected);
    t.diagnostic(`${id}: ${main} / ${terms.map(([value, order]) => `${value}:${order}`).join(', ')} => ${expected}/${detail.count}`);
   };
+  // Only the first section has both phrases exactly one token away.
+  await verify('edges', 'amor', [['"luz azul"', 'before', 1], ['"cielo claro"', 'after', 1]], 1);
+  // A full scan per anchor would visit over 22 billion candidates in each path.
+  await verify('large', 'y', [['y', 'before', 0], ['duelos', 'after', 0]], 1);
   // Previously this returned 3 indexed groups but only 2 displayed groups.
   await verify('repeated', 'amor', [['amor', 'any'], ['cielo', 'any']], 2);
   await verify('repeated', 'amor', [['amor', 'after'], ['cielo', 'after']], 3);

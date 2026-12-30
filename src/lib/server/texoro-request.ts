@@ -14,15 +14,24 @@ const isString = (value: unknown): value is string => typeof value === 'string';
 const isOptionalArrayOf = (value: unknown, matches: (item: unknown) => boolean): boolean =>
 	value == null || (Array.isArray(value) && value.every(matches));
 
-const isQueryValue = (value: unknown): boolean => isObject(value) && isString(value.value);
+const isSearchTerm = (value: unknown): boolean => isString(value) && value.trim().length > 0;
+
+const isProximityTerm = (value: unknown): boolean =>
+	isObject(value) && isSearchTerm(value.value) && Number.isFinite(value.distance);
+
+const isStructuredClause = (value: unknown): boolean => {
+	if (!isObject(value)) return false;
+	if (value.kind === 'proximity') return isProximityTerm(value);
+	return (value.kind === 'term' || value.kind === 'phrase') && isSearchTerm(value.value);
+};
 
 const readStructuredQuery = (value: unknown): SearchOptions['structuredQuery'] => {
 	if (value == null) return undefined;
 	if (
 		!isObject(value) ||
-		!isString(value.main) ||
-		!isOptionalArrayOf(value.additionalTerms, isString) ||
-		!isOptionalArrayOf(value.proximityTerms, isQueryValue)
+		!isSearchTerm(value.main) ||
+		!isOptionalArrayOf(value.additionalTerms, isSearchTerm) ||
+		!isOptionalArrayOf(value.proximityTerms, isProximityTerm)
 	) {
 		throw error(400, 'Consulta estructurada no válida');
 	}
@@ -31,7 +40,7 @@ const readStructuredQuery = (value: unknown): SearchOptions['structuredQuery'] =
 
 const readStructuredClauses = (value: unknown): SearchOptions['structuredClauses'] => {
 	if (value == null) return undefined;
-	if (!Array.isArray(value) || !value.every(isQueryValue)) {
+	if (!Array.isArray(value) || !value.every(isStructuredClause)) {
 		throw error(400, 'Condiciones de búsqueda no válidas');
 	}
 	return value;

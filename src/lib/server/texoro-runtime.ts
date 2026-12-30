@@ -5,6 +5,7 @@ import { getAllWorks, refreshCatalogSnapshot } from '$lib/server/catalog-runtime
 import { clearPrivateTextCache, readPrivateTextByTextKey } from '$lib/server/r2-private';
 import { readPrivateTexoroIndexJson, TexoroIndexReleaseMissingError } from '$lib/server/texoro-index-private';
 import { buildWorkTitleSearchText, formatDisplayWorkTitle } from '$lib/utils/format-display-work-title';
+import { formatTraditionalAttributionCompact } from '$lib/utils/traditional-attribution-phrase';
 
 import type { AttributionSet, CatalogWork } from '$lib/domain/catalog';
 import type { SearchExecution, SearchOptions, TexoroIndexManifest, TexoroWorkMeta } from '$lib/search';
@@ -108,14 +109,33 @@ const collectStringOptions = (values: string[]): TexoroTokenOption[] =>
 		.sort((a, b) => a.localeCompare(b, 'es'))
 		.map((value) => ({ id: value, label: value }));
 
-const collectTitleOptions = (works: CatalogWork[]): TexoroTokenOption[] =>
-	works
-		.map((work) => ({
-			id: work.id,
-			label: formatDisplayWorkTitle(work.title),
-			searchText: buildWorkTitleSearchText(work.title, work.titleVariants)
-		}))
-		.sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base', ignorePunctuation: true }));
+const collectTitleOptions = (works: CatalogWork[]): TexoroTokenOption[] => {
+	const byTitle = new Map<string, CatalogWork[]>();
+	for (const work of works) {
+		const title = formatDisplayWorkTitle(work.title);
+		const group = byTitle.get(title);
+		if (group) group.push(work);
+		else byTitle.set(title, [work]);
+	}
+
+	const options: TexoroTokenOption[] = [];
+	for (const [title, group] of byTitle) {
+		const authors = group.length > 1
+			? group.map((work) => formatTraditionalAttributionCompact(work.traditionalAttribution, ''))
+			: [];
+		group.forEach((work, index) => {
+			const author = authors[index];
+			const needsId = group.length > 1 && (!author || authors.indexOf(author) !== authors.lastIndexOf(author));
+			const suffix = (author ? ` — ${author}` : '') + (needsId ? ` [${work.publicId ?? work.slug}]` : '');
+			options.push({
+				id: work.id,
+				label: title + suffix,
+				searchText: buildWorkTitleSearchText(work.title, work.titleVariants) + suffix
+			});
+		});
+	}
+	return options.sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base', ignorePunctuation: true }));
+};
 
 const countAttributedAuthors = (works: CatalogWork[]): number => {
 	const ids = new Set<string>();

@@ -1,5 +1,5 @@
 ﻿import type { ParsedQuery, ParsedQueryClause } from './types';
-import { normalizePattern } from './normalize';
+import { normalizePattern, normalizeSearchValue } from './normalize';
 import type { ParsedQueryPhrase, ParsedQueryTerm } from './types';
 import type { AdditionalSearchMode, SearchBooleanMode, SearchProximityOrder, StructuredSearchQuery } from './types';
 
@@ -46,7 +46,8 @@ const isOrToken = (token: QueryToken): boolean => token.type === 'word' && token
 const isAndToken = (token: QueryToken): boolean => token.type === 'word' && token.value.toUpperCase() === 'AND';
 
 export const phraseToClause = (value: string, preserveEnie: boolean): ParsedQueryPhrase | null => {
-	const patterns = value
+	const literal = normalizeSearchValue(value);
+	const patterns = literal
 		.split(/\s+/)
 		.map((part) => normalizePattern(part, preserveEnie))
 		.filter((part) => part.length > 0);
@@ -54,7 +55,7 @@ export const phraseToClause = (value: string, preserveEnie: boolean): ParsedQuer
 	return {
 		kind: 'phrase',
 		patterns,
-		literal: value
+		literal
 	};
 };
 
@@ -68,7 +69,7 @@ export const wordToClause = (value: string, preserveEnie: boolean): ParsedQueryT
 };
 
 const valueToClause = (value: string, preserveEnie: boolean): ParsedQueryTerm | ParsedQueryPhrase | null => {
-	const normalized = value.trim().replace(/\s+/g, ' ');
+	const normalized = normalizeSearchValue(value);
 	if (!normalized) return null;
 	return /\s/.test(normalized) ? phraseToClause(normalized, preserveEnie) : wordToClause(normalized, preserveEnie);
 };
@@ -97,7 +98,7 @@ const combineGroups = (
 
 export const parseSearchQuery = (input: string, preserveEnie: boolean): ParsedQuery => {
 	const warnings: string[] = [];
-	const tokens = lexQuery(input.trim());
+	const tokens = lexQuery(input.trim().replace(/[“”«»]/g, '"'));
 	if (tokens.length === 0) {
 		return { groups: [], warnings: ['Consulta vacia'] };
 	}
@@ -115,7 +116,7 @@ export const parseSearchQuery = (input: string, preserveEnie: boolean): ParsedQu
 
 		const clause = token.type === 'phrase'
 			? phraseToClause(token.value, preserveEnie)
-			: wordToClause(token.value, preserveEnie);
+			: valueToClause(token.value, preserveEnie);
 		if (!clause) {
 			warnings.push(`No se pudo interpretar: ${token.value}`);
 			continue;

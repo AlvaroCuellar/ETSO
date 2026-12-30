@@ -35,7 +35,7 @@ import type {
 
 interface SearchEngineConfig {
 	indexBaseUrl?: string;
-	indexLoader?: (relativePath: string, indexVersion: string | null) => Promise<unknown>;
+	indexLoader?: (relativePath: string, indexVersion: string | null, candidates?: ReadonlySet<number>) => Promise<unknown>;
 	frequencyOnly?: boolean;
 	textsBaseUrl?: string;
 	textLoader?: (textKey: string) => Promise<string | null>;
@@ -1932,7 +1932,7 @@ export class TexoroSearchEngine {
 			const termIds = await this.#resolvePatternTermIds(clause.pattern);
 			const byDoc = new Map<number, ClausePositionOccurrence[]>();
 			for (const termId of termIds) {
-				const docs = await this.#getPositionsForTerm(termId);
+				const docs = await this.#getPositionsForTerm(termId, candidates);
 				for (const [docId, , occurrences] of docs) {
 					if (candidates && !candidates.has(docId)) continue;
 					const current = byDoc.get(docId) ?? [];
@@ -2181,10 +2181,21 @@ export class TexoroSearchEngine {
 		return shardMap.get(termId) ?? [];
 	}
 
-	async #getPositionsForTerm(termId: number): Promise<TexoroPositionsDoc[]> {
+	async #getPositionsForTerm(termId: number, candidates?: ReadonlySet<number>): Promise<TexoroPositionsDoc[]> {
 		if (this.#frequencyOnly) throw new Error('La consulta requiere el índice privado de posiciones.');
 		const term = await this.#getTermMeta(termId);
 		if (!term?.positionsShard) return [];
+		if (candidates && this.#indexLoader && this.#manifest) {
+			const meta = this.#manifest.shards.positions?.find((item) => item.id === term.positionsShard);
+			if (meta && meta.termsCount === 1 && meta.estimatedBytes > 8_000_000) {
+				// A partial shard must never populate the full shard cache.
+				const part = await this.#indexLoader(meta.file, this.#manifest.indexVersion, candidates) as TexoroPositionsShard;
+				if (part.indexVersion !== this.#manifest.indexVersion || part.positions[0]?.[0] !== termId)
+					throw new Error('Versión o término del índice de posiciones incorrecto');
+				this.#positionsShardLoadCount++;
+				return part.positions[0][1];
+			}
+		}
 		const shardMap = await this.#loadPositionsShard(term.positionsShard);
 		return shardMap.get(termId) ?? [];
 	}

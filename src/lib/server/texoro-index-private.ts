@@ -1,3 +1,4 @@
+import { readPositionSubset } from './texoro-position-stream';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { dev } from '$app/environment';
@@ -33,7 +34,8 @@ const resolveIndexHost = (accountId: string, endpoint?: string): string | undefi
 
 export const readPrivateTexoroIndexJson = async (
 	relativePath: string,
-	indexVersion: string | null
+	indexVersion: string | null,
+	candidates?: ReadonlySet<number>
 ): Promise<unknown> => {
 	assertIndexPath(relativePath);
 	if (indexVersion !== null && !indexPathSegment.test(indexVersion)) {
@@ -75,5 +77,6 @@ export const readPrivateTexoroIndexJson = async (
 		throw new TexoroIndexReleaseMissingError(indexVersion);
 	}
 	if (!response.ok) throw new Error(`No se pudo leer el índice privado de TEXORO: ${response.status}.`);
+	if (candidates) return readPositionSubset(response, candidates);
 	return response.json() as Promise<unknown>;
 };

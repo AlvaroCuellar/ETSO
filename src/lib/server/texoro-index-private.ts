@@ -1,4 +1,5 @@
 import { compactType, createPositionReader, decodePositions } from './texoro-compact';
+import { readIndexObject } from './texoro-index-transfer';
 import { readPositionSubset } from './texoro-position-stream';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -77,21 +78,26 @@ export const readPrivateTexoroIndexJson = async (
 	const releasePath = indexVersion ? `releases/${indexVersion}/${relativePath}` : relativePath;
 	const key = prefix ? `${prefix}/${releasePath}` : releasePath;
 	const host = resolveIndexHost(accountId, env.R2_TEXORO_INDEX_ENDPOINT_URL?.trim());
-	const fetchFile = async () => {
-		const response = await readPrivateR2Object({ accountId, accessKeyId, secretAccessKey, bucket, host }, key);
+	const fetchFile = async (signal: AbortSignal) => {
+		const response = await readPrivateR2Object({ accountId, accessKeyId, secretAccessKey, bucket, host }, key, undefined, signal);
+		if (!response.ok) await response.body?.cancel().catch(() => {});
 		if (response.status === 404 && indexVersion !== null) throw new TexoroIndexReleaseMissingError(indexVersion);
 		if (!response.ok) throw new Error(`No se pudo leer el índice privado de TEXORO: ${response.status}.`);
 		return response;
 	};
+	// Large streams share an in-flight response across queries. Put the retry
+	// inside the shared transfer and leave the streaming body uncapped.
 	if (indexVersion && candidates && relativePath.startsWith('positions/')) {
 		return readLargePositionFile(JSON.stringify([accountId, host, bucket, key]), indexVersion, relativePath,
-			candidates, fetchFile, readPositionSubset);
+			candidates, () => readIndexObject(relativePath, fetchFile), readPositionSubset);
 	}
-	const response = await fetchFile();
-	if (indexVersion && relativePath.startsWith('positions/') &&
-		response.headers.get('content-type')?.split(';')[0] === compactType) {
-		return decodePositions(new Uint8Array(await response.arrayBuffer()), indexVersion, relativePath, candidates);
-	}
-	if (candidates) return readPositionSubset(response, candidates);
-	return response.json() as Promise<unknown>;
+	return readIndexObject(relativePath, async signal => {
+		const response = await fetchFile(signal);
+		if (indexVersion && relativePath.startsWith('positions/') &&
+			response.headers.get('content-type')?.split(';')[0] === compactType) {
+			return decodePositions(new Uint8Array(await response.arrayBuffer()), indexVersion, relativePath, candidates);
+		}
+		if (candidates) return readPositionSubset(response, candidates);
+		return response.json() as Promise<unknown>;
+	});
 };

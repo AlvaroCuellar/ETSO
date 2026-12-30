@@ -136,7 +136,8 @@ interface PrivateR2Credentials {
 export const readPrivateR2Object = async (
 	{ accountId, accessKeyId, secretAccessKey, bucket, host = `${accountId}.r2.cloudflarestorage.com` }: PrivateR2Credentials,
 	key: string,
-	range?: string
+	range?: string,
+	signal?: AbortSignal
 ): Promise<Response> => {
 	const canonicalUri = `/${encodeRfc3986(bucket)}/${encodePath(key)}`;
 	const { amzDate, dateStamp } = toAmzDate(new Date());
@@ -168,7 +169,7 @@ export const readPrivateR2Object = async (
 	if (range) headers.range = range;
 
 	return fetch(`https://${host}${canonicalUri}`, {
-		headers
+		headers, signal
 	});
 };
 

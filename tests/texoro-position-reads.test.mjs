@@ -74,3 +74,36 @@ test('filter before positions, prune irrelevant wildcard forms and retain candid
 	assert.deepEqual(subsets, [[0],[1]]);
 	assert.equal((await engine.search('"al* de"', new Map())).totalOccurrences, 2);
 });
+
+test('wide phrase reads each file once with at most three large and six total transfers', async () => {
+	const indexVersion = 'bounded';
+	const terms = Array.from({length: 21}, (_, i) => 't' + String(i).padStart(2, '0'));
+	const positions = terms.map((word, i) => ({
+		id: 's'+i, file: 'positions/'+i, termMin: word, termMax: word, termsCount: 1,
+		minTermId: i, maxTermId: i, estimatedBytes: i < 7 ? 4000000 : 500000
+	}));
+	const roots = {
+		'manifest.json': { indexVersion, features: {positions:true}, shards: {positions, postings:[
+			{id:'p', file:'postings', minTermId:0, maxTermId:20, termsCount:21, termMin:'t00', termMax:'t20', estimatedBytes:256}
+		]}},
+		'works.json': {indexVersion, works:[[0,'sample','','',21,100]]},
+		'vocab.json': {indexVersion, totalTerms:21, shards:[]},
+		postings: {indexVersion, postings:terms.map((_,i) => [i,[[0,1]]])}
+	};
+	const requests = [];
+	let total = 0, large = 0, peak = 0;
+	const engine = new TexoroSearchEngine({cacheInIndexedDb:false,indexLoader:async path => {
+		if (roots[path]) return roots[path];
+		const id = Number(path.split('/')[1]);
+		requests.push(id);
+		peak = Math.max(peak, ++total);
+		if (id < 7) assert.ok(++large <= 3);
+		await new Promise(resolve => setImmediate(resolve));
+		total--;
+		if (id < 7) large--;
+		return {indexVersion,positions:[[id,[[0,1,Uint32Array.of(id+1)]]]]};
+	}});
+	assert.equal((await engine.search('"'+terms.join(' ')+'"', new Map())).totalOccurrences, 1);
+	assert.equal(peak, 6);
+	assert.deepEqual(requests.sort((a,b) => a-b), terms.map((_,i) => i));
+});

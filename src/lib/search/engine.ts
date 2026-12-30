@@ -2075,10 +2075,17 @@ export class TexoroSearchEngine {
 		// Start large transfers first. Merge by pattern, never by arrival order.
 		const queue = [...targets.keys()].sort((a, b) =>
 			(this.#positionBytes.get(b) ?? 0) - (this.#positionBytes.get(a) ?? 0));
+		// Widen the queue only for small remote files after the largest reads
+		// have started. Keep at most three large reads in flight.
+		let nextSmall = queue.findIndex(id => (this.#positionBytes.get(id) ?? Infinity) > 0 &&
+			(this.#positionBytes.get(id) ?? Infinity) <= 1_100_000);
+		if (nextSmall < 0 || !this.#indexLoader || queue.length < 12 ||
+			queue.some(id => !this.#positionBytes.get(id))) nextSmall = queue.length;
+		const largeCount = nextSmall;
 		let next = 0;
-		const worker = async () => {
-			while (next < queue.length) {
-				const shard = queue[next++];
+		const worker = async (smallOnly: boolean) => {
+			while ((!smallOnly && next < largeCount) || nextSmall < queue.length) {
+				const shard = queue[!smallOnly && next < largeCount ? next++ : nextSmall++];
 				const patterns = targets.get(shard)!;
 				// Single-term files may be read selectively. A shared multi-term file
 				// must be loaded just once even when it exceeds the cache budget.
@@ -2107,9 +2114,12 @@ export class TexoroSearchEngine {
 			}
 		};
 		try {
-			await Promise.all(Array.from({ length: Math.min(3, queue.length) }, worker));
+			await Promise.all([
+				...Array.from({ length: Math.min(3, queue.length) }, () => worker(false)),
+				...Array.from({ length: Math.min(3, queue.length - largeCount) }, () => worker(true))
+			]);
 		} finally {
-			next = queue.length;
+			next = nextSmall = queue.length;
 		}
 		for (const [pattern, chunksByDoc] of expansions) {
 			const byDoc = patternDocs.get(pattern)!;

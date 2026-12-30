@@ -6,7 +6,7 @@ export async function readPositionSubset(response: Response, ids: ReadonlySet<nu
 	const decoder = new TextDecoder();
 	let buffer = '';
 	let prefix = '';
-	const rows: string[] = [];
+	const rows: [number, number, Uint32Array][] = [];
 	let done = false;
 	try {
 		while (!done) {
@@ -35,7 +35,11 @@ export async function readPositionSubset(response: Response, ids: ReadonlySet<nu
 				if (end < 0 || end + 3 >= buffer.length) break;
 				const id = Number.parseInt(buffer.slice(start + 1, start + 16), 10);
 				if (buffer[start] !== '[' || !Number.isInteger(id)) throw new Error('Fila de posiciones inválida');
-				if (ids.has(id)) rows.push(buffer.slice(start, end + 3));
+				if (ids.has(id)) {
+					const [, tf, list] = JSON.parse(buffer.slice(start, end + 3)) as [number, number, number[][]];
+					if (tf !== list.length) throw new Error('Recuento de posiciones incorrecto');
+					rows.push([id, tf, Uint32Array.from(list, ([token]) => token)]);
+				}
 				start = end + 3;
 				if (buffer[start] !== ',') break;
 				start++;
@@ -43,7 +47,9 @@ export async function readPositionSubset(response: Response, ids: ReadonlySet<nu
 			buffer = buffer.slice(start);
 		}
 		if (buffer.trim() !== ']]]}') throw new Error('Índice de posiciones incompleto');
-		return JSON.parse(prefix + rows.join(',') + buffer) as unknown;
+		const header = JSON.parse(prefix + buffer);
+		header.positions[0][1] = rows;
+		return header;
 	} finally {
 		reader.releaseLock();
 	}

@@ -127,10 +127,12 @@ const collectTitleOptions = (works: CatalogWork[]): TexoroTokenOption[] => {
 			const author = authors[index];
 			const needsId = group.length > 1 && (!author || authors.indexOf(author) !== authors.lastIndexOf(author));
 			const suffix = (author ? ` — ${author}` : '') + (needsId ? ` [${work.publicId ?? work.slug}]` : '');
+			const label = title + suffix;
+			const variants = buildWorkTitleSearchText(work.title, work.titleVariants);
 			options.push({
 				id: work.id,
-				label: title + suffix,
-				searchText: buildWorkTitleSearchText(work.title, work.titleVariants) + suffix
+				label,
+				searchText: suffix ? `${label} ${variants}` : variants
 			});
 		});
 	}

@@ -32,6 +32,11 @@ test('OR counts overlapping forms once per work and retains per-pattern hits', a
    const search = (main, ...additionalTerms) => engine.search(main, new Map(), {
     limit: 1, structuredQuery: { main, additionalMode: 'globalAny', additionalTerms }
    });
+   if (!frequencyOnly) {
+    const phrase = await search('amor amor', 'amor amor*');
+    assert.equal(phrase.totalOccurrences, 2);
+    assert.deepEqual(phrase.results[0].matches.map(m => m.occurrences), [1,2]);
+   }
    const result = await search('amor', 'amor*');
    assert.equal(result.totalOccurrences, 5);
    assert.equal(result.results.length, 1);

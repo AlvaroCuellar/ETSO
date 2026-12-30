@@ -2245,11 +2245,11 @@
 		return filteredResults.slice(start, start + RESULTS_PAGE_SIZE);
 	};
 
-	const prefetchResultPreviews = (results: SearchResult[]): Promise<void> => {
+	const prefetchResultPreviews = (results: SearchResult[], retryFailed = false): Promise<void> => {
 		const eligible = results.filter(
 			(result) =>
 				result.matches.length > 0 &&
-				(!occurrencePreviews.has(result.docId) || occurrencePreviews.get(result.docId)?.error) &&
+				(!occurrencePreviews.has(result.docId) || (retryFailed && occurrencePreviews.get(result.docId)?.error)) &&
 				!previewLoadsByDocId.has(result.docId)
 		);
 		if (eligible.length === 0) return Promise.resolve();
@@ -4076,7 +4076,7 @@
 										<p class="mt-3 mb-0 rounded-[9px] border border-[#f3c0ca] bg-[#fff5f7] px-3 py-2 text-[0.88rem] text-[#8f1e36]">
 											{preview.error}
 											<button type="button" class="ml-2 underline" disabled={previewLoadsByDocId.has(result.docId)}
-												onclick={() => void prefetchResultPreviews([result])}>Reintentar</button>
+												onclick={() => void prefetchResultPreviews([result], true)}>Reintentar</button>
 										</p>
 									{:else if preview?.items.length}
 										<ol class="mt-3 m-0 list-none p-0 text-[0.95rem] leading-[1.55] text-text-main">

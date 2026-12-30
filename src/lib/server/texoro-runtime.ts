@@ -3,7 +3,7 @@ import { TexoroSearchEngine, buildWorkMetaMap } from '$lib/search';
 import { getTexoroCollectionIds, TEXORO_COLLECTIONS } from '$lib/search/collections';
 import { getAllWorks, refreshCatalogSnapshot } from '$lib/server/catalog-runtime';
 import { clearPrivateTextCache, readPrivateTextByTextKey } from '$lib/server/r2-private';
-import { readPrivateTexoroIndexJson, TexoroIndexReleaseMissingError } from '$lib/server/texoro-index-private';
+import { compactCacheBytes, readPrivateTexoroIndexJson, TexoroIndexReleaseMissingError } from '$lib/server/texoro-index-private';
 import { buildWorkTitleSearchText, formatDisplayWorkTitle } from '$lib/utils/format-display-work-title';
 import { formatTraditionalAttributionCompact } from '$lib/utils/traditional-attribution-phrase';
 
@@ -239,8 +239,9 @@ const getServerTexoroEngineOnce = async (
 		Date.now() - engineVersionCheckedAt < ENGINE_VERSION_CHECK_MS) return engine;
 	if (!enginePromise) {
 		enginePromise = (async () => {
+			let manifest: TexoroIndexManifest | undefined;
 			if (engine || missingRelease) {
-				const manifest = await fetchIndexManifest();
+				manifest = await fetchIndexManifest();
 				if (missingRelease && manifest.indexVersion === missingRelease.indexVersion) throw missingRelease;
 				if (engine && manifest.indexVersion === engine.manifest?.indexVersion) {
 					engineVersionCheckedAt = Date.now();
@@ -248,7 +249,10 @@ const getServerTexoroEngineOnce = async (
 				}
 			}
 			const created = new TexoroSearchEngine({
-				indexLoader: readPrivateTexoroIndexJson,
+				indexLoader: (path, version, ids) => path === 'manifest.json' && version === null
+					? manifest ? Promise.resolve(manifest) : fetchIndexManifest()
+					: readPrivateTexoroIndexJson(path, version, ids),
+				reservedPositionCacheBytes: compactCacheBytes,
 				textLoader: readPrivateTextByTextKey,
 				cacheInIndexedDb: false,
 				preparedTextCacheMaxDocs: Number.parseInt(process.env.TEXORO_PREPARED_TEXT_CACHE_MAX_DOCS ?? '64', 10)
@@ -364,8 +368,18 @@ const searchWithTexoroEngine = async (
 	query: string,
 	options: SearchOptions
 ) => {
-	const works = await getAllWorks();
 	const manifest = searchEngine.manifest!;
+	// On a new instance an unfiltered query needs metadata only when attaching
+	// its final rows. Never return an execution before its version is verified.
+	const version = manifest.indexVersion;
+	const cold = refreshedCatalogIndexVersion !== version;
+	const catalog = async () => {
+		if (cold) await refreshCatalogForIndexVersion(version);
+		return getAllWorks();
+	};
+	const [works, earlyResult] = cold && !options.includeSnippets && searchEngine.canSearchWithoutCatalog(options)
+		? await Promise.all([catalog(), searchEngine.search(query, new Map(), options)])
+		: [await catalog(), undefined] as const;
 	const key = options.includeSnippets === true || query.length > 2048 ? '' : JSON.stringify([query, options]);
 	const cache = searchEngine === engine && key && key.length <= 8192
 		? getSearchResultCache(searchEngine, works, manifest.indexVersion)
@@ -382,7 +396,11 @@ const searchWithTexoroEngine = async (
 		workMeta = buildWorkMetaMap(works.map(toTexoroWorkMeta));
 		workMetaByCatalog.set(works, workMeta);
 	}
-	const execution = await searchEngine.search(query, workMeta, options);
+	const execution = earlyResult ?? await searchEngine.search(query, workMeta, options);
+	if (earlyResult) {
+		// The engine's page is a slice of allResults, sharing its row objects.
+		for (const result of execution.allResults) result.meta = workMeta.get(result.workId);
+	}
 	const value = {
 		...execution,
 		indexVersion: manifest.indexVersion,
@@ -396,7 +414,7 @@ export const searchTexoroWithEngine = (query: string, options: SearchOptions = {
 	withServerTexoroEngine(async (searchEngine) => ({
 		engine: searchEngine,
 		execution: await searchWithTexoroEngine(searchEngine, query, options)
-	}));
+	}), false);
 
 export const searchTexoro = async (query: string, options: SearchOptions = {}) =>
 	(await searchTexoroWithEngine(query, options)).execution;

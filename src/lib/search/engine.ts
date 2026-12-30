@@ -43,6 +43,7 @@ interface SearchEngineConfig {
 	cacheInIndexedDb?: boolean;
 	preparedTextCacheMaxDocs?: number;
 	shardCacheMaxBytes?: number;
+	reservedPositionCacheBytes?: number;
 }
 
 interface MatchOccurrencesOptions {
@@ -96,6 +97,7 @@ interface TextWarmupOptions {
 
 type PoemAuthorFilter = NonNullable<SearchResultMatch['poemAuthorFilter']>;
 type AuthorSections = Map<number, boolean[]>;
+type PositionScope = { authorSections: AuthorSections; allowedDocs?: Set<number> };
 
 interface NormalizedSearchMetadataFilters {
 	genres: string[];
@@ -186,9 +188,6 @@ const matchesMetadataFilters = (meta: TexoroWorkMeta | undefined, filters: Norma
 interface TermMeta {
 	term: string;
 	termId: number;
-	df: number;
-	cf: number;
-	len: number;
 	postingsShard: string;
 	positionsShard?: string;
 }
@@ -639,6 +638,8 @@ export class TexoroSearchEngine {
 	readonly #otherIndexShards: WeightedLruCache<OtherIndexShard>;
 	readonly #positionsShards: WeightedLruCache<PositionsMap>;
 	#termMetaById = new Map<number, TermMeta>();
+	readonly #exactTermIds = new Map<string, number>();
+	readonly #positionBytes = new Map<string, number>();
 	readonly #patternTermIds: WeightedLruCache<number[]>;
 	#preparedTexts = new Map<number, PreparedText>();
 	#preparedTextLoads = new Map<number, Promise<PreparedText | null>>();
@@ -675,7 +676,8 @@ export class TexoroSearchEngine {
 			? Math.max(0, Math.floor(configuredBudget))
 			: defaultBudget;
 		// A burst of large positional loads must not evict the hot vocabulary and frequencies.
-		this.#positionsShards = new WeightedLruCache(Math.floor(budget * 0.75));
+		const reserved = Math.max(0, config.reservedPositionCacheBytes ?? 0);
+		this.#positionsShards = new WeightedLruCache(Math.max(0, Math.floor(budget * 0.75) - reserved));
 		this.#otherIndexShards = new WeightedLruCache(Math.floor(budget * 0.25));
 		this.#patternTermIds = new WeightedLruCache(
 			budget === Infinity ? Infinity : Math.min(MAX_PATTERN_CACHE_BYTES, Math.floor(budget / 16))
@@ -848,6 +850,23 @@ export class TexoroSearchEngine {
 		this.#docIdByWorkId = new Map(worksFile.works.map((row) => [row[1], row[0]]));
 		this.#docIdByPublicId = new Map(publicIdsFile?.publicIds.map(([docId, publicId]) => [publicId, docId]) ?? []);
 		this.#publicIdByDocId = new Map(publicIdsFile?.publicIds ?? []);
+		// A single-term position shard identifies its word and ID exactly. Both shard
+		// ranges come from the same pinned manifest. Older formats use vocabulary lookup.
+		for (const shard of manifest.shards?.positions ?? []) {
+			this.#positionBytes.set(shard.id, shard.estimatedBytes);
+			const id = shard.minTermId;
+			if (shard.termsCount !== 1 || !shard.termMin || shard.termMin !== shard.termMax ||
+				id === undefined || !Number.isSafeInteger(id) || id < 0 || id !== shard.maxTermId) continue;
+			const posting = manifest.shards.postings?.find((part) =>
+				part.minTermId !== undefined && part.maxTermId !== undefined &&
+				part.minTermId <= id && id <= part.maxTermId);
+			if (!posting || !posting.termMin || !posting.termMax ||
+				shard.termMin < posting.termMin || shard.termMin > posting.termMax) continue;
+			this.#exactTermIds.set(shard.termMin, id);
+			this.#termMetaById.set(id, {
+				term: shard.termMin, termId: id, postingsShard: posting.id, positionsShard: shard.id
+			});
+		}
 		this.#initialized = true;
 	}
 
@@ -871,6 +890,10 @@ export class TexoroSearchEngine {
 		} finally {
 			this.#wildcardSupportPromise = null;
 		}
+	}
+
+	canSearchWithoutCatalog(options: SearchOptions): boolean {
+		return !buildMetadataFilters(options).hasFilters;
 	}
 
 	async search(query: string, workMetaById: Map<string, TexoroWorkMeta>, options: SearchOptions = {}): Promise<SearchExecution> {
@@ -905,13 +928,24 @@ export class TexoroSearchEngine {
 		const metadataFilters = buildMetadataFilters(options);
 		const selectedWorkIds = new Set((options.workIds ?? []).map((id) => id.trim()).filter(Boolean));
 		const authorSections = this.#buildAuthorSections(workMetaById, metadataFilters, selectedWorkIds);
+		const scope: PositionScope = { authorSections };
+		if ((selectedWorkIds.size || metadataFilters.hasFilters) &&
+			parsed.groups.some(group => group.some(clause => clause.kind !== 'term'))) {
+			scope.allowedDocs = new Set<number>();
+			for (const [docId, row] of this.#docRowById) {
+				if (selectedWorkIds.size && !selectedWorkIds.has(row[1])) continue;
+				if (!matchesMetadataFilters(workMetaById.get(row[1]), metadataFilters)) continue;
+				if (authorSections.get(docId)?.some(Boolean) === false) continue;
+				scope.allowedDocs.add(docId);
+			}
+		}
 		const groupEvaluations: GroupEvaluation[] = [];
 		const retrievalScores = new Map<number, number>();
 
 		const keepStarts = parsed.groups.length > 1 &&
 			parsed.groups.flat().filter(c => c.kind === 'phrase').length > 1;
 		for (const group of parsed.groups) {
-			const evaluated = await this.#evaluateGroup(group, authorSections, keepStarts);
+			const evaluated = await this.#evaluateGroup(group, scope, keepStarts);
 			groupEvaluations.push(evaluated);
 			for (const [docId, score] of evaluated.scores) {
 				const current = retrievalScores.get(docId) ?? 0;
@@ -1658,13 +1692,13 @@ export class TexoroSearchEngine {
 		}
 	}
 
-	async #evaluateGroup(group: ParsedQueryClause[], authorSections: AuthorSections = new Map(), keepStarts = false): Promise<GroupEvaluation> {
+	async #evaluateGroup(group: ParsedQueryClause[], scope: PositionScope = { authorSections: new Map() }, keepStarts = false): Promise<GroupEvaluation> {
 		let currentDocs: Set<number> | null = null;
 		let currentScores = new Map<number, number>();
 		const clauses: ClauseEvaluation[] = [];
 
 		for (const clause of group) {
-			const evaluated = await this.#evaluateClause(clause, authorSections, keepStarts);
+			const evaluated = await this.#evaluateClause(clause, scope, keepStarts);
 			clauses.push(evaluated);
 
 			if (currentDocs === null) {
@@ -1689,17 +1723,17 @@ export class TexoroSearchEngine {
 		};
 	}
 
-	async #evaluateClause(clause: ParsedQueryClause, authorSections: AuthorSections, keepStarts: boolean): Promise<ClauseEvaluation> {
+	async #evaluateClause(clause: ParsedQueryClause, scope: PositionScope, keepStarts: boolean): Promise<ClauseEvaluation> {
 		if (clause.kind === 'term') {
-			return this.#evaluateTermClause(clause.pattern, clause, authorSections);
+			return this.#evaluateTermClause(clause.pattern, clause, scope.authorSections);
 		}
 		if (clause.kind === 'proximity') {
-			return this.#evaluateProximityClause(clause, authorSections);
+			return this.#evaluateProximityClause(clause, scope);
 		}
 		if (clause.kind === 'proximityGroup') {
-			return this.#evaluateProximityGroupClause(clause, authorSections);
+			return this.#evaluateProximityGroupClause(clause, scope);
 		}
-		return this.#evaluatePhraseClause(clause.patterns, clause, authorSections, keepStarts);
+		return this.#evaluatePhraseClause(clause.patterns, clause, scope, keepStarts);
 	}
 
 	#trimPreparedTextCache(): void {
@@ -1739,7 +1773,7 @@ export class TexoroSearchEngine {
 	async #evaluatePhraseClause(
 		patterns: string[],
 		clause: Extract<ParsedQueryClause, { kind: 'phrase' }>,
-		authorSections: AuthorSections, keepStarts: boolean
+		scope: PositionScope, keepStarts: boolean
 	): Promise<ClauseEvaluation> {
 		if (patterns.length === 0) {
 			return { clause, docs: new Set<number>(), scores: new Map<number, number>() };
@@ -1748,7 +1782,7 @@ export class TexoroSearchEngine {
 		const starts = keepStarts ? new Map<number, Uint32Array>() : undefined;
 		const docs = new Set<number>();
 		const scores = new Map<number, number>();
-		for await (const [docId, [occurrences]] of this.#positionsForSimpleClause([clause], authorSections)) {
+		for await (const [docId, [occurrences]] of this.#positionsForSimpleClause([clause], scope)) {
 			docs.add(docId);
 			scores.set(docId, occurrences.length);
 			starts?.set(docId, Uint32Array.from(occurrences, span => span.tokenStart));
@@ -1886,11 +1920,11 @@ export class TexoroSearchEngine {
 		return count;
 	}
 
-	async #evaluateProximityClause(clause: Extract<ParsedQueryClause, { kind: 'proximity' }>, authorSections: AuthorSections): Promise<ClauseEvaluation> {
+	async #evaluateProximityClause(clause: Extract<ParsedQueryClause, { kind: 'proximity' }>, scope: PositionScope): Promise<ClauseEvaluation> {
 		const docs = new Set<number>();
 		const scores = new Map<number, number>();
 
-		const positions = this.#positionsForSimpleClause([clause.left, clause.right], authorSections);
+		const positions = this.#positionsForSimpleClause([clause.left, clause.right], scope);
 		for await (const [docId, [leftOccurrences, rightOccurrences]] of positions) {
 			const count = this.#countProximityPairs(docId, leftOccurrences, rightOccurrences, clause, 0);
 			if (count <= 0) continue;
@@ -1903,12 +1937,12 @@ export class TexoroSearchEngine {
 
 	async #evaluateProximityGroupClause(
 		clause: Extract<ParsedQueryClause, { kind: 'proximityGroup' }>,
-		authorSections: AuthorSections
+		scope: PositionScope
 	): Promise<ClauseEvaluation> {
 		const docs = new Set<number>();
 		const scores = new Map<number, number>();
 
-		const positions = this.#positionsForSimpleClause([clause.anchor, ...clause.terms.map((term) => term.right)], authorSections);
+		const positions = this.#positionsForSimpleClause([clause.anchor, ...clause.terms.map((term) => term.right)], scope);
 		for await (const [docId, [anchors, ...positionsForDoc]] of positions) {
 			let matchingAnchors = 0;
 			const seenGroupOccurrences = new Set<string>();
@@ -1933,15 +1967,21 @@ export class TexoroSearchEngine {
 
 	async *#positionsForSimpleClause(
 		clauses: Extract<ParsedQueryClause, { kind: 'term' | 'phrase' }>[],
-		authorSections: AuthorSections
+		scope: PositionScope
 	): AsyncGenerator<[number, TokenSpan[][]]> {
+		const { authorSections, allowedDocs } = scope;
+		if (this.#frequencyOnly) throw new Error('La consulta requiere el índice privado de posiciones.');
+		if (allowedDocs?.size === 0) return;
 		const groups = clauses.map((clause) => clause.kind === 'term' ? [clause.pattern] : clause.patterns);
 		if (groups.some((patterns) => !patterns.length)) return;
 
 		// All operands are required. Union wildcard expansions within a pattern,
 		// then intersect every pattern before reading any positions.
 		const terms = new Map<string, number[]>();
-		let eligible: Set<number> | undefined;
+		// Retain only document IDs for wildcard expansions, never entire postings shards.
+		const expansionDocs = new Map<number, number[]>();
+		let expansionBudget = 100_000; // Bound extra references even for an unrestricted wildcard.
+		let eligible = allowedDocs;
 		const uniquePatterns = [...new Set(groups.flat())];
 		// Resolve up to three independent vocabulary and posting reads concurrently.
 		// Do not expand any position lists until all required patterns intersect.
@@ -1950,8 +1990,15 @@ export class TexoroSearchEngine {
 			terms.set(pattern, termIds);
 			const docs = new Set<number>();
 			for (const termId of termIds) {
+				const expansion: number[] | undefined = termIds.length > 1 && expansionBudget > 0 ? [] : undefined;
 				for (const [docId] of await this.#getPostingsForTerm(termId)) {
-					if (!eligible || eligible.has(docId)) docs.add(docId);
+					if (eligible && !eligible.has(docId)) continue;
+					docs.add(docId);
+					expansion?.push(docId);
+				}
+				if (expansion) {
+					expansionDocs.set(termId, expansion);
+					expansionBudget -= expansion.length + 1;
 				}
 			}
 			return docs;
@@ -1965,24 +2012,70 @@ export class TexoroSearchEngine {
 		}
 		if (!eligible) return;
 
+		const candidates = eligible;
 		const patternDocs = new Map<string, Map<number, Uint32Array>>();
-		const loadPattern = async ([pattern, termIds]: [string, number[]]) => {
-			const byDoc = new Map<number, Uint32Array>();
-			const expansions = new Map<number, Uint32Array[]>();
+		const expansions = new Map<string, Map<number, Uint32Array[]>>();
+		// Schedule shards rather than individual terms. A broad wildcard can expand
+		// to over a million forms, but there are only a few thousand distinct files.
+		const targets = new Map<string, Map<string, number[]>>();
+		for (const [pattern, termIds] of terms) {
+			patternDocs.set(pattern, new Map());
+			expansions.set(pattern, new Map());
 			for (const termId of termIds) {
-				for (const [docId, , tokens] of await this.#getPositionsForTerm(termId, eligible)) {
-					if (!eligible.has(docId) || !tokens.length) continue;
-					const first = byDoc.get(docId);
-					if (!first) byDoc.set(docId, tokens);
-					else {
-						const chunks = expansions.get(docId) ?? [first];
-						chunks.push(tokens);
-						expansions.set(docId, chunks);
+				if (expansionDocs.get(termId)?.some(docId => candidates.has(docId)) === false) continue;
+				const shard = this.#termMetaById.get(termId)?.positionsShard;
+				if (!shard) continue;
+				let patterns = targets.get(shard);
+				if (!patterns) targets.set(shard, patterns = new Map());
+				let ids = patterns.get(pattern);
+				if (!ids) patterns.set(pattern, ids = []);
+				ids.push(termId);
+			}
+		}
+		expansionDocs.clear();
+
+		// Start large transfers first. Merge by pattern, never by arrival order.
+		const queue = [...targets.keys()].sort((a, b) =>
+			(this.#positionBytes.get(b) ?? 0) - (this.#positionBytes.get(a) ?? 0));
+		let next = 0;
+		const worker = async () => {
+			while (next < queue.length) {
+				const shard = queue[next++];
+				const patterns = targets.get(shard)!;
+				// Single-term files may be read selectively. A shared multi-term file
+				// must be loaded just once even when it exceeds the cache budget.
+				const file = this.#manifest?.shards.positions?.find(item => item.id === shard);
+				const selective = this.#indexLoader && file?.termsCount === 1 && file.estimatedBytes > 8_000_000;
+				const full = selective ? null : await this.#loadPositionsShard(shard);
+				const partial = selective ? await this.#getPositionsForTerm(patterns.values().next().value![0], candidates) : null;
+				for (const [pattern, termIds] of patterns) {
+					const byDoc = patternDocs.get(pattern)!;
+					const chunksByDoc = expansions.get(pattern)!;
+					for (const termId of termIds) {
+						const rows = full ? this.#compactRows(full.get(termId) ?? [], candidates)
+							: partial!;
+						for (const [docId, , tokens] of rows) {
+							if (!tokens.length) continue;
+							const first = byDoc.get(docId);
+							if (!first) byDoc.set(docId, tokens);
+							else {
+								const chunks = chunksByDoc.get(docId) ?? [first];
+								chunks.push(tokens);
+								chunksByDoc.set(docId, chunks);
+							}
+						}
 					}
 				}
 			}
-			// Only wildcard matches spanning multiple terms need a sorted copy.
-			for (const [docId, chunks] of expansions) {
+		};
+		try {
+			await Promise.all(Array.from({ length: Math.min(3, queue.length) }, worker));
+		} finally {
+			next = queue.length;
+		}
+		for (const [pattern, chunksByDoc] of expansions) {
+			const byDoc = patternDocs.get(pattern)!;
+			for (const [docId, chunks] of chunksByDoc) {
 				const merged = new Uint32Array(chunks.reduce((size, chunk) => size + chunk.length, 0));
 				let offset = 0;
 				for (const chunk of chunks) {
@@ -1991,12 +2084,8 @@ export class TexoroSearchEngine {
 				}
 				byDoc.set(docId, merged.sort());
 			}
-			patternDocs.set(pattern, byDoc);
-		};
-		const pendingPatterns = [...terms];
-		for (let i = 0; i < pendingPatterns.length; i += 3) {
-			await Promise.all(pendingPatterns.slice(i, i + 3).map(loadPattern));
 		}
+		expansions.clear();
 
 		// Keep spans alive for just one work. Each phrase cursor moves forward
 		// through sorted token indices, without building a per-token map.
@@ -2012,8 +2101,12 @@ export class TexoroSearchEngine {
 				}
 				const cursors = new Uint32Array(sets.length);
 				const matches: TokenSpan[] = [];
-				starts: for (const tokenStart of sets[0]) {
-					for (let offset = 1; offset < sets.length; offset++) {
+				let anchor = 0;
+				for (let i = 1; i < sets.length; i++) if (sets[i].length < sets[anchor].length) anchor = i;
+				starts: for (const token of sets[anchor]) {
+					const tokenStart = token - anchor;
+					for (let offset = 0; offset < sets.length; offset++) {
+						if (offset === anchor) continue;
 						const tokens = sets[offset];
 						const target = tokenStart + offset;
 						while (cursors[offset] < tokens.length && tokens[cursors[offset]] < target) cursors[offset]++;
@@ -2052,6 +2145,8 @@ export class TexoroSearchEngine {
 	}
 
 	async #resolveExactPattern(term: string): Promise<number[]> {
+		const direct = this.#exactTermIds.get(term);
+		if (direct !== undefined) return [direct];
 		const shardMeta = this.#vocabRoot?.shards.find((shard) => term >= shard.termMin && term <= shard.termMax);
 		if (!shardMeta) return [];
 		const shard = await this.#loadVocabShard(shardMeta.id);
@@ -2190,9 +2285,6 @@ export class TexoroSearchEngine {
 		const meta: TermMeta = {
 			term: row[0],
 			termId: row[1],
-			df: row[2],
-			cf: row[3],
-			len: row[4],
 			postingsShard: row[5],
 			positionsShard: row[6]
 		};
@@ -2207,13 +2299,15 @@ export class TexoroSearchEngine {
 		return shardMap.get(termId) ?? [];
 	}
 
+	#compactRows(rows: TexoroPositionsDoc[], candidates: ReadonlySet<number>): CompactDoc[] {
+		return rows.filter(([id]) => candidates.has(id)).map(([id, tf, list]) =>
+			[id, tf, list instanceof Uint32Array ? list : Uint32Array.from(list, ([token]) => token)]);
+	}
+
 	async #getPositionsForTerm(termId: number, candidates: ReadonlySet<number>): Promise<CompactDoc[]> {
 		if (this.#frequencyOnly) throw new Error('La consulta requiere el índice privado de posiciones.');
-		const term = await this.#getTermMeta(termId);
+		const term = this.#termMetaById.get(termId) ?? await this.#getTermMeta(termId);
 		if (!term?.positionsShard) return [];
-		const compact = (rows: TexoroPositionsDoc[]): CompactDoc[] =>
-			rows.filter(([id]) => candidates.has(id)).map(([id, tf, list]) =>
-				[id, tf, list instanceof Uint32Array ? list : Uint32Array.from(list, ([token]) => token)]);
 		if (this.#indexLoader && this.#manifest) {
 			const meta = this.#manifest.shards.positions?.find((item) => item.id === term.positionsShard);
 			if (meta && meta.termsCount === 1 && meta.estimatedBytes > 8_000_000) {
@@ -2222,11 +2316,11 @@ export class TexoroSearchEngine {
 				if (part.indexVersion !== this.#manifest.indexVersion || part.positions[0]?.[0] !== termId)
 					throw new Error('Versión o término del índice de posiciones incorrecto');
 				this.#positionsShardLoadCount++;
-				return compact(part.positions[0][1]);
+				return this.#compactRows(part.positions[0][1], candidates);
 			}
 		}
 		const shardMap = await this.#loadPositionsShard(term.positionsShard);
-		return compact(shardMap.get(termId) ?? []);
+		return this.#compactRows(shardMap.get(termId) ?? [], candidates);
 	}
 
 	async #loadVocabShard(shardId: string): Promise<TexoroVocabShard> {

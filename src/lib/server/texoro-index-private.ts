@@ -1,10 +1,14 @@
-import { compactType, decodePositions } from './texoro-compact';
+import { compactType, createPositionReader, decodePositions } from './texoro-compact';
 import { readPositionSubset } from './texoro-position-stream';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import { readPrivateR2Object } from '$lib/server/r2-private';
+
+// Deduct this allocation from the server engine's existing 128 MiB cache.
+export const compactCacheBytes = 24 * 1024 * 1024;
+const readLargePositionFile = createPositionReader(compactCacheBytes);
 
 const indexPathSegment = /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/;
 
@@ -73,11 +77,17 @@ export const readPrivateTexoroIndexJson = async (
 	const releasePath = indexVersion ? `releases/${indexVersion}/${relativePath}` : relativePath;
 	const key = prefix ? `${prefix}/${releasePath}` : releasePath;
 	const host = resolveIndexHost(accountId, env.R2_TEXORO_INDEX_ENDPOINT_URL?.trim());
-	const response = await readPrivateR2Object({ accountId, accessKeyId, secretAccessKey, bucket, host }, key);
-	if (response.status === 404 && indexVersion !== null) {
-		throw new TexoroIndexReleaseMissingError(indexVersion);
+	const fetchFile = async () => {
+		const response = await readPrivateR2Object({ accountId, accessKeyId, secretAccessKey, bucket, host }, key);
+		if (response.status === 404 && indexVersion !== null) throw new TexoroIndexReleaseMissingError(indexVersion);
+		if (!response.ok) throw new Error(`No se pudo leer el índice privado de TEXORO: ${response.status}.`);
+		return response;
+	};
+	if (indexVersion && candidates && relativePath.startsWith('positions/')) {
+		return readLargePositionFile(JSON.stringify([accountId, host, bucket, key]), indexVersion, relativePath,
+			candidates, fetchFile, readPositionSubset);
 	}
-	if (!response.ok) throw new Error(`No se pudo leer el índice privado de TEXORO: ${response.status}.`);
+	const response = await fetchFile();
 	if (indexVersion && relativePath.startsWith('positions/') &&
 		response.headers.get('content-type')?.split(';')[0] === compactType) {
 		return decodePositions(new Uint8Array(await response.arrayBuffer()), indexVersion, relativePath, candidates);

@@ -13,7 +13,7 @@ const metadataFunction = serverSource.slice(serverSource.indexOf('export const g
 const checkInterval = serverSource.match(/const ENGINE_VERSION_CHECK_MS = ([\d_]+);/)[1];
 const statsFunction = serverSource.slice(serverSource.indexOf('export const getTexoroStats'), serverSource.indexOf('const getServerTexoroEngineOnce'));
 const serverFactory = compile(`let engine = null; let enginePromise = null; let engineVersionCheckedAt = 0;
-const ENGINE_VERSION_CHECK_MS = ${checkInterval}; const TEXORO_GLOBAL_CACHE_MS = 600000;
+const compactCacheBytes = 24 * 1024 * 1024; const ENGINE_VERSION_CHECK_MS = ${checkInterval}; const TEXORO_GLOBAL_CACHE_MS = 600000;
 let cachedTexoroStats = null; let cachedTexoroWorkMeta = null; let cachedTexoroOptions = null;
 ${catalogueRefresh}
 ${metadataFunction}
@@ -54,11 +54,16 @@ const serverFixture = () => {
         throw new TexoroIndexReleaseMissingError(this.manifest.indexVersion);
       }
     }
+    canSearchWithoutCatalog(options) { return state.allowOverlap && !options.genres?.length; }
     async search(query, metadata, options) {
       state.searches++;
       await state.searchGate;
       if (state.retiredVersions.has(this.manifest.indexVersion)) {
         throw new TexoroIndexReleaseMissingError(this.manifest.indexVersion);
+      }
+      if (state.allowOverlap) {
+        const allResults = state.publishedWorks.map(({id}) => ({workId:id, meta:metadata.get(id)}));
+        return {results:allResults.slice(0, 1), allResults, elapsedMs:12};
       }
       const results = Array.from(metadata.keys());
       return {
@@ -73,7 +78,7 @@ const serverFixture = () => {
     exports, { now: () => state.now }, Engine, TexoroIndexReleaseMissingError,
     async () => { state.manifestLoads++; const manifest = makeManifest(); await state.manifestGate; return manifest; },
     async () => { throw new Error('No index access allowed'); }, () => {}, { env: {} },
-    async () => { state.catalogReads++; await Promise.resolve(); if (state.failCatalogRefresh) throw new Error('Turso temporarily unavailable'); state.snapshotWorks = state.publishedWorks.slice(); },
+    async () => { state.catalogReads++; await state.catalogGate; if (state.failCatalogRefresh) throw new Error('Turso temporarily unavailable'); state.snapshotWorks = state.publishedWorks.slice(); },
     async () => state.snapshotWorks, (work) => work, (works) => new Map(works.map((w) => [w.id, w])), () => { state.textCacheClears++; }
   );
   return { state, context: exports.getTexoroContextEngine, stats: exports.getTexoroStats, get: exports.getServerTexoroEngine, metadata: exports.getTexoroWorkMeta, search: exports.searchTexoro };
@@ -464,4 +469,35 @@ test('statistics, metadata and search share one catalogue reconstruction per ver
   assert.equal((await stats()).indexVersion, 'v2');
   assert.deepEqual((await search('amor')).results, ['two']);
   assert.equal(state.catalogReads, 2);
+});
+
+test('cold search overlaps catalogue reads only without metadata filters, and hydrates every row', async () => {
+  for (const options of [{}, {genres:['Comedia']}, {includeSnippets:true}]) {
+    const { state, search } = serverFixture();
+    state.allowOverlap = true;
+    state.publishedWorks = [{id:'two'}, {id:'three'}];
+    let release;
+    state.catalogGate = new Promise(resolve => { release = resolve; });
+    const pending = search('vida', options);
+    await new Promise(setImmediate);
+    assert.equal(state.catalogReads, 1);
+    assert.equal(state.searches, options.genres || options.includeSnippets ? 0 : 1);
+    release();
+    const result = await pending;
+    assert.deepEqual(result.results[0].meta, state.publishedWorks[0]);
+    assert.deepEqual(result.allResults.map(row => row.meta), state.publishedWorks);
+    assert.equal(state.searches, 1);
+  }
+});
+
+test('early positional results cannot be served or cached after catalogue failure', async () => {
+  const { state, search } = serverFixture();
+  state.allowOverlap = true;
+  state.failCatalogRefresh = true;
+  await assert.rejects(search('vida'), /Turso temporarily unavailable/);
+  state.failCatalogRefresh = false;
+  state.publishedWorks = [{id:'two'}];
+  const result = await search('vida');
+  assert.equal(state.searches, 2);
+  assert.deepEqual(result.results[0].meta, {id:'two'});
 });

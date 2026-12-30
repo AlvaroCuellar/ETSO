@@ -5,13 +5,18 @@
 	import Breadcrumbs from '$lib/components/ui/Breadcrumbs.svelte';
 	import InlineActionButton from '$lib/components/ui/InlineActionButton.svelte';
 	import { localizePath, type Locale } from '$lib/i18n';
-	import { latestNews, newsLabels, newsPath } from '$lib/news';
+	import { latestNews, expansion, polyantheasNews, newsLabels, newsPath } from '$lib/news';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 	const locale = $derived(data.locale);
 	const labels = $derived(newsLabels[locale]);
-	const publication = new Date(latestNews.published);
+	const update = $derived(expansion[locale]);
+	const updateDate = $derived(new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'Europe/Madrid' }).format(new Date(latestNews.published)));
+	const numbers = $derived(new Intl.NumberFormat(locale, { useGrouping: 'always' }));
+	const percentages = $derived(new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+	const totals = [[3023, 145557884], [3645, 41765966], [1128, 13786952]];
+	const publication = new Date(polyantheasNews.published);
 	const date = $derived(new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'Europe/Madrid' }).format(publication));
 	const article = {
 		es: [
@@ -39,13 +44,69 @@
 	] as const;
 </script>
 
-<SeoHead title={labels.title} description={content[0]} path={newsPath} />
+<SeoHead title={labels.title} description={update.title} path={newsPath} />
 <div class="grid gap-6">
 	<Breadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: labels.title, preserveLabel: true }]} />
 	<h1 data-i18n-skip class="m-0 text-[clamp(1.85rem,3vw,2.4rem)] font-bold leading-[1.12] text-brand-blue-dark">{labels.title}</h1>
 	<article data-i18n-skip id={latestNews.id} class="grid gap-6 border-t border-border pt-7 md:grid-cols-[minmax(0,1fr)_26%] md:gap-10 lg:gap-14">
 		<div class="min-w-0">
-			<time datetime={latestNews.published} class="font-ui text-[0.93rem] font-semibold text-brand-purple">{date}</time>
+			<time datetime={latestNews.published} class="font-ui text-[0.93rem] font-semibold text-brand-purple">{updateDate}</time>
+			<h2 class="mt-2 mb-4 text-[clamp(1.35rem,2.35vw,1.9rem)] leading-tight text-brand-blue-dark">{update.title}</h2>
+			<p class="m-0 max-w-[74ch] leading-[1.75]">{update.paragraphs[0]}</p>
+			<p class="m-0 max-w-[74ch] leading-[1.75] mt-3">{update.paragraphs[1]}</p>
+			<div class="my-5 max-w-[74ch] overflow-x-auto">
+				<table class="w-full border-collapse text-right font-ui text-sm tabular-nums">
+					<caption class="pb-2 text-left font-semibold text-brand-blue-dark">{update.caption}</caption>
+					<thead class="border-b border-brand-blue-dark text-brand-blue-dark">
+						<tr>
+							{#each update.columns as label}
+								<th scope="col" class="whitespace-nowrap px-2 py-2 first:pl-0 first:text-left last:pr-0">{label}</th>
+							{/each}
+						</tr>
+					</thead>
+					<tbody>
+						{#each totals as [works, words], i}
+							<tr class="border-b border-border">
+								<th scope="row" class="py-2 text-left font-medium">{update.genres[i]}</th>
+								{#each [numbers.format(works), percentages.format(100 * works / 7796) + ' %', numbers.format(words), percentages.format(100 * words / 201110802) + ' %'] as value}
+									<td class="whitespace-nowrap px-2 py-2 last:pr-0">{value}</td>
+								{/each}
+							</tr>
+						{/each}
+					</tbody>
+					<tfoot class="font-bold text-brand-blue-dark">
+						<tr>
+							<th scope="row" class="py-2 text-left">{update.genres[3]}</th>
+							{#each [numbers.format(7796), '100 %', numbers.format(201110802), '100 %'] as value}<td class="whitespace-nowrap px-2 py-2 last:pr-0">{value}</td>{/each}
+						</tr>
+					</tfoot>
+				</table>
+			</div>
+			<p class="m-0 max-w-[74ch] leading-[1.75] mt-3">{update.paragraphs[2]}</p>
+			<div class="mt-6 flex flex-wrap items-center gap-3">
+				<InlineActionButton href={localizePath('/texoro', locale)} icon={Search} preloadData="off">{content[3]}</InlineActionButton>
+				<InlineActionButton href={localizePath('/biteso', locale)} icon={BookOpen} preloadData="off">{content[4]}</InlineActionButton>
+			</div>
+		</div>
+		<figure class="m-0 w-full max-w-[19rem] self-center justify-self-center">
+			<div class="grid grid-cols-2 gap-2">
+				{#each [
+					['lope_romancero_espiritual_seleccion','lope-romancero-espiritual-seleccion','Romancero espiritual'],
+					['pedro_mexia_silva_de_varia_leccion','pedro-mexia-silva-de-varia-leccion','Silva de varia lección'],
+					['reina_hechos','reina-hechos','Biblia del Oso'],
+					['soto_vida_y_muerte_de_san_blas','soto-vida-y-muerte-de-san-blas','Vida y muerte de san Blas']
+				] as item}
+					<a href={localizePath('/biteso/' + item[1], locale)} title={item[2]} data-sveltekit-preload-data="off">
+						<img class="aspect-[3/4] w-full rounded-md object-cover object-top shadow-soft" alt={item[2]} src={'/facsimiles/NUEVAINCORPORACION_'+item[0]+'/primera_pagina_texto.jpg'} />
+					</a>
+				{/each}
+			</div>
+			<figcaption class="mt-3 text-center font-ui text-sm leading-relaxed text-text-soft">{update.images[0]}<br />{update.images[1]}</figcaption>
+		</figure>
+	</article>
+	<article data-i18n-skip id={polyantheasNews.id} class="grid gap-6 border-t border-border pt-7 md:grid-cols-[minmax(0,1fr)_26%] md:gap-10 lg:gap-14">
+		<div class="min-w-0">
+			<time datetime={polyantheasNews.published} class="font-ui text-[0.93rem] font-semibold text-brand-purple">{date}</time>
 			<h2 class="mt-2 mb-4 text-[clamp(1.35rem,2.35vw,1.9rem)] leading-tight text-brand-blue-dark">{content[0]}</h2>
 			<p class="m-0 max-w-[74ch] leading-[1.75]">
 				{#each content[1].split(/(Officina|Polyanthea nova|Filosofía secreta)/) as part}
@@ -55,7 +116,7 @@
 			</p>
 			<p class="mt-3 mb-0 max-w-[74ch] leading-[1.75]">{content[2]}</p>
 			<div class="mt-6 flex flex-wrap items-center gap-3">
-				<InlineActionButton href={localizePath(latestNews.href, locale)} icon={BookOpen}>{labels.view}</InlineActionButton>
+				<InlineActionButton href={localizePath(polyantheasNews.href, locale)} icon={BookOpen}>{labels.view}</InlineActionButton>
 				<InlineActionButton href={localizePath('/texoro?coleccion=polianteas', locale)} icon={Search} preloadData="off">{content[3]}</InlineActionButton>
 			</div>
 		</div>

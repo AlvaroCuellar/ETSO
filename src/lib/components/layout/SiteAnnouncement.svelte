@@ -7,7 +7,7 @@
 	import { localizePath, stripLocaleFromPath, type Locale } from '$lib/i18n';
 	import { readPreferredLocale } from '$lib/utils/language-preference';
 
-	import { latestNews as announcement, newsLabels, newsPath } from '$lib/news';
+	import { expansion, latestNews as announcement, newsLabels, newsPath } from '$lib/news';
 
 	let { locale, unread = $bindable(false) }: { locale: Locale; unread?: boolean } = $props();
 
@@ -15,19 +15,6 @@
 	const expires = published + 30 * 24 * 60 * 60 * 1000;
 	const seenKey = 'etso:announcement-seen';
 	const readKey = 'etso:announcement-read';
-	const messages = {
-		es: 'Hemos incorporado 13 polianteas a TEXORO y BITESO.',
-		en: 'We’ve added 13 polyantheas to TEXORO and BITESO.',
-		fr: 'Nous avons ajouté 13 polyanthées à TEXORO et BITESO.',
-		pt: 'Adicionámos 13 polianteias ao TEXORO e à BITESO.',
-		it: 'Abbiamo aggiunto 13 poliantee a TEXORO e BITESO.',
-		de: 'TEXORO und BITESO enthalten jetzt 13 Polyantheen.',
-		zh: 'TEXORO 和 BITESO 新增了 13 部类书。',
-		ja: 'TEXORO と BITESO にポリアンテア 13 点を追加しました。',
-		ko: 'TEXORO와 BITESO에 폴리안테아 13종을 추가했습니다.',
-		ru: 'В TEXORO и BITESO добавлено 13 полиантей.',
-		ar: 'أضفنا 13 موسوعة أدبية إلى TEXORO وBITESO.'
-	} satisfies Record<Locale, string>;
 	const labels = $derived(newsLabels[locale]);
 	let visible = $state(false);
 
@@ -109,13 +96,13 @@
 				{labels.title}
 			</span>
 			<p class="order-last m-0 basis-full text-brand-blue-dark md:order-none md:basis-auto md:border-s md:border-border-accent-blue md:ps-5">
-				{messages[locale]}
+				{expansion[locale].title}
 			</p>
 			<a
 				href={localizePath(announcement.href, locale)}
 				class="me-9 inline-flex items-center gap-1.5 rounded-sm py-1.5 font-semibold text-brand-blue underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue md:me-0 md:shrink-0 md:py-1"
 			>
-				{labels.view}
+				{expansion[locale].read}
 				<ArrowRight size={16} aria-hidden="true" class="rtl:rotate-180" />
 			</a>
 			<button

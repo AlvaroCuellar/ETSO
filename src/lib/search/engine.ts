@@ -1942,7 +1942,10 @@ export class TexoroSearchEngine {
 		// then intersect every pattern before reading any positions.
 		const terms = new Map<string, number[]>();
 		let eligible: Set<number> | undefined;
-		for (const pattern of new Set(groups.flat())) {
+		const uniquePatterns = [...new Set(groups.flat())];
+		// Resolve up to three independent vocabulary and posting reads concurrently.
+		// Do not expand any position lists until all required patterns intersect.
+		const readPattern = async (pattern: string) => {
 			const termIds = await this.#resolvePatternTermIds(pattern);
 			terms.set(pattern, termIds);
 			const docs = new Set<number>();
@@ -1951,13 +1954,19 @@ export class TexoroSearchEngine {
 					if (!eligible || eligible.has(docId)) docs.add(docId);
 				}
 			}
-			if (!docs.size) return;
-			eligible = docs;
+			return docs;
+		};
+		for (let i = 0; i < uniquePatterns.length; i += 3) {
+			const lists = await Promise.all(uniquePatterns.slice(i, i + 3).map(readPattern));
+			for (const docs of lists) {
+				eligible = eligible ? intersectSets(eligible, docs) : docs;
+				if (!eligible.size) return;
+			}
 		}
 		if (!eligible) return;
 
 		const patternDocs = new Map<string, Map<number, Uint32Array>>();
-		for (const [pattern, termIds] of terms) {
+		const loadPattern = async ([pattern, termIds]: [string, number[]]) => {
 			const byDoc = new Map<number, Uint32Array>();
 			const expansions = new Map<number, Uint32Array[]>();
 			for (const termId of termIds) {
@@ -1983,6 +1992,10 @@ export class TexoroSearchEngine {
 				byDoc.set(docId, merged.sort());
 			}
 			patternDocs.set(pattern, byDoc);
+		};
+		const pendingPatterns = [...terms];
+		for (let i = 0; i < pendingPatterns.length; i += 3) {
+			await Promise.all(pendingPatterns.slice(i, i + 3).map(loadPattern));
 		}
 
 		// Keep spans alive for just one work. Each phrase cursor moves forward
@@ -2048,15 +2061,13 @@ export class TexoroSearchEngine {
 	}
 
 	async #resolveWildcardPattern(pattern: string): Promise<number[]> {
-		await this.#ensureWildcardSupport();
-		const allStars = /^\*+$/.test(pattern);
-		if (allStars) {
-			return this.#getAllTermIds();
+		if (pattern !== '*' && isPrefixPattern(pattern)) {
+			return this.#resolvePrefixPattern(pattern.slice(0, -1));
 		}
-		if (isPrefixPattern(pattern)) {
-			const prefix = pattern.slice(0, -1);
-			if (!prefix) return this.#getAllTermIds();
-			return this.#resolvePrefixPattern(prefix);
+
+		await this.#ensureWildcardSupport();
+		if (/^\*+$/.test(pattern)) {
+			return this.#getAllTermIds();
 		}
 
 		const lengthCandidates = this.#candidateTermIdsByLength(pattern);

@@ -74,16 +74,27 @@ const compareOptionalText = (
 	return collator.compare(leftValue, rightValue) * (direction === 'asc' ? 1 : -1);
 };
 
+const collatorsByLocale = new Map<string, { collator: Intl.Collator; titleCollator: Intl.Collator }>();
+
+const getCollators = (locale: string) => {
+	const cached = collatorsByLocale.get(locale);
+	if (cached) return cached;
+	const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
+	const titleCollator = new Intl.Collator(locale, {
+		sensitivity: 'base', numeric: true, ignorePunctuation: true
+	});
+	const pair = { collator, titleCollator };
+	collatorsByLocale.set(locale, pair);
+	return pair;
+};
+
 export const sortSearchResults = <Result extends SearchUiResult>(
 	results: readonly Result[],
 	sort: ResultSort,
 	direction: ResultSortDirection,
 	locale = 'es'
 ): Result[] => {
-	const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
-	const titleCollator = new Intl.Collator(locale, {
-		sensitivity: 'base', numeric: true, ignorePunctuation: true
-	});
+	const { collator, titleCollator } = getCollators(locale);
 	return [...results].sort((left, right) => {
 		if (sort === 'occurrences') {
 			return (

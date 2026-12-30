@@ -121,6 +121,9 @@ if [ "$PHASE" != "activate" ] && [ "$PHASE" != "prune" ]; then
   FREQUENCY_MANIFEST="$FREQUENCY_DIR/manifest.json"
   node "$ROOT_DIR/deploy/scripts/build-frequency-index.mjs" --input "$INDEX_DIR" --output "$FREQUENCY_DIR"
 
+  COMPACT_DIR="$FREQUENCY_STAGE/positions"
+  node --max-old-space-size=4096 "$ROOT_DIR/deploy/scripts/compact-positions.mjs" "$INDEX_DIR" "$COMPACT_DIR"
+
   # Check the generated snapshot before any remote writes. An unexpected file is
   # an error, even if it is absent from the manifest.
   if ! FREQUENCY_FILES="$(jq -er --arg version "$INDEX_VERSION" '
@@ -238,7 +241,10 @@ fi
 if [ "$PHASE" != "activate" ] && [ "$PHASE" != "prune" ]; then
   echo "==> Preparando la versión privada del índice TEXORO"
   run_index_aws s3 sync "$INDEX_DIR" "$INDEX_RELEASE/" \
-    --endpoint-url "$INDEX_ENDPOINT_URL" --only-show-errors --no-follow-symlinks --exclude manifest.json
+    --endpoint-url "$INDEX_ENDPOINT_URL" --only-show-errors --no-follow-symlinks --exclude manifest.json --exclude 'positions/*'
+  run_index_aws s3 sync "$COMPACT_DIR" "${INDEX_RELEASE%/}/positions/" \
+    --endpoint-url "$INDEX_ENDPOINT_URL" --only-show-errors --no-follow-symlinks \
+    --content-type application/vnd.etso.positions-v1
   run_index_aws s3 cp "$INDEX_MANIFEST" "$INDEX_RELEASE/manifest.json" \
     --endpoint-url "$INDEX_ENDPOINT_URL" --only-show-errors --content-type application/json --cache-control no-store
 

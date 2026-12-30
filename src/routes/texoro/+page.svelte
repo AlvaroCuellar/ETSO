@@ -2299,43 +2299,70 @@
 		prefetchResultsPage(nextPage, 'all');
 	};
 
+	// The previews endpoint accepts at most 20 documents per request.
+	const OBSERVED_PREVIEW_BATCH_SIZE = 20;
+	const observedPreviews = new Map<HTMLElement, { result: SearchResult; version: number }>();
+	let previewFrame: number | null = null;
+
+	const flushObservedPreviews = (): void => {
+		previewFrame = null;
+		const batch = new Map<number, SearchResult>();
+		for (const { result, version } of observedPreviews.values()) {
+			if (version === previewRequestVersion) batch.set(result.docId, result);
+		}
+		observedPreviews.clear();
+		const results = [...batch.values()];
+		for (let i = 0; i < results.length; i += OBSERVED_PREVIEW_BATCH_SIZE) {
+			void prefetchResultPreviews(results.slice(i, i + OBSERVED_PREVIEW_BATCH_SIZE));
+		}
+	};
+
 	const observeResultRow = (node: HTMLElement, result: SearchResult) => {
 		let current = result;
+		let version = previewRequestVersion;
+		let destroyed = false;
 		let observer: IntersectionObserver | null = null;
+		const cancelPreview = (): void => {
+			observedPreviews.delete(node);
+			if (observedPreviews.size === 0 && previewFrame !== null) {
+				cancelAnimationFrame(previewFrame);
+				previewFrame = null;
+			}
+		};
 		const loadPreview = (): void => {
-			if (current.matches.length === 0 || occurrencePreviews.has(current.docId)) return;
-			void prefetchResultPreviews([current]);
+			if (destroyed || version !== previewRequestVersion || current.matches.length === 0 ||
+				occurrencePreviews.has(current.docId) || previewLoadsByDocId.has(current.docId)) return;
+			observedPreviews.set(node, { result: current, version });
+			previewFrame ??= requestAnimationFrame(flushObservedPreviews);
 		};
 
 		if (typeof IntersectionObserver === 'undefined') {
 			loadPreview();
-			return {
-				update(next: SearchResult) {
-					const changed = next.docId !== current.docId;
-					current = next;
-					if (changed) loadPreview();
+		} else {
+			observer = new IntersectionObserver(
+				(entries) => {
+					if (entries.at(-1)?.isIntersecting) loadPreview();
+					else cancelPreview();
 				},
-				destroy() {}
-			};
+				{ rootMargin: RESULT_PREVIEW_SCROLL_ROOT_MARGIN }
+			);
+			observer.observe(node);
 		}
-
-		observer = new IntersectionObserver(
-			(entries) => {
-				if (!entries.some((entry) => entry.isIntersecting)) return;
-				loadPreview();
-			},
-			{ rootMargin: RESULT_PREVIEW_SCROLL_ROOT_MARGIN }
-		);
-		observer.observe(node);
 
 		return {
 			update(next: SearchResult) {
-				const changed = next.docId !== current.docId;
+				const changed = next.docId !== current.docId || version !== previewRequestVersion;
 				current = next;
-				if (changed) loadPreview();
+				version = previewRequestVersion;
+				if (changed) {
+					cancelPreview();
+					loadPreview();
+				}
 			},
 			destroy() {
+				destroyed = true;
 				observer?.disconnect();
+				cancelPreview();
 			}
 		};
 	};

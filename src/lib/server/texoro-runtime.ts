@@ -136,7 +136,8 @@ const collectTitleOptions = (works: CatalogWork[]): TexoroTokenOption[] => {
 			});
 		});
 	}
-	return options.sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base', ignorePunctuation: true }));
+	const collator = new Intl.Collator('es', { sensitivity: 'base', ignorePunctuation: true });
+	return options.sort((a, b) => collator.compare(a.label, b.label));
 };
 
 const countAttributedAuthors = (works: CatalogWork[]): number => {
@@ -155,8 +156,16 @@ const countAttributedAuthors = (works: CatalogWork[]): number => {
 	return ids.size;
 };
 
-const fetchIndexManifest = async (): Promise<TexoroIndexManifest> =>
-	(await readPrivateTexoroIndexJson('manifest.json', null)) as TexoroIndexManifest;
+let pendingIndexManifest: Promise<TexoroIndexManifest> | null = null;
+
+const fetchIndexManifest = (): Promise<TexoroIndexManifest> => {
+	pendingIndexManifest ??= readPrivateTexoroIndexJson('manifest.json', null)
+		.then((manifest) => manifest as TexoroIndexManifest)
+		.finally(() => {
+			pendingIndexManifest = null;
+		});
+	return pendingIndexManifest;
+};
 
 export const getTexoroWorkMeta = async (expectedIndexVersion?: string): Promise<TexoroWorkMeta[]> => {
 	if (expectedIndexVersion) {

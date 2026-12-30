@@ -1,3 +1,4 @@
+import { compactType, decodePositions } from './texoro-compact';
 import { readPositionSubset } from './texoro-position-stream';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -77,6 +78,10 @@ export const readPrivateTexoroIndexJson = async (
 		throw new TexoroIndexReleaseMissingError(indexVersion);
 	}
 	if (!response.ok) throw new Error(`No se pudo leer el índice privado de TEXORO: ${response.status}.`);
+	if (indexVersion && relativePath.startsWith('positions/') &&
+		response.headers.get('content-type')?.split(';')[0] === compactType) {
+		return decodePositions(new Uint8Array(await response.arrayBuffer()), indexVersion, relativePath, candidates);
+	}
 	if (candidates) return readPositionSubset(response, candidates);
 	return response.json() as Promise<unknown>;
 };

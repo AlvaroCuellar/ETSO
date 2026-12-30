@@ -63,24 +63,24 @@
    <div class="grid content-start gap-4">
     <div class="flex flex-wrap items-center gap-3 font-ui text-[0.74rem] font-semibold">
      <span class="inline-flex items-center gap-2 uppercase tracking-[0.06em] text-text-accent-purple"><Database class="h-4 w-4" aria-hidden="true" />Corpus de frecuencias</span>
-     <span class="rounded-full border border-border-accent-purple bg-white/70 px-2.5 py-1 text-text-accent-purple">Publicado · Versión 1.0</span>
+     <span class="rounded-full border border-border-accent-purple bg-white/70 px-2.5 py-1 text-text-accent-purple">Publicado · Versión 2.0</span>
     </div>
     <h2 id="cofre-title" class="m-0 text-[clamp(1.5rem,2.5vw,2rem)] font-bold leading-tight text-brand-blue-dark">COFRE del TEXORO</h2>
     <p class="m-0 text-[1.05rem] font-semibold leading-[1.5] text-text-main">Corpus de frecuencias léxicas de la literatura del Siglo de Oro</p>
     <p class="m-0 max-w-[72ch] leading-[1.75] text-text-main">Recuentos de palabras de las obras de teatro, prosa y poesía de TEXORO, con frecuencias por obra y para el corpus completo. Incluye un catálogo con atribuciones, procedencias, estado de los textos y enlaces de consulta, junto con tablas TSV y una guía de uso en español e inglés.</p>
     <dl class="m-0 grid grid-cols-1 gap-4 border-y border-border-accent-purple py-4 font-ui sm:grid-cols-3">
-     <div><dt class="text-[0.76rem] text-text-soft">Obras y colecciones</dt><dd class="m-0 mt-1 text-[1.25rem] font-bold text-brand-blue-dark">3.222</dd></div>
-     <div><dt class="text-[0.76rem] text-text-soft">Apariciones de palabras</dt><dd class="m-0 mt-1 text-[1.25rem] font-bold text-brand-blue-dark">48.314.924</dd></div>
-     <div><dt class="text-[0.76rem] text-text-soft">Formas distintas</dt><dd class="m-0 mt-1 text-[1.25rem] font-bold text-brand-blue-dark">419.798</dd></div>
+     <div><dt class="text-[0.76rem] text-text-soft">Obras y colecciones</dt><dd class="m-0 mt-1 text-[1.25rem] font-bold text-brand-blue-dark">7.796</dd></div>
+     <div><dt class="text-[0.76rem] text-text-soft">Apariciones de palabras</dt><dd class="m-0 mt-1 text-[1.25rem] font-bold text-brand-blue-dark">201.110.802</dd></div>
+     <div><dt class="text-[0.76rem] text-text-soft">Formas distintas</dt><dd class="m-0 mt-1 text-[1.25rem] font-bold text-brand-blue-dark">1.438.235</dd></div>
     </dl>
-    <p class="m-0 text-[0.9rem] leading-[1.6] text-text-soft">Álvaro Cuéllar · Publicado el 29 de octubre de 2026</p>
+    <p class="m-0 text-[0.9rem] leading-[1.6] text-text-soft">Álvaro Cuéllar · Publicado el 30 de diciembre de 2026</p>
    </div>
    <div class="grid content-start gap-4 rounded-[9px] border border-border-accent-purple bg-white/70 p-5">
     <div class="grid gap-1"><p class="m-0 font-ui text-[0.72rem] font-bold uppercase tracking-wide text-text-accent-purple">Depósito</p><p class="m-0 font-semibold text-brand-blue-dark">Zenodo</p></div>
     <div class="grid gap-1"><p class="m-0 font-ui text-[0.72rem] font-bold uppercase tracking-wide text-text-accent-purple">Licencia</p><a class={linkClass} href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC 4.0<ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" /></a></div>
     <div class="grid gap-1"><p class="m-0 font-ui text-[0.72rem] font-bold uppercase tracking-wide text-text-accent-purple">DOI · Todas las versiones</p><a class="break-all text-[0.85rem] font-semibold text-brand-blue-dark underline" href="https://doi.org/10.5281/zenodo.23771582" target="_blank" rel="noopener noreferrer" data-i18n-skip>10.5281/zenodo.23771582</a></div>
     <a class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-blue px-4 py-3 font-ui text-[0.9rem] font-semibold text-white no-underline transition hover:bg-brand-blue-dark hover:text-white hover:no-underline" href="https://doi.org/10.5281/zenodo.23771582" target="_blank" rel="noopener noreferrer">Acceder al COFRE<ArrowUpRight class="h-4 w-4" aria-hidden="true" /></a>
-    <a class={linkClass} href="https://doi.org/10.5281/zenodo.23771583" target="_blank" rel="noopener noreferrer">Consultar la versión 1.0<ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" /></a>
+    <a class={linkClass} href="https://zenodo.org/records/23771583" target="_blank" rel="noopener noreferrer">Consultar la versión 1.0<ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" /></a>
     <p class="m-0 border-t border-border-accent-purple pt-4 text-[0.8rem] leading-[1.6] text-text-soft">Los datos y la documentación propia se ofrecen bajo CC BY-NC 4.0. Las fuentes y los materiales de terceros conservan sus condiciones.</p>
    </div>
   </div>

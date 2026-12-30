@@ -22,7 +22,6 @@ export type TexoroWorkerRequest =
 			structuredQuery?: SearchOptions['structuredQuery'];
 			structuredClauses?: SearchOptions['structuredClauses'];
 			options?: SearchOptions;
-			wildcard?: boolean;
 			prefetchTexts?: boolean;
 			textLimit?: number;
 	  }

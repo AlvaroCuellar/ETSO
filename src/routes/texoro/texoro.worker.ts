@@ -61,14 +61,12 @@ const handleRequest = async (request: TexoroWorkerRequest): Promise<void> => {
 		throw new Error('La consulta no se puede resolver con el índice público de frecuencias.');
 	}
 	if (request.action === 'prime') {
-		await Promise.all([
-			searchEngine.primeQuery(request.query, {
-				...(request.options ?? {}),
-				structuredQuery,
-				prefetchTexts: false
-			}),
-			request.wildcard ? searchEngine.warmupWildcardSupport() : Promise.resolve()
-		]);
+		// primeQuery already selects all files required by each pattern.
+		await searchEngine.primeQuery(request.query, {
+			...(request.options ?? {}),
+			structuredQuery,
+			prefetchTexts: false
+		});
 		postResponse({ id: request.id, ok: true });
 		return;
 	}

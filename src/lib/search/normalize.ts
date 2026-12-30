@@ -86,3 +86,28 @@ export const buildSnippet = (
 	const suffix = right < rawText.length ? ' ...' : '';
 	return `${prefix}${rawText.slice(left, right).replace(/\s+/g, ' ').trim()}${suffix}`;
 };
+
+// Glob matching with a single restart point. A question mark consumes one
+// Unicode code point, including supplementary letters. Repeated stars are equivalent.
+export const compilePattern = (pattern: string): ((word: string) => boolean) => {
+	if (!/[*?]/.test(pattern)) return word => word === pattern;
+	const glob = pattern.replace(/\*+/g, '*');
+	if (glob.endsWith('*') && !/[*?]/.test(glob.slice(0, -1))) return word => word.startsWith(glob.slice(0, -1));
+	const advance = (word: string, index: number) => index + (word.codePointAt(index)! > 0xffff ? 2 : 1);
+	return word => {
+		let i = 0, j = 0, star = -1, restart = 0;
+		while (i < word.length) {
+			if (glob[j] === '*') {
+				star = j++;
+				restart = i;
+			} else if (glob[j] === '?' || glob.codePointAt(j) === word.codePointAt(i)) {
+				i = advance(word, i);
+				j = advance(glob, j);
+			} else if (star >= 0) {
+				i = restart = advance(word, restart);
+				j = star + 1;
+			} else return false;
+		}
+		return j === glob.length || (j === glob.length - 1 && glob[j] === '*');
+	};
+};

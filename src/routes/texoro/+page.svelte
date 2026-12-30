@@ -42,7 +42,7 @@
 	import ArrowUpNarrowWide from 'lucide-svelte/icons/arrow-up-narrow-wide';
 	import X from 'lucide-svelte/icons/x';
 
-	import { normalizePattern, normalizeSearchValue, tokenizeWithOffsets } from '$lib/search';
+	import { compilePattern, normalizePattern, normalizeSearchValue, tokenizeWithOffsets } from '$lib/search';
 	import { TEXORO_COLLECTIONS } from '$lib/search/collections';
 	import { canSearchWithFrequencies } from '$lib/search/frequency-query';
 	import {
@@ -320,7 +320,7 @@
 		key: string;
 		match: SearchResultMatch;
 		patterns: string[];
-		regexes: RegExp[];
+		matchers: Array<(word: string) => boolean>;
 		chipStyle: string;
 		markStyle: string;
 	}
@@ -1795,23 +1795,6 @@
 		}
 	};
 
-	const wildcardPatternToRegex = (pattern: string): RegExp => {
-		let expression = '^';
-		for (const char of pattern) {
-			if (char === '*') {
-				expression += '.*';
-				continue;
-			}
-			if (char === '?') {
-				expression += '.';
-				continue;
-			}
-			expression += char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-		}
-		expression += '$';
-		return new RegExp(expression, 'u');
-	};
-
 	const escapeHtml = (value: string): string =>
 		value
 			.replaceAll('&', '&amp;')
@@ -1876,7 +1859,7 @@
 				key,
 				match,
 				patterns,
-				regexes: patterns.map((pattern) => wildcardPatternToRegex(pattern)),
+				matchers: patterns.map(compilePattern),
 				chipStyle: palette.chip,
 				markStyle:
 					match.kind === 'proximity' || match.kind === 'proximityGroup'
@@ -2371,7 +2354,7 @@
 	};
 
 	const collectHighlightRanges = (snippet: string, assignments: MatchAssignment[]): HighlightRange[] => {
-		const eligible = assignments.filter((assignment) => assignment.regexes.length > 0);
+		const eligible = assignments.filter((assignment) => assignment.matchers.length > 0);
 		if (eligible.length === 0) return [];
 
 		const tokens = tokenizeWithOffsets(snippet, preserveEnieForHighlight);
@@ -2383,13 +2366,13 @@
 			ranges.some((range) => start < range.end && end > range.start);
 
 		for (const assignment of eligible.filter((entry) => entry.match.kind === 'phrase')) {
-			const phraseLength = assignment.regexes.length;
+			const phraseLength = assignment.matchers.length;
 			if (phraseLength === 0 || tokens.length < phraseLength) continue;
 
 			for (let startIndex = 0; startIndex <= tokens.length - phraseLength; startIndex += 1) {
 				let matches = true;
 				for (let offset = 0; offset < phraseLength; offset += 1) {
-					if (!assignment.regexes[offset].test(tokens[startIndex + offset].norm)) {
+					if (!assignment.matchers[offset](tokens[startIndex + offset].norm)) {
 						matches = false;
 						break;
 					}
@@ -2408,7 +2391,7 @@
 			const assignment = eligible.find(
 				(entry) =>
 					(entry.match.kind === 'term' || entry.match.kind === 'proximity') &&
-					entry.regexes.some((regex) => regex.test(token.norm))
+					entry.matchers.some(matches => matches(token.norm))
 			);
 			if (!assignment) continue;
 			ranges.push({ start: token.start, end: token.end, assignment });
@@ -2801,7 +2784,6 @@
 					query,
 					structuredQuery,
 					options: buildSearchFilterOptions(filters),
-					wildcard: /[*?]/.test(query),
 					prefetchTexts: false
 				});
 			}).catch((cause) => console.warn('[texoro] frequency prime failed', cause));

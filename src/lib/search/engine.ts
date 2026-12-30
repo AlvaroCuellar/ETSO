@@ -1,7 +1,7 @@
 import { limitOccurrenceContext } from './limit-occurrence-context';
 import { IndexedDbCache } from './idb-cache';
 import { isFrequencyIndexFile } from './frequency-index';
-import { buildSnippet, snippetBounds, normalizePattern, normalizePlainText, tokenizeWithOffsets } from './normalize';
+import { buildSnippet, compilePattern, snippetBounds, normalizePattern, normalizePlainText, tokenizeWithOffsets } from './normalize';
 import {
 	assignDistinctProximitySpans,
 	orderProximityCandidates,
@@ -20,6 +20,7 @@ import type {
 	SearchResult,
 	SearchResultMatch,
 	TexoroIndexManifest,
+	TexoroManifestShard,
 	TexoroKgramShard,
 	TexoroKgramsRoot,
 	TexoroPostingsShard,
@@ -248,6 +249,10 @@ interface TextLineRange {
 }
 
 const DEFAULT_LIMIT = 30;
+const DIRECT_VOCAB_BUDGET = 3 * 1024 * 1024;
+// Every indexed word has at least one code point.
+const anyToken = (pattern: string) => /^\*+$/.test(pattern) ||
+	(pattern.includes('*') && /^\*+\?\**$|^\?\*+$/.test(pattern));
 const DEFAULT_SNIPPET_RADIUS = 110;
 const DEFAULT_LINE_CONTEXT = 3;
 const DEFAULT_WARMUP_VOCAB_BUDGET = 900_000;
@@ -277,48 +282,31 @@ const readPayloadIndexVersion = (value: unknown): string | null => {
 	return typeof raw.indexVersion === 'string' ? raw.indexVersion : null;
 };
 
-const wildcardToRegex = (pattern: string): RegExp => {
-	let expression = '^';
-	for (const char of pattern) {
-		if (char === '*') {
-			expression += '.*';
-			continue;
-		}
-		if (char === '?') {
-			expression += '.';
-			continue;
-		}
-		expression += char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-	}
-	expression += '$';
-	return new RegExp(expression, 'u');
-};
-
 const findPreparedSpans = (
 	tokens: ReturnType<typeof tokenizeWithOffsets>,
 	patterns: string[]
 ): PreparedSpan[] => {
 	if (patterns.length === 0 || tokens.length < patterns.length) return [];
-	const regexes = patterns.map((pattern) => wildcardToRegex(pattern));
+	const matchers = patterns.map(compilePattern);
 	const spans: PreparedSpan[] = [];
-	const maxStart = tokens.length - regexes.length;
+	const maxStart = tokens.length - matchers.length;
 
 	for (let start = 0; start <= maxStart; start += 1) {
 		let matched = true;
-		for (let offset = 0; offset < regexes.length; offset += 1) {
-			if (!regexes[offset].test(tokens[start + offset].norm)) {
+		for (let offset = 0; offset < matchers.length; offset += 1) {
+			if (!matchers[offset](tokens[start + offset].norm)) {
 				matched = false;
 				break;
 			}
 		}
 		if (!matched) continue;
 		const first = tokens[start];
-		const last = tokens[start + regexes.length - 1];
+		const last = tokens[start + matchers.length - 1];
 		spans.push({
 			start: first.start,
 			end: last.end,
 			tokenStart: start,
-			tokenEnd: start + regexes.length - 1
+			tokenEnd: start + matchers.length - 1
 		});
 	}
 
@@ -615,6 +603,28 @@ class WeightedLruCache<Value> {
 
 type PostingsMap = Map<number, Array<[number, number]>>;
 type PositionsMap = Map<number, TexoroPositionsDoc[]>;
+// Only use direct routing when every ID has exactly one destination.
+// Older indexes without complete ranges keep the per-term vocabulary lookup.
+function termRouter(shards: TexoroManifestShard[] | undefined, total: number | undefined) {
+	let next = 0;
+	if (!shards?.length || !total) return;
+	for (const part of shards) {
+		if (part.minTermId !== next || part.maxTermId === undefined || !Number.isSafeInteger(part.maxTermId) ||
+			part.maxTermId < next || part.maxTermId - next + 1 !== part.termsCount) return;
+		next = part.maxTermId + 1;
+	}
+	if (next !== total) return;
+	return (id: number) => {
+		let low = 0, high = shards.length - 1;
+		while (low < high) {
+			const mid = (low + high) >>> 1;
+			if (shards[mid].maxTermId! < id) low = mid + 1;
+			else high = mid;
+		}
+		return shards[low].id;
+	};
+}
+
 type OtherIndexShard = TexoroVocabShard | TexoroKgramShard | PostingsMap;
 
 export class TexoroSearchEngine {
@@ -638,6 +648,8 @@ export class TexoroSearchEngine {
 	readonly #otherIndexShards: WeightedLruCache<OtherIndexShard>;
 	readonly #positionsShards: WeightedLruCache<PositionsMap>;
 	#termMetaById = new Map<number, TermMeta>();
+	#postingFor?: (id: number) => string;
+	#positionFor?: (id: number) => string;
 	readonly #exactTermIds = new Map<string, number>();
 	readonly #positionBytes = new Map<string, number>();
 	readonly #patternTermIds: WeightedLruCache<number[]>;
@@ -650,6 +662,7 @@ export class TexoroSearchEngine {
 	#firstSearchWarmupPromise: Promise<void> | null = null;
 	#wildcardWarmupPromise: Promise<void> | null = null;
 	#wildcardSupportPromise: Promise<void> | null = null;
+	#lengthsPromise: Promise<void> | null = null;
 	#primedQueries = new Map<string, Promise<void>>();
 	#positionsShardLoadCount = 0;
 	#textLoadCount = 0;
@@ -658,7 +671,6 @@ export class TexoroSearchEngine {
 	#docIdByWorkId = new Map<string, number>();
 	#docIdByPublicId = new Map<number, number>();
 	#publicIdByDocId = new Map<number, number>();
-	#allTermIdsCache: number[] | null = null;
 
 	constructor(config: SearchEngineConfig = {}) {
 		this.#indexBaseUrl = stripTrailingSlash(config.indexBaseUrl || '');
@@ -705,7 +717,10 @@ export class TexoroSearchEngine {
 				this.#warmupVocabShards(options.vocabBudgetBytes ?? DEFAULT_WARMUP_VOCAB_BUDGET),
 				this.#warmupPostingsShards(options.postingsBudgetBytes ?? DEFAULT_WARMUP_POSTINGS_BUDGET)
 			]);
-		})();
+		})().catch(error => {
+			this.#firstSearchWarmupPromise = null;
+			throw error;
+		});
 
 		return this.#firstSearchWarmupPromise;
 	}
@@ -720,7 +735,10 @@ export class TexoroSearchEngine {
 				this.warmupForFirstSearch(options),
 				this.#warmupKgramShards(options.kgramBudgetBytes ?? DEFAULT_WARMUP_KGRAM_BUDGET)
 			]);
-		})();
+		})().catch(error => {
+			this.#wildcardWarmupPromise = null;
+			throw error;
+		});
 
 		return this.#wildcardWarmupPromise;
 	}
@@ -845,6 +863,9 @@ export class TexoroSearchEngine {
 
 		this.#worksFile = worksFile;
 		this.#vocabRoot = vocabRoot;
+		this.#postingFor = termRouter(manifest.shards?.postings, vocabRoot.totalTerms);
+		this.#positionFor = termRouter(manifest.shards?.positions, vocabRoot.totalTerms);
+		if (!this.#frequencyOnly && !this.#positionFor) this.#postingFor = undefined;
 
 		this.#docRowById = new Map(worksFile.works.map((row) => [row[0], row]));
 		this.#docIdByWorkId = new Map(worksFile.works.map((row) => [row[1], row[0]]));
@@ -871,25 +892,19 @@ export class TexoroSearchEngine {
 	}
 
 	async #ensureWildcardSupport(): Promise<void> {
-		if (this.#kgramsRoot && this.#wildcardLengths) return;
-		if (this.#wildcardSupportPromise) return this.#wildcardSupportPromise;
+		if (this.#kgramsRoot) return;
+		this.#wildcardSupportPromise ??= this.#fetchJson<TexoroKgramsRoot>('kgrams.json', this.#manifest!.indexVersion)
+			.then(root => { this.#kgramsRoot = root; })
+			.finally(() => { this.#wildcardSupportPromise = null; });
+		await this.#wildcardSupportPromise;
+	}
 
-		this.#wildcardSupportPromise = (async () => {
-			await this.initialize();
-			const indexVersion = this.#manifest?.indexVersion ?? null;
-			const [kgramsRoot, wildcardLengths] = await Promise.all([
-				this.#fetchJson<TexoroKgramsRoot>('kgrams.json', indexVersion),
-				this.#fetchJson<TexoroWildcardLengths>('wildcard-lengths.json', indexVersion)
-			]);
-			this.#kgramsRoot = kgramsRoot;
-			this.#wildcardLengths = wildcardLengths;
-		})();
-
-		try {
-			await this.#wildcardSupportPromise;
-		} finally {
-			this.#wildcardSupportPromise = null;
-		}
+	async #ensureLengths(): Promise<void> {
+		if (this.#wildcardLengths) return;
+		this.#lengthsPromise ??= this.#fetchJson<TexoroWildcardLengths>('wildcard-lengths.json', this.#manifest!.indexVersion)
+			.then(root => { this.#wildcardLengths = root; })
+			.finally(() => { this.#lengthsPromise = null; });
+		await this.#lengthsPromise;
 	}
 
 	canSearchWithoutCatalog(options: SearchOptions): boolean {
@@ -1141,9 +1156,19 @@ export class TexoroSearchEngine {
 		}
 		if (![...patterns].some((pattern) => /[*?]/.test(pattern))) return;
 
+		// A universal term already covers every hit of every other term in that work.
+		for (const [docId, result] of byDoc) {
+			const terms = result.matches.filter(match => match.kind === 'term');
+			const all = terms.find(term => anyToken(term.source));
+			if (!all) continue;
+			result.totalOccurrences -= terms.reduce((n, term) => n + (term.occurrences ?? 0), 0) - (all.occurrences ?? 0);
+			byDoc.delete(docId);
+		}
+		if (!byDoc.size) return;
 		const firstPattern = new Map<number, string>();
 		const overlaps = new Map<number, Set<string>>();
 		for (const pattern of patterns) {
+			if (anyToken(pattern)) continue;
 			for (const id of await this.#resolvePatternTermIds(pattern)) {
 				const first = firstPattern.get(id);
 				if (first === undefined) firstPattern.set(id, pattern);
@@ -1355,10 +1380,10 @@ export class TexoroSearchEngine {
 				});
 			});
 		} else if (match.kind === 'term') {
-			const regexes = patterns.map((pattern) => wildcardToRegex(pattern));
+			const matchers = patterns.map(compilePattern);
 			for (let index = 0; index < prepared.tokens.length; index += 1) {
 				const token = prepared.tokens[index];
-				if (!matchesAuthor(index + 1) || !regexes.some((regex) => regex.test(token.norm))) continue;
+				if (!matchesAuthor(index + 1) || !matchers.some(matches => matches(token.norm))) continue;
 				count += 1;
 				if (items.length < maxItems) {
 					const snippet = buildOccurrenceSnippet(
@@ -1377,24 +1402,24 @@ export class TexoroSearchEngine {
 				}
 			}
 		} else {
-			const regexes = patterns.map((pattern) => wildcardToRegex(pattern));
+			const matchers = patterns.map(compilePattern);
 			const tokenCount = prepared.tokens.length;
-			const maxStart = tokenCount - regexes.length;
+			const maxStart = tokenCount - matchers.length;
 			for (let start = 0; start <= maxStart; start += 1) {
 				if (!matchesAuthor(start + 1)) continue;
 				let matched = true;
-				for (let offset = 0; offset < regexes.length; offset += 1) {
+				for (let offset = 0; offset < matchers.length; offset += 1) {
 					const token = prepared.tokens[start + offset];
-					if (!regexes[offset].test(token.norm)) {
+					if (!matchers[offset](token.norm)) {
 						matched = false;
 						break;
 					}
 				}
-				if (!matched || !this.#sameSection(resolvedDocId!, start + 1, start + regexes.length)) continue;
+				if (!matched || !this.#sameSection(resolvedDocId!, start + 1, start + matchers.length)) continue;
 				count += 1;
 				if (items.length < maxItems) {
 					const first = prepared.tokens[start];
-					const last = prepared.tokens[start + regexes.length - 1];
+					const last = prepared.tokens[start + matchers.length - 1];
 					const snippet = buildOccurrenceSnippet(
 						first.start,
 						last.end,
@@ -1404,7 +1429,7 @@ export class TexoroSearchEngine {
 						start: first.start,
 						end: last.end,
 						tokenIndex: start + 1,
-						tokenEndIndex: start + regexes.length,
+						tokenEndIndex: start + matchers.length,
 						tokenCount,
 						...snippet
 					});
@@ -1432,14 +1457,17 @@ export class TexoroSearchEngine {
 
 		for (const result of results) {
 			if (result.snippet) continue;
-			if (result.matches.some((match) => match.poemAuthorFilter)) {
+			// A phrase or proximity condition must display the actual matching span.
+			// A single token (especially a star) is not sufficient evidence.
+			if (result.matches.some(match => match.kind !== 'term' || match.poemAuthorFilter)) {
 				for (const match of result.matches) {
 					const details = await this.getOccurrencesForMatch(result, match, { maxItems: 1, snippetRadius });
 					if (details.items[0]) { result.snippet = details.items[0].snippet; break; }
 				}
 				continue;
 			}
-			const snippet = await this.#findSnippetForPatterns(result.docId, fallbackPatterns, snippetRadius);
+			const patterns = result.matches.length ? result.matches.flatMap(match => this.#extractPatternsFromMatch(match)) : fallbackPatterns;
+			const snippet = await this.#findSnippetForPatterns(result.docId, patterns, snippetRadius);
 			if (snippet) result.snippet = snippet;
 		}
 	}
@@ -1451,9 +1479,9 @@ export class TexoroSearchEngine {
 	): Promise<string | undefined> {
 		const prepared = await this.#getPreparedText(docId);
 		if (!prepared) return undefined;
-		const regexes = patterns.map((pattern) => wildcardToRegex(pattern));
+		const matchers = patterns.map(compilePattern);
 		for (const token of prepared.tokens) {
-			if (regexes.some((regex) => regex.test(token.norm))) {
+			if (matchers.some(matches => matches(token.norm))) {
 				const sectionStart = prepared.raw.lastIndexOf('\f', token.start) + 1;
 				const nextBoundary = prepared.raw.indexOf('\f', token.end);
 				const sectionEnd = nextBoundary < 0 ? prepared.raw.length : nextBoundary;
@@ -1745,12 +1773,20 @@ export class TexoroSearchEngine {
 	}
 
 	async #evaluateTermClause(pattern: string, clause: ParsedQueryClause, authorSections: AuthorSections): Promise<ClauseEvaluation> {
-		const termIds = await this.#resolvePatternTermIds(pattern);
 		const docs = new Set<number>();
 		const scores = new Map<number, number>();
+		if (anyToken(pattern)) {
+			for (const docId of this.#docRowById.keys()) {
+				const count = this.#filteredTokenCount(docId, authorSections);
+				if (!count) continue;
+				docs.add(docId);
+				scores.set(docId, count);
+			}
+			return { clause, docs, scores };
+		}
+		const termIds = await this.#resolvePatternTermIds(pattern);
 
-		for (const termId of termIds) {
-			const postings = await this.#getPostingsForTerm(termId);
+		for await (const [termId, postings] of this.#postingsForPattern(termIds)) {
 			const scopedCounts = new Map<number, number>();
 			if (postings.some(([docId]) => authorSections.has(docId))) {
 				for (const [docId, , occurrences] of await this.#getPositionsForTerm(termId, new Set(authorSections.keys()))) {
@@ -1982,16 +2018,18 @@ export class TexoroSearchEngine {
 		const expansionDocs = new Map<number, number[]>();
 		let expansionBudget = 100_000; // Bound extra references even for an unrestricted wildcard.
 		let eligible = allowedDocs;
-		const uniquePatterns = [...new Set(groups.flat())];
+		// A standalone star consumes exactly one token in a phrase. Check bounds
+		// and section breaks instead of expanding the entire vocabulary.
+		const uniquePatterns = [...new Set(groups.flat())].filter(pattern => !anyToken(pattern));
 		// Resolve up to three independent vocabulary and posting reads concurrently.
 		// Do not expand any position lists until all required patterns intersect.
 		const readPattern = async (pattern: string) => {
 			const termIds = await this.#resolvePatternTermIds(pattern);
 			terms.set(pattern, termIds);
 			const docs = new Set<number>();
-			for (const termId of termIds) {
+			for await (const [termId, postings] of this.#postingsForPattern(termIds)) {
 				const expansion: number[] | undefined = termIds.length > 1 && expansionBudget > 0 ? [] : undefined;
-				for (const [docId] of await this.#getPostingsForTerm(termId)) {
+				for (const [docId] of postings) {
 					if (eligible && !eligible.has(docId)) continue;
 					docs.add(docId);
 					expansion?.push(docId);
@@ -2010,7 +2048,7 @@ export class TexoroSearchEngine {
 				if (!eligible.size) return;
 			}
 		}
-		if (!eligible) return;
+		eligible ??= new Set(this.#docRowById.keys());
 
 		const candidates = eligible;
 		const patternDocs = new Map<string, Map<number, Uint32Array>>();
@@ -2023,7 +2061,7 @@ export class TexoroSearchEngine {
 			expansions.set(pattern, new Map());
 			for (const termId of termIds) {
 				if (expansionDocs.get(termId)?.some(docId => candidates.has(docId)) === false) continue;
-				const shard = this.#termMetaById.get(termId)?.positionsShard;
+				const shard = this.#positionFor?.(termId) ?? this.#termMetaById.get(termId)?.positionsShard;
 				if (!shard) continue;
 				let patterns = targets.get(shard);
 				if (!patterns) targets.set(shard, patterns = new Map());
@@ -2089,25 +2127,32 @@ export class TexoroSearchEngine {
 
 		// Keep spans alive for just one work. Each phrase cursor moves forward
 		// through sorted token indices, without building a per-token map.
-		const operands = groups.map((patterns) => patterns.map((pattern) => patternDocs.get(pattern)!));
+		const operands = groups.map(patterns => patterns.map(pattern => anyToken(pattern) ? null : patternDocs.get(pattern)!));
 		documents: for (const docId of eligible) {
 			const positions: TokenSpan[][] = [];
 			for (const operand of operands) {
-				const sets: Uint32Array[] = [];
+				const sets: Array<Uint32Array | null> = [];
+				let anchor = -1;
 				for (const byDoc of operand) {
+					if (!byDoc) {
+						sets.push(null);
+						continue;
+					}
 					const tokens = byDoc.get(docId);
 					if (!tokens) continue documents;
+					if (anchor < 0 || tokens.length < sets[anchor]!.length) anchor = sets.length;
 					sets.push(tokens);
 				}
 				const cursors = new Uint32Array(sets.length);
 				const matches: TokenSpan[] = [];
-				let anchor = 0;
-				for (let i = 1; i < sets.length; i++) if (sets[i].length < sets[anchor].length) anchor = i;
-				starts: for (const token of sets[anchor]) {
-					const tokenStart = token - anchor;
+				const lastStart = this.#docRowById.get(docId)![4] - sets.length + 1;
+				const anchors = sets[anchor];
+				starts: for (let i = 0; i < (anchors?.length ?? lastStart); i++) {
+					const tokenStart = anchors ? anchors[i] - anchor : i + 1;
+					if (tokenStart < 1 || tokenStart > lastStart) continue;
 					for (let offset = 0; offset < sets.length; offset++) {
-						if (offset === anchor) continue;
 						const tokens = sets[offset];
+						if (offset === anchor || !tokens) continue;
 						const target = tokenStart + offset;
 						while (cursors[offset] < tokens.length && tokens[cursors[offset]] < target) cursors[offset]++;
 						if (cursors[offset] === tokens.length) break starts;
@@ -2152,63 +2197,75 @@ export class TexoroSearchEngine {
 		const shard = await this.#loadVocabShard(shardMeta.id);
 		const row = shard.terms.find((entry) => entry[0] === term);
 		if (!row) return [];
+		if (!this.#postingFor) this.#termMetaById.set(row[1], {
+			term: row[0], termId: row[1], postingsShard: row[5], positionsShard: row[6]
+		});
 		return [row[1]];
 	}
 
 	async #resolveWildcardPattern(pattern: string): Promise<number[]> {
-		if (pattern !== '*' && isPrefixPattern(pattern)) {
-			return this.#resolvePrefixPattern(pattern.slice(0, -1));
-		}
+		pattern = pattern.replace(/\*+/g, '*');
+		const root = this.#vocabRoot!;
+		const prefix = pattern.slice(0, pattern.search(/[*?]/));
+		const shards = prefix ? root.shards.filter(s => shardMayContainPrefix(s.termMin, s.termMax, prefix)) : root.shards;
+		if (!shards.length) return [];
 
-		await this.#ensureWildcardSupport();
-		if (/^\*+$/.test(pattern)) {
-			return this.#getAllTermIds();
-		}
-
-		const lengthCandidates = this.#candidateTermIdsByLength(pattern);
-		let candidateIds: number[] | null = lengthCandidates;
-
-		const requiredKgrams = this.#requiredKgramsForPattern(pattern);
-		if (requiredKgrams.length > 0) {
-			const gramCandidates: number[][] = [];
-			for (const gram of requiredKgrams) {
-				const ids = await this.#getTermIdsForKgram(gram);
-				if (ids.length === 0) {
-					return [];
+		// A narrow lexical range is cheaper than loading global auxiliary indexes.
+		// Otherwise intersect mandatory grams and visit only ranges that contain candidates.
+		let candidates: number[] | undefined;
+		const narrow = prefix && shards.reduce((sum, s) => sum + s.estimatedBytes, 0) <= DIRECT_VOCAB_BUDGET;
+		if (!narrow && !isPrefixPattern(pattern)) {
+			await this.#ensureWildcardSupport();
+			const grams = this.#requiredKgramsForPattern(pattern);
+			if (grams.length) {
+				const lists: number[][] = [];
+				for (const gram of grams) {
+					const ids = await this.#getTermIdsForKgram(gram);
+					if (!ids.length) return [];
+					lists.push(ids);
 				}
-				gramCandidates.push(ids);
-			}
-			candidateIds = this.#intersectSortedLists(gramCandidates);
-			if (lengthCandidates) {
-				candidateIds = this.#intersectSortedLists([candidateIds, lengthCandidates]);
+				// For *abc* or *ab with k=3, a single gram including
+				// its boundary is already an exact test. Do not fetch the dictionary.
+				const literal = pattern.replace(/^\*|\*$/g, '');
+				const padded = (pattern.startsWith('*') ? '' : '$') + literal + (pattern.endsWith('*') ? '' : '$');
+				if (grams.length === 1 && grams[0] === padded && this.#postingFor) return lists[0];
+				candidates = this.#intersectSortedLists(lists);
+			} else if (!pattern.includes('*')) {
+				await this.#ensureLengths();
+				candidates = this.#candidateTermIdsByLength(pattern) ?? undefined;
 			}
 		}
 
-		const regex = wildcardToRegex(pattern);
-		const filtered: number[] = [];
-
-		for (const termId of candidateIds ?? []) {
-			const termMeta = await this.#getTermMeta(termId);
-			if (!termMeta) continue;
-			if (!regex.test(termMeta.term)) continue;
-			filtered.push(termId);
-		}
-
-		return filtered.sort((a, b) => a - b);
-	}
-
-	async #resolvePrefixPattern(prefix: string): Promise<number[]> {
-		const root = this.#vocabRoot;
-		if (!root) return [];
+		const matches = compilePattern(pattern);
 		const output: number[] = [];
-		for (const shardMeta of root.shards) {
-			if (!shardMayContainPrefix(shardMeta.termMin, shardMeta.termMax, prefix)) continue;
-			const shard = await this.#loadVocabShard(shardMeta.id);
-			for (const row of shard.terms) {
-				if (!row[0].startsWith(prefix)) continue;
-				output.push(row[1]);
-			}
+		// Term IDs follow lexical order. The bounds also allow sparse candidate
+		// lists to skip whole files without retaining rejected terms in memory.
+		// In older dictionaries with incomplete ranges the glob itself remains authoritative.
+		if (candidates && !termRouter(root.shards, root.totalTerms)) candidates = undefined;
+		const ranges: { id: string; start: number; end: number }[] = [];
+		let cursor = 0;
+		for (const shard of shards) {
+			if (candidates) {
+				while (cursor < candidates.length && candidates[cursor] < shard.minTermId) cursor++;
+				const start = cursor;
+				while (cursor < candidates.length && candidates[cursor] <= shard.maxTermId) cursor++;
+				if (start !== cursor) ranges.push({ id: shard.id, start, end: cursor });
+			} else ranges.push({ id: shard.id, start: 0, end: 0 });
 		}
+		await runWithConcurrency(ranges, 3, async ({ id, start, end }) => {
+			const shard = await this.#loadVocabShard(id);
+			let index = start;
+			for (const [term, termId, , , , postingsShard, positionsShard] of shard.terms) {
+				if (candidates) {
+					while (index < end && candidates[index] < termId) index++;
+					if (index === end) break;
+					if (candidates[index] !== termId) continue;
+				}
+				if (!matches(term)) continue;
+				if (!this.#postingFor) this.#termMetaById.set(termId, { term, termId, postingsShard, positionsShard });
+				output.push(termId);
+			}
+		});
 		return output.sort((a, b) => a - b);
 	}
 
@@ -2217,10 +2274,8 @@ export class TexoroSearchEngine {
 		if (!lengths || lengths.length === 0) return [];
 
 		// Indexed lengths use UTF-16 units. Each ? matches one code point (one or two units).
-		const minLength = pattern.replaceAll('*', '').length;
-		const maxLength = pattern.includes('*')
-			? Number.POSITIVE_INFINITY
-			: minLength + (pattern.match(/\?/g)?.length ?? 0);
+		const minLength = pattern.length;
+		const maxLength = minLength + (pattern.match(/\?/g)?.length ?? 0);
 
 		const selected: number[] = [];
 		for (const [length, ids] of lengths) {
@@ -2292,10 +2347,34 @@ export class TexoroSearchEngine {
 		return meta;
 	}
 
+	// IDs and file ranges are sorted. Read at most three consecutive files
+	// at a time and emit their rows in ID order, even with a zero-byte cache.
+	async *#postingsForPattern(ids: number[]): AsyncGenerator<[number, Array<[number, number]>]> {
+		const route = this.#postingFor;
+		if (!route || ids.length < 2) {
+			for (const id of ids) yield [id, await this.#getPostingsForTerm(id)];
+			return;
+		}
+		let next = 0;
+		while (next < ids.length) {
+			const batch: { file: string; start: number; end: number }[] = [];
+			while (next < ids.length && batch.length < 3) {
+				const start = next;
+				const file = route(ids[next++]);
+				while (next < ids.length && route(ids[next]) === file) next++;
+				batch.push({ file, start, end: next });
+			}
+			const files = await Promise.all(batch.map(part => this.#loadPostingsShard(part.file)));
+			for (const [i, part] of batch.entries()) {
+				for (let j = part.start; j < part.end; j++) yield [ids[j], files[i].get(ids[j]) ?? []];
+			}
+		}
+	}
+
 	async #getPostingsForTerm(termId: number): Promise<Array<[number, number]>> {
-		const term = await this.#getTermMeta(termId);
-		if (!term) return [];
-		const shardMap = await this.#loadPostingsShard(term.postingsShard);
+		const shard = this.#postingFor?.(termId) ?? (await this.#getTermMeta(termId))?.postingsShard;
+		if (!shard) return [];
+		const shardMap = await this.#loadPostingsShard(shard);
 		return shardMap.get(termId) ?? [];
 	}
 
@@ -2306,10 +2385,11 @@ export class TexoroSearchEngine {
 
 	async #getPositionsForTerm(termId: number, candidates: ReadonlySet<number>): Promise<CompactDoc[]> {
 		if (this.#frequencyOnly) throw new Error('La consulta requiere el índice privado de posiciones.');
-		const term = this.#termMetaById.get(termId) ?? await this.#getTermMeta(termId);
-		if (!term?.positionsShard) return [];
+		const shard = this.#positionFor?.(termId) ?? this.#termMetaById.get(termId)?.positionsShard ??
+			(await this.#getTermMeta(termId))?.positionsShard;
+		if (!shard) return [];
 		if (this.#indexLoader && this.#manifest) {
-			const meta = this.#manifest.shards.positions?.find((item) => item.id === term.positionsShard);
+			const meta = this.#manifest.shards.positions?.find((item) => item.id === shard);
 			if (meta && meta.termsCount === 1 && meta.estimatedBytes > 8_000_000) {
 				// A partial shard must never populate the full shard cache.
 				const part = await this.#indexLoader(meta.file, this.#manifest.indexVersion, candidates) as TexoroPositionsShard;
@@ -2319,7 +2399,7 @@ export class TexoroSearchEngine {
 				return this.#compactRows(part.positions[0][1], candidates);
 			}
 		}
-		const shardMap = await this.#loadPositionsShard(term.positionsShard);
+		const shardMap = await this.#loadPositionsShard(shard);
 		return this.#compactRows(shardMap.get(termId) ?? [], candidates);
 	}
 
@@ -2452,13 +2532,6 @@ export class TexoroSearchEngine {
 				// Background warmups should stay silent; the search path will report real failures.
 			}
 		});
-	}
-
-	#getAllTermIds(): number[] {
-		if (this.#allTermIdsCache) return this.#allTermIdsCache;
-		const all = this.#wildcardLengths?.lengths.flatMap((entry) => entry[1]) ?? [];
-		this.#allTermIdsCache = all.sort((a, b) => a - b);
-		return this.#allTermIdsCache;
 	}
 
 	async #fetchJson<T>(relativePath: string, indexVersion: string | null): Promise<T> {

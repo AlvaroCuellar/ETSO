@@ -269,7 +269,6 @@ test('interpreted TEXORO queries translate filters and variable proximity distan
 		assert.ok(filterText.includes(t('Limitar a obras ')), locale);
 		assert.ok(filterText.includes(t('atribución tradicional a ')), locale);
 		if (locale !== 'es') assert.ok(Object.hasOwn(literalTranslations[locale], 'Limitar a obras '), locale);
-		assert.notEqual(t('Busca en teatro, prosa y poesía del Siglo de Oro: más de 3000 obras y más de 42 millones de palabras'), '', locale);
 	}
 });
 
@@ -309,4 +308,22 @@ test('language choice survives blocked storage and cleared storage restores brow
   else delete globalThis.navigator;
   globalThis.CustomEvent = oldEvent;
  }
+});
+
+test('home and report counters are translated before formatting in every language', () => {
+	const home = readFileSync(resolve(projectRoot, 'src/routes/+page.svelte'), 'utf8');
+	const report = readFileSync(resolve(projectRoot, 'src/routes/informes/[id]/+page.svelte'), 'utf8');
+	const templates = [...home.matchAll(/description: '([^']+\{[^']+)'/g)].map(match => match[1]);
+	assert.equal(templates.length, 5);
+	templates.push(report.match(/t\('(Se ofrecen a continuación las 20[^']+)'/)[1]);
+	const stats = JSON.parse(readFileSync(resolve(projectRoot, 'src/lib/corpus-stats.json'), 'utf8'));
+	for (const locale of SUPPORTED_LOCALES) {
+		for (const template of templates) {
+			const text = translateText(locale, template);
+			if (locale !== 'es') assert.notEqual(text, template, locale);
+			const fields = value => Array.from(value.matchAll(/\{(\w+)\}/g), match => match[1]).sort();
+			assert.deepEqual(fields(text), fields(template), locale);
+			for (const key of fields(text)) assert.ok(stats[key] > 0, key);
+		}
+	}
 });

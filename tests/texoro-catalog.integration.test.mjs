@@ -49,3 +49,11 @@ test('compact catalogue preserves ordered groups, members, reviewed phrases and 
 	}
 	for (const author of authors) assert.equal(author.hasAuthorshipExam, exam.has(author.id), author.id);
 });
+
+test('public counts match the local release, summary index, BITESO and network', {
+	skip: !existsSync(database) || !existsSync(process.env.LOCAL_TEXORO_INDEX_PATH || 'deploy/input/private-assets/search/manifest.json')
+}, async () => {
+	const { collectCorpusStats } = await import('../scripts/corpus-stats.mjs');
+	const { default: published } = await import('../src/lib/corpus-stats.json', { with: { type: 'json' } });
+	assert.deepEqual(await collectCorpusStats(), published, 'Actualizar con node scripts/corpus-stats.mjs --write');
+});

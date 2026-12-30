@@ -1,6 +1,6 @@
 # ETSO
 
-ETSO is a research infrastructure for computational authorship attribution and textual exploration of Spanish Golden Age theatre. It provides stylometric authorship reports, TEXORO full-corpus textual search, BITESO digital texts, automatic plot summaries, author and work records, and research documentation.
+ETSO is a research infrastructure for computational authorship attribution and textual exploration of Spanish Golden Age drama, prose and poetry. It provides stylometric authorship reports, TEXORO full-corpus textual search, BITESO digital texts, automatic plot summaries, author and work records, and research documentation.
 
 Primary domain: https://etso.es/
 

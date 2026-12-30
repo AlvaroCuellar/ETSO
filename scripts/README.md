@@ -175,3 +175,14 @@ Run validation after build:
 npm run index:texts
 npm run index:validate
 ```
+
+## Public corpus statistics
+
+After preparing the local SQLite catalogue, TEXORO index and Red 3D graph for
+the same release, run `node scripts/corpus-stats.mjs --write` with Node 24.
+Commit `src/lib/corpus-stats.json` with the release. The script uses the local
+catalogue and index only. The site interpolates the counts after translation,
+without additional database reads on the home page.
+
+Run `node scripts/corpus-stats.mjs` to check the published counts against
+the local data without rewriting the file. Dated news items keep their original figures.

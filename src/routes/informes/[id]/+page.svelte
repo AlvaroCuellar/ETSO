@@ -1,4 +1,5 @@
 ﻿<script lang="ts">
+	import { corpusText } from '$lib/corpus-stats';
 	import { withInlineItalics } from '$lib/utils/inline-italics-parts';
 	import ChevronRight from 'lucide-svelte/icons/chevron-right';
 	import Download from 'lucide-svelte/icons/download';
@@ -133,7 +134,7 @@
 	});
 
 	const methodologyLead =
-		t('Se ofrecen a continuación las 20 obras con usos léxicos más cercanos, tanto a la obra completa como, cuando es posible, a cada una de sus jornadas, empleando un corpus constituido por 3000 obras de 400 autores diferentes. Las distancias han sido calculadas usando las frecuencias de las 500 palabras más usuales con el método Delta de Burrows. Cuanto mayor cercanía hay a 0,0 es mayor la afinidad.');
+		$derived(corpusText(t('Se ofrecen a continuación las 20 obras con usos léxicos más cercanos, tanto a la obra completa como, cuando es posible, a cada una de sus jornadas, empleando un corpus constituido por {examWorks} obras de {examAuthors} autores diferentes. Las distancias han sido calculadas usando las frecuencias de las 500 palabras más usuales con el método Delta de Burrows. Cuanto mayor cercanía hay a 0,0 es mayor la afinidad.'), data.locale));
 
 	const regularSections = $derived.by(() => data.bibliography.sections.filter((section) => !section.collapsible));
 	const collapsibleSections = $derived.by(() =>

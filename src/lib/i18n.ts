@@ -898,23 +898,19 @@ const esToEn: Record<string, string> = {
 	'Buscar obra': 'Search work',
 	'No hay textos que coincidan con la búsqueda.': 'No texts match the search.',
 	'textos visibles': 'visible texts',
-	'Búsquedas textuales en 3000 obras del Siglo de Oro': 'Text searches across 3,000 Golden Age plays',
 	'Consulta informes estilométricos y relaciones de autoría en un corpus de obras teatrales del Siglo de Oro.':
 		'Search stylometric reports and authorship relations in a corpus of Golden Age plays.',
 	'Búsquedas textuales complejas en TEXORO, un corpus del Siglo de Oro con millones de palabras indexadas.':
 		'Complex textual searches in TEXORO, a Golden Age corpus with millions of indexed words.',
 	'Estilometría aplicada al teatro del Siglo de Oro: examen de autorías, TEXORO, BITESO, resúmenes automáticos y recursos digitales para la investigación.':
 		"Stylometry applied to Golden Age theatre: Examen de autorías, TEXORO, BITESO, automatic summaries, and digital research resources.",
-	'Consulta los informes estilométricos de 3000 obras teatrales del Siglo de Oro':
-		'Search the stylometric reports for 3,000 Golden Age plays',
-	'Realiza búsquedas textuales complejas en un corpus del Siglo de Oro de 38 millones de palabras':
-		'Run complex textual searches in a 38-million-word Golden Age corpus',
-	'Consulta más de 1500 textos digitales del Siglo de Oro en acceso abierto':
-		'Access more than 1,500 open-access digital Golden Age texts',
-	'Consulta los resúmenes automáticos de todas las obras de la base de datos':
-		'Consult the automatic summaries for all works in the database',
-	'Visualiza la red de relaciones estilométricas para las 3000 obras del corpus':
-		'Visualize the network of stylometric relations for the 3,000 works in the corpus',
+	'Consulta los informes estilométricos de {examWorks} obras teatrales del Siglo de Oro':
+		'Search the stylometric reports for {examWorks} Golden Age plays',
+	'Consulta {bitesoTexts} textos digitales del Siglo de Oro en acceso abierto':
+		'Access {bitesoTexts} open-access digital Golden Age texts',
+	"Consulta los resúmenes automáticos de {summaries} obras del Siglo de Oro": "Read automatic summaries of {summaries} Golden Age works",
+	'Visualiza la red de relaciones estilométricas para las {networkWorks} obras del corpus':
+		'Visualize the network of stylometric relations for the {networkWorks} works in the corpus',
 	'Visualización de análisis estilométrico del proyecto ETSO': 'Visualization of ETSO stylometric analysis',
 	'Interfaz de búsqueda textual de TEXORO': 'TEXORO text-search interface',
 	'Biblioteca digital BITESO': 'BITESO digital library',
@@ -980,8 +976,6 @@ const esToEn: Record<string, string> = {
 		'We can help you explore the different resources available for the study of Golden Age theatre and literature.',
 	'En Examen de autorías se pueden consultar los informes estilométricos de las obras incorporadas al corpus, con indicios sobre sus posibles relaciones de autoría.':
 		'In Examen de autorías you can consult stylometric reports for the works included in the corpus, with clues about possible authorship relations.',
-	'TEXORO permite realizar búsquedas textuales sobre cerca de 3000 obras y más de 38 millones de palabras, con opciones para localizar palabras, frases, patrones, combinaciones de términos y relaciones de proximidad.':
-		'TEXORO enables text searches across nearly 3,000 works and more than 38 million words, with options for locating words, phrases, patterns, term combinations, and proximity relations.',
 	'Además, los resúmenes automáticos permiten obtener una primera orientación sobre el argumento y el contenido de las obras, siempre como ayuda inicial y no como sustituto de la lectura o del análisis filológico.':
 		'Automatic summaries also provide an initial orientation to the plot and contents of the works, always as a preliminary aid and not as a substitute for reading or philological analysis.',
 	'También puedes colaborar con nosotros enviándonos textos del Siglo de Oro que todavía no estén incorporados a nuestros recursos, información bibliográfica, noticias sobre atribuciones, datos sobre testimonios o cualquier material que pueda mejorar el conjunto.':
@@ -995,8 +989,6 @@ const esToEn: Record<string, string> = {
 	'Contacta con nosotros': 'Contact us',
 	'consultar de forma unificada un amplio corpus de obras del Siglo de Oro':
 		'search a large corpus of Golden Age works in a unified way',
-	'El recurso reúne cerca de 3000 textos, con más de 38 millones de palabras indexadas y obras de más de 400 autores, y ofrece distintas posibilidades para explorar el patrimonio literario aurisecular desde criterios léxicos, textuales y documentales.':
-		'The resource brings together nearly 3,000 texts, with more than 38 million indexed words and works by more than 400 authors, and offers several ways to explore Golden Age literary heritage through lexical, textual, and documentary criteria.',
 	'El buscador permite localizar palabras, frases exactas y patrones con comodines, así como realizar consultas avanzadas mediante la combinación de términos, condiciones de proximidad y filtros por título, género, atribución tradicional, atribución estilométrica o estado del texto.':
 		'The search engine can locate words, exact phrases, and wildcard patterns, and it also supports advanced queries that combine terms, proximity conditions, and filters by title, genre, traditional attribution, stylometric attribution, or text status.',
 	'búsquedas puntuales como exploraciones más complejas':
@@ -1299,23 +1291,19 @@ const esToFr: Record<string, string> = {
 	'Buscar obra': 'Rechercher une œuvre',
 	'No hay textos que coincidan con la búsqueda.': 'Aucun texte ne correspond à la recherche.',
 	'textos visibles': 'textes visibles',
-	'Búsquedas textuales en 3000 obras del Siglo de Oro': "Recherches textuelles dans 3000 pièces du Siècle d'or",
 	'Consulta informes estilométricos y relaciones de autoría en un corpus de obras teatrales del Siglo de Oro.':
 		"Consultez des rapports stylométriques et des relations d'attribution dans un corpus de pièces du Siècle d'or.",
 	'Búsquedas textuales complejas en TEXORO, un corpus del Siglo de Oro con millones de palabras indexadas.':
 		"Recherches textuelles complexes dans TEXORO, un corpus du Siècle d'or contenant des millions de mots indexés.",
 	'Estilometría aplicada al teatro del Siglo de Oro: examen de autorías, TEXORO, BITESO, resúmenes automáticos y recursos digitales para la investigación.':
 		"Stylométrie appliquée au théâtre du Siècle d’or : Examen de autorías, TEXORO, BITESO, résumés automatiques et ressources numériques pour la recherche.",
-	'Consulta los informes estilométricos de 3000 obras teatrales del Siglo de Oro':
-		"Consultez les rapports stylométriques de 3 000 pièces du Siècle d'or",
-	'Realiza búsquedas textuales complejas en un corpus del Siglo de Oro de 38 millones de palabras':
-		"Effectuez des recherches textuelles complexes dans un corpus du Siècle d'or de 38 millions de mots",
-	'Consulta más de 1500 textos digitales del Siglo de Oro en acceso abierto':
-		"Consultez plus de 1 500 textes numériques du Siècle d'or en accès ouvert",
-	'Consulta los resúmenes automáticos de todas las obras de la base de datos':
-		'Consultez les résumés automatiques de toutes les œuvres de la base de données',
-	'Visualiza la red de relaciones estilométricas para las 3000 obras del corpus':
-		'Visualisez le réseau de relations stylométriques des 3 000 œuvres du corpus',
+	'Consulta los informes estilométricos de {examWorks} obras teatrales del Siglo de Oro':
+		"Consultez les rapports stylométriques de {examWorks} pièces du Siècle d'or",
+	'Consulta {bitesoTexts} textos digitales del Siglo de Oro en acceso abierto':
+		"Consultez {bitesoTexts} textes numériques du Siècle d'or en accès ouvert",
+	"Consulta los resúmenes automáticos de {summaries} obras del Siglo de Oro": "Consultez les résumés automatiques de {summaries} œuvres du Siècle d’or",
+	'Visualiza la red de relaciones estilométricas para las {networkWorks} obras del corpus':
+		'Visualisez le réseau de relations stylométriques des {networkWorks} œuvres du corpus',
 	'Visualización de análisis estilométrico del proyecto ETSO': 'Visualisation de l’analyse stylométrique du projet ETSO',
 	'Interfaz de búsqueda textual de TEXORO': 'Interface de recherche textuelle de TEXORO',
 	'Biblioteca digital BITESO': 'Bibliothèque numérique BITESO',
@@ -1381,8 +1369,6 @@ const esToFr: Record<string, string> = {
 		"Nous pouvons vous aider à explorer les différentes ressources disponibles pour l'étude du théâtre et de la littérature du Siècle d'or.",
 	'En Examen de autorías se pueden consultar los informes estilométricos de las obras incorporadas al corpus, con indicios sobre sus posibles relaciones de autoría.':
 		"Dans Examen de autorías, vous pouvez consulter les rapports stylométriques des œuvres intégrées au corpus, avec des indices sur leurs possibles relations d’attribution.",
-	'TEXORO permite realizar búsquedas textuales sobre cerca de 3000 obras y más de 38 millones de palabras, con opciones para localizar palabras, frases, patrones, combinaciones de términos y relaciones de proximidad.':
-		"TEXORO permet d'effectuer des recherches textuelles sur près de 3 000 œuvres et plus de 38 millions de mots, avec des options pour localiser mots, phrases, motifs, combinaisons de termes et relations de proximité.",
 	'Además, los resúmenes automáticos permiten obtener una primera orientación sobre el argumento y el contenido de las obras, siempre como ayuda inicial y no como sustituto de la lectura o del análisis filológico.':
 		"Les résumés automatiques permettent aussi d'obtenir une première orientation sur l'intrigue et le contenu des œuvres, toujours comme aide initiale et non comme substitut à la lecture ou à l'analyse philologique.",
 	'También puedes colaborar con nosotros enviándonos textos del Siglo de Oro que todavía no estén incorporados a nuestros recursos, información bibliográfica, noticias sobre atribuciones, datos sobre testimonios o cualquier material que pueda mejorar el conjunto.':
@@ -1396,8 +1382,6 @@ const esToFr: Record<string, string> = {
 	'Contacta con nosotros': 'Contactez-nous',
 	'consultar de forma unificada un amplio corpus de obras del Siglo de Oro':
 		"consulter de manière unifiée un vaste corpus d'œuvres du Siècle d'or",
-	'El recurso reúne cerca de 3000 textos, con más de 38 millones de palabras indexadas y obras de más de 400 autores, y ofrece distintas posibilidades para explorar el patrimonio literario aurisecular desde criterios léxicos, textuales y documentales.':
-		"La ressource rassemble près de 3 000 textes, plus de 38 millions de mots indexés et des œuvres de plus de 400 auteurs, et offre plusieurs façons d'explorer le patrimoine littéraire auriséculaire selon des critères lexicaux, textuels et documentaires.",
 	'El buscador permite localizar palabras, frases exactas y patrones con comodines, así como realizar consultas avanzadas mediante la combinación de términos, condiciones de proximidad y filtros por título, género, atribución tradicional, atribución estilométrica o estado del texto.':
 		"Le moteur de recherche permet de localiser des mots, des phrases exactes et des motifs avec jokers, ainsi que d'effectuer des requêtes avancées combinant termes, conditions de proximité et filtres par titre, genre, attribution traditionnelle, attribution stylométrique ou état du texte.",
 	'búsquedas puntuales como exploraciones más complejas':
@@ -1421,10 +1405,6 @@ Object.assign(esToEn, {
 	'de autoría en el teatro': 'of authorship in',
 	'del Siglo de Oro a gran escala. La plataforma, desarrollada por Álvaro Cuéllar y Germán Vega':
 		'Golden Age theatre at scale. The platform, developed by Álvaro Cuéllar and Germán Vega',
-	'García-Luengos, ofrece resultados estilométricos sobre un corpus en expansión de unas 3.000 obras':
-		'García-Luengos, offers stylometric results for an expanding corpus of around 3,000 plays',
-	'pertenecientes a más de 400 dramaturgos, con el propósito de facilitar la investigación y el':
-		'belonging to more than 400 playwrights, with the aim of supporting research and the',
 	'contraste de hipótesis autorales.': 'testing of authorship hypotheses.',
 	'Los textos han sido': 'The texts have been',
 	'modernizados y regularizados': 'modernized and regularized',
@@ -1550,8 +1530,6 @@ Object.assign(esToEn, {
 	'Procesamiento textual': 'Text processing',
 	'Procesos de transcripción automática.': 'Automatic transcription processes.',
 	'Recientemente hemos desarrollado procesos de transcripción automática gracias a la': 'We have recently developed automatic transcription processes thanks to the',
-	'automáticamente unos 1000 impresos y 350 manuscritos de teatro del Siglo de Oro, que forman':
-		'automatically around 1,000 printed books and 350 manuscripts of Golden Age theatre, which now form',
 	'ahora parte de CETSO y TEXORO.': 'part of CETSO and TEXORO.',
 	'impresos transcritos y modernizados automáticamente': 'printed books transcribed and modernized automatically',
 	'manuscritos incorporados a los flujos de trabajo del proyecto': 'manuscripts incorporated into the project workflows',
@@ -1717,10 +1695,6 @@ Object.assign(esToFr, {
 	'de autoría en el teatro': "d'auteur dans le théâtre",
 	'del Siglo de Oro a gran escala. La plataforma, desarrollada por Álvaro Cuéllar y Germán Vega':
 		"du Siècle d'or à grande échelle. La plateforme, développée par Álvaro Cuéllar et Germán Vega",
-	'García-Luengos, ofrece resultados estilométricos sobre un corpus en expansión de unas 3.000 obras':
-		"García-Luengos, offre des résultats stylométriques sur un corpus en expansion d'environ 3 000 pièces",
-	'pertenecientes a más de 400 dramaturgos, con el propósito de facilitar la investigación y el':
-		"appartenant à plus de 400 dramaturges, afin de faciliter la recherche et le",
 	'contraste de hipótesis autorales.': "contrôle des hypothèses d'attribution.",
 	'Los textos han sido': 'Les textes ont été',
 	'modernizados y regularizados': 'modernisés et régularisés',
@@ -1848,8 +1822,6 @@ Object.assign(esToFr, {
 	'Procesos de transcripción automática.': 'Processus de transcription automatique.',
 	'Recientemente hemos desarrollado procesos de transcripción automática gracias a la':
 		'Nous avons récemment développé des processus de transcription automatique grâce à',
-	'automáticamente unos 1000 impresos y 350 manuscritos de teatro del Siglo de Oro, que forman':
-		"automatiquement environ 1 000 imprimés et 350 manuscrits de théâtre du Siècle d'or, qui font",
 	'ahora parte de CETSO y TEXORO.': 'désormais partie de CETSO et TEXORO.',
 	'impresos transcritos y modernizados automáticamente': 'imprimés transcrits et modernisés automatiquement',
 	'manuscritos incorporados a los flujos de trabajo del proyecto': 'manuscrits intégrés aux flux de travail du projet',
@@ -2049,8 +2021,8 @@ Object.assign(esToEn, {
 		'because some of their works appear in the first positions, although not conclusively.',
 	'Los resultados estilométricos disponibles requieren revisión antes de formular una conclusión autorial.':
 		'The available stylometric results require review before an authorship conclusion can be formulated.',
-	'Se ofrecen a continuación las 20 obras con usos léxicos más cercanos, tanto a la obra completa como, cuando es posible, a cada una de sus jornadas, empleando un corpus constituido por 3000 obras de 400 autores diferentes. Las distancias han sido calculadas usando las frecuencias de las 500 palabras más usuales con el método Delta de Burrows. Cuanto mayor cercanía hay a 0,0 es mayor la afinidad.':
-		'The 20 works with the closest lexical usage are shown below, both for the complete work and, when possible, for each act, using a corpus made up of 3,000 works by 400 different authors. Distances have been calculated from the frequencies of the 500 most frequent words using Burrows’s Delta method. The closer the value is to 0.0, the greater the affinity.',
+	'Se ofrecen a continuación las 20 obras con usos léxicos más cercanos, tanto a la obra completa como, cuando es posible, a cada una de sus jornadas, empleando un corpus constituido por {examWorks} obras de {examAuthors} autores diferentes. Las distancias han sido calculadas usando las frecuencias de las 500 palabras más usuales con el método Delta de Burrows. Cuanto mayor cercanía hay a 0,0 es mayor la afinidad.':
+		'The 20 works with the closest lexical usage are shown below, both for the complete work and, when possible, for each act, using a corpus made up of {examWorks} works by {examAuthors} different authors. Distances have been calculated from the frequencies of the 500 most frequent words using Burrows’s Delta method. The closer the value is to 0.0, the greater the affinity.',
 	'Informe generado desde Turso para validar visualización y flujo de consulta.':
 		'Report generated from Turso to validate visualization and query flow.',
 	'Se muestran las distancias cargadas en work_distances desde Turso. En la versión final, esta sección podrá enriquecerse con servicios de cálculo oficiales del proyecto.':
@@ -2100,8 +2072,8 @@ Object.assign(esToFr, {
 		"car certaines de leurs œuvres apparaissent dans les premières positions, bien que de manière non concluante.",
 	'Los resultados estilométricos disponibles requieren revisión antes de formular una conclusión autorial.':
 		"Les résultats stylométriques disponibles nécessitent une révision avant de formuler une conclusion d'attribution.",
-	'Se ofrecen a continuación las 20 obras con usos léxicos más cercanos, tanto a la obra completa como, cuando es posible, a cada una de sus jornadas, empleando un corpus constituido por 3000 obras de 400 autores diferentes. Las distancias han sido calculadas usando las frecuencias de las 500 palabras más usuales con el método Delta de Burrows. Cuanto mayor cercanía hay a 0,0 es mayor la afinidad.':
-		"Les 20 œuvres aux usages lexicaux les plus proches sont présentées ci-dessous, à la fois pour l'œuvre complète et, lorsque c'est possible, pour chacune de ses journées, à partir d'un corpus de 3 000 œuvres de 400 auteurs différents. Les distances ont été calculées avec les fréquences des 500 mots les plus usuels selon la méthode Delta de Burrows. Plus la valeur est proche de 0,0, plus l'affinité est grande.",
+	'Se ofrecen a continuación las 20 obras con usos léxicos más cercanos, tanto a la obra completa como, cuando es posible, a cada una de sus jornadas, empleando un corpus constituido por {examWorks} obras de {examAuthors} autores diferentes. Las distancias han sido calculadas usando las frecuencias de las 500 palabras más usuales con el método Delta de Burrows. Cuanto mayor cercanía hay a 0,0 es mayor la afinidad.':
+		"Les 20 œuvres aux usages lexicaux les plus proches sont présentées ci-dessous, à la fois pour l'œuvre complète et, lorsque c'est possible, pour chacune de ses journées, à partir d'un corpus de {examWorks} œuvres de {examAuthors} auteurs différents. Les distances ont été calculées avec les fréquences des 500 mots les plus usuels selon la méthode Delta de Burrows. Plus la valeur est proche de 0,0, plus l'affinité est grande.",
 	'Informe generado desde Turso para validar visualización y flujo de consulta.':
 		'Rapport généré depuis Turso pour valider la visualisation et le flux de consultation.',
 	'Se muestran las distancias cargadas en work_distances desde Turso. En la versión final, esta sección podrá enriquecerse con servicios de cálculo oficiales del proyecto.':

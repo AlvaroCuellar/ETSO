@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { corpusText } from '$lib/corpus-stats';
 	import { onMount } from 'svelte';
 	import ChevronLeft from 'lucide-svelte/icons/chevron-left';
 	import ChevronRight from 'lucide-svelte/icons/chevron-right';
@@ -13,7 +14,7 @@
 	import informesImage from '$lib/assets/heros/informes.webp';
 	import librosHero from '$lib/assets/heros/libros.webp';
 	import fondoEscritura from '$lib/assets/fondos/fondo-escritura.webp';
-	import { localizePath, type Locale } from '$lib/i18n';
+	import { localizePath, translateText, type Locale } from '$lib/i18n';
 	import { createWebPageJsonLd, DEFAULT_SEO_DESCRIPTION, SITE_NAME } from '$lib/seo';
 
 	import type { PageData } from './$types';
@@ -276,77 +277,77 @@
 		es: {
 			subtitle: "Búsquedas textuales en teatro, prosa y poesía del Siglo de Oro",
 			paragraphs: [
-				"TEXORO permite realizar búsquedas textuales en obras de teatro, prosa y poesía del Siglo de Oro, reunidas en un corpus literario en expansión. El corpus reúne más de 3000 obras y más de 42 millones de palabras indexadas.",
+				"TEXORO permite realizar búsquedas textuales en obras de teatro, prosa y poesía del Siglo de Oro, reunidas en un corpus literario en expansión. El corpus reúne {texoroWorks} obras de {texoroAuthors} autores y {texoroWords} palabras indexadas.",
 				'El buscador permite localizar palabras, frases exactas y patrones con comodines, así como realizar consultas avanzadas mediante la combinación de términos, condiciones de proximidad y filtros por título, género, atribución tradicional, atribución estilométrica o estado del texto. De este modo, TEXORO facilita tanto búsquedas puntuales como exploraciones más complejas sobre la presencia, distribución y relación de palabras o expresiones en el conjunto del corpus.'
 			]
 		},
 		en: {
 			subtitle: "Textual searches across Golden Age drama, prose and poetry",
 			paragraphs: [
-				"TEXORO enables textual searches across Golden Age drama, prose and poetry in an expanding literary corpus. The corpus brings together more than 3,000 works and over 42 million indexed words.",
+				"TEXORO enables textual searches across Golden Age drama, prose and poetry in an expanding literary corpus. The corpus contains {texoroWorks} works by {texoroAuthors} authors and {texoroWords} indexed words.",
 				'The search engine can locate words, exact phrases and wildcard patterns, and it also supports advanced queries combining terms, proximity conditions and filters by title, genre, traditional attribution, stylometric attribution or textual condition. In this way, TEXORO supports both targeted searches and more complex explorations of the presence, distribution and relationships of words or expressions across the corpus.'
 			]
 		},
 		fr: {
 			subtitle: "Recherches textuelles dans le théâtre, la prose et la poésie du Siècle d’or",
 			paragraphs: [
-				"TEXORO permet des recherches textuelles dans un corpus littéraire en expansion réunissant théâtre, prose et poésie du Siècle d’or espagnol. Le corpus réunit plus de 3000 œuvres et plus de 42 millions de mots indexés.",
+				"TEXORO permet des recherches textuelles dans un corpus littéraire en expansion réunissant théâtre, prose et poésie du Siècle d’or espagnol. Le corpus réunit {texoroWorks} œuvres de {texoroAuthors} auteurs et compte {texoroWords} mots indexés.",
 				'Le moteur de recherche permet de localiser des mots, des expressions exactes et des motifs avec jokers, ainsi que de lancer des requêtes avancées combinant termes, conditions de proximité et filtres par titre, genre, attribution traditionnelle, attribution stylométrique ou état du texte. TEXORO facilite ainsi aussi bien les recherches ciblées que les explorations plus complexes de la présence, de la distribution et des relations des mots ou expressions dans l’ensemble du corpus.'
 			]
 		},
 		pt: {
 			subtitle: "Pesquisas textuais em teatro, prosa e poesia do Século de Ouro",
 			paragraphs: [
-				"TEXORO permite pesquisas textuais em obras de teatro, prosa e poesia do Século de Ouro espanhol, reunidas em um corpus literário em expansão. O corpus reúne mais de 3000 obras e mais de 42 milhões de palavras indexadas.",
+				"TEXORO permite pesquisas textuais em obras de teatro, prosa e poesia do Século de Ouro espanhol, reunidas em um corpus literário em expansão. O corpus reúne {texoroWorks} obras de {texoroAuthors} autores e {texoroWords} palavras indexadas.",
 				'O buscador permite localizar palavras, frases exatas e padrões com curingas, além de realizar consultas avançadas mediante a combinação de termos, condições de proximidade e filtros por título, gênero, atribuição tradicional, atribuição estilométrica ou estado do texto. Desse modo, TEXORO facilita tanto pesquisas específicas quanto explorações mais complexas sobre a presença, a distribuição e a relação de palavras ou expressões no conjunto do corpus.'
 			]
 		},
 		it: {
 			subtitle: "Ricerche testuali nel teatro, nella prosa e nella poesia del Secolo d’Oro",
 			paragraphs: [
-				"TEXORO consente ricerche testuali in opere teatrali, in prosa e in poesia del Secolo d’Oro spagnolo, raccolte in un corpus letterario in espansione. Il corpus raccoglie più di 3000 opere e oltre 42 milioni di parole indicizzate.",
+				"TEXORO consente ricerche testuali in opere teatrali, in prosa e in poesia del Secolo d’Oro spagnolo, raccolte in un corpus letterario in espansione. Il corpus comprende {texoroWorks} opere di {texoroAuthors} autori e {texoroWords} parole indicizzate.",
 				'Il motore di ricerca consente di individuare parole, frasi esatte e pattern con caratteri jolly, nonché di effettuare ricerche avanzate combinando termini, condizioni di prossimità e filtri per titolo, genere, attribuzione tradizionale, attribuzione stilometrica o stato del testo. In questo modo, TEXORO facilita sia ricerche specifiche sia esplorazioni più complesse sulla presenza, distribuzione e relazione di parole o espressioni nell’intero corpus.'
 			]
 		},
 		de: {
 			subtitle: "Textsuche in Theater, Prosa und Lyrik des Siglo de Oro",
 			paragraphs: [
-				"TEXORO ermöglicht Textsuchen in einem wachsenden literarischen Korpus mit Theater, Prosa und Lyrik des spanischen Siglo de Oro. Das Korpus umfasst mehr als 3000 Werke und über 42 Millionen indexierte Wörter.",
+				"TEXORO ermöglicht Textsuchen in einem wachsenden literarischen Korpus mit Theater, Prosa und Lyrik des spanischen Siglo de Oro. Das Korpus umfasst {texoroWorks} Werke von {texoroAuthors} Autoren und {texoroWords} indexierte Wörter.",
 				'Die Suche findet Wörter, exakte Phrasen und Muster mit Platzhaltern und ermöglicht erweiterte Abfragen durch die Kombination von Begriffen, Nähebedingungen und Filtern nach Titel, Gattung, traditioneller Zuschreibung, stilometrischer Zuschreibung oder Textzustand. So unterstützt TEXORO sowohl gezielte Suchen als auch komplexere Untersuchungen zur Präsenz, Verteilung und Beziehung von Wörtern oder Ausdrücken im gesamten Korpus.'
 			]
 		},
 		zh: {
 			subtitle: "检索黄金时代戏剧、散文和诗歌的文本",
 			paragraphs: [
-				"TEXORO 支持检索西班牙黄金时代的戏剧、散文和诗歌，涵盖不断扩充的文学语料库。 语料库收录3000多部作品，索引词数超过4200万。",
+				"TEXORO 支持检索西班牙黄金时代的戏剧、散文和诗歌，涵盖不断扩充的文学语料库。语料库收录了{texoroAuthors}位作者的{texoroWorks}部作品，共索引了{texoroWords}个词。",
 				'检索器可以查找词语、精确短语和带通配符的模式，也支持通过组合术语、邻近条件以及标题、体裁、传统归属、文体计量归属或文本状态等筛选条件进行高级查询。通过这种方式，TEXORO 既支持有针对性的检索，也支持对整个语料库中词语或表达的出现、分布和关系进行更复杂的探索。'
 			]
 		},
 		ja: {
 			subtitle: "黄金世紀の演劇・散文・詩のテキスト検索",
 			paragraphs: [
-				"TEXORO は、拡充を続けるスペイン黄金世紀の文学コーパスで、演劇・散文・詩のテキスト検索を提供します。 コーパスには3000作品以上が収録され、4200万語以上が索引化されています。",
+				"TEXORO は、拡充を続けるスペイン黄金世紀の文学コーパスで、演劇・散文・詩のテキスト検索を提供します。コーパスには{texoroAuthors}人の作家による{texoroWorks}作品が収録され、{texoroWords}語が索引化されています。",
 				'検索機能では、単語、完全一致のフレーズ、ワイルドカードを用いたパターンを探せるほか、語、近接条件、タイトル、ジャンル、伝統的帰属、文体計量による帰属、テキストの状態などのフィルターを組み合わせた高度な検索も可能です。これにより TEXORO は、対象を絞った検索と、コーパス全体における語句の出現、分布、関係についてのより複雑な探索の両方を支援します。'
 			]
 		},
 		ko: {
 			subtitle: "황금세기 희곡·산문·시의 텍스트 검색",
 			paragraphs: [
-				"TEXORO는 확장 중인 스페인 황금세기 문학 코퍼스의 희곡, 산문, 시를 대상으로 텍스트 검색을 제공합니다. 말뭉치에는 3000편 이상의 작품과 4200만 개 이상의 색인어가 포함되어 있습니다.",
+				"TEXORO는 확장 중인 스페인 황금세기 문학 코퍼스의 희곡, 산문, 시를 대상으로 텍스트 검색을 제공합니다. 이 말뭉치에는 작가 {texoroAuthors}명의 작품 {texoroWorks}편이 수록되어 있으며 {texoroWords}개의 단어가 색인되어 있습니다.",
 				'검색기는 단어, 정확한 구, 와일드카드 패턴을 찾을 수 있으며, 용어 조합, 근접 조건, 제목, 장르, 전통적 귀속, 문체계량 귀속 또는 텍스트 상태 필터를 결합한 고급 검색도 지원합니다. 이를 통해 TEXORO는 특정 검색뿐 아니라 전체 말뭉치에서 단어나 표현의 출현, 분포, 관계를 살피는 더 복합적인 탐색도 가능하게 합니다.'
 			]
 		},
 		ru: {
 			subtitle: "Текстовый поиск по драматургии, прозе и поэзии Золотого века",
 			paragraphs: [
-				"TEXORO позволяет выполнять текстовый поиск по драматургии, прозе и поэзии испанского Золотого века в расширяющемся литературном корпусе. Корпус включает более 3000 произведений и более 42 миллионов проиндексированных слов.",
+				"TEXORO позволяет выполнять текстовый поиск по драматургии, прозе и поэзии испанского Золотого века в расширяющемся литературном корпусе. Корпус включает {texoroWorks} произведений {texoroAuthors} авторов и насчитывает {texoroWords} проиндексированных слова.",
 				'Поиск позволяет находить слова, точные фразы и шаблоны с подстановочными знаками, а также выполнять расширенные запросы с сочетанием терминов, условий близости и фильтров по названию, жанру, традиционной атрибуции, стилометрической атрибуции или состоянию текста. Так TEXORO поддерживает как точечный поиск, так и более сложные исследования присутствия, распределения и связей слов или выражений во всем корпусе.'
 			]
 		},
 		ar: {
 			subtitle: "البحث النصي في مسرح ونثر وشعر العصر الذهبي",
 			paragraphs: [
-				"يتيح TEXORO البحث النصي في أعمال المسرح والنثر والشعر من العصر الذهبي الإسباني ضمن مجموعة أدبية تتوسع باستمرار. تضم المجموعة أكثر من 3000 عمل وأكثر من 42 مليون كلمة مفهرسة.",
+				"يتيح TEXORO البحث النصي في أعمال المسرح والنثر والشعر من العصر الذهبي الإسباني ضمن مجموعة أدبية تتوسع باستمرار. تضم المجموعة {texoroWorks} عملًا لـ{texoroAuthors} مؤلفًا، ويبلغ عدد الكلمات المفهرسة {texoroWords}.",
 				'يتيح محرك البحث العثور على الكلمات والعبارات الدقيقة والأنماط ذات العلامات البديلة، كما يتيح إجراء عمليات بحث متقدمة تجمع بين المصطلحات وشروط التقارب ومرشحات العنوان والنوع والإسناد التقليدي والإسناد الأسلوبي وحالة النص. وبهذا يدعم TEXORO البحث الموجّه والاستكشافات الأكثر تعقيدًا لحضور الكلمات أو العبارات وتوزيعها وعلاقاتها داخل corpus كامل.'
 			]
 		}
@@ -356,77 +357,77 @@
 		es: {
 			subtitle: 'Textos digitales del Siglo de Oro en acceso abierto',
 			paragraphs: [
-				'BITESO reúne y pone en acceso abierto una amplia colección de textos digitales del Siglo de Oro. El recurso nace, en buena medida, de las transcripciones automáticas de impresos y manuscritos realizadas para los análisis estilométricos de autoría, así como de materiales revisados, facilitados o contrastados gracias a la colaboración de distintos especialistas.',
+				'BITESO ofrece acceso abierto a {bitesoTexts} textos del Siglo de Oro. El recurso nace, en buena medida, de las transcripciones automáticas de impresos y manuscritos realizadas para los análisis estilométricos de autoría, así como de materiales revisados, facilitados o contrastados gracias a la colaboración de distintos especialistas.',
 				'Los textos incorporados a BITESO deben entenderse como versiones de trabajo: no sustituyen a las ediciones críticas, pueden contener errores de transcripción y presentan una calidad textual desigual según la fuente y el estado de revisión. En su estado actual, se ofrecen sin nombres de personajes ni acotaciones escénicas, y contienen únicamente el texto depurado de cada obra.'
 			]
 		},
 		en: {
 			subtitle: 'Open-access digital texts from the Golden Age',
 			paragraphs: [
-				'BITESO brings together and provides open access to a broad collection of digital texts from the Spanish Golden Age. The resource is largely based on automatic transcriptions of old printed books and manuscripts prepared for stylometric authorship analyses, together with materials reviewed, supplied or checked through collaboration with specialists.',
+				'BITESO provides open access to {bitesoTexts} Spanish Golden Age texts. The resource is largely based on automatic transcriptions of old printed books and manuscripts prepared for stylometric authorship analyses, together with materials reviewed, supplied or checked through collaboration with specialists.',
 				'The texts included in BITESO should be understood as working texts: they do not replace critical editions, may contain transcription errors and have uneven textual quality depending on the source and the degree of review. At present, they are offered without character names or stage directions and contain only the clean text of each work.'
 			]
 		},
 		fr: {
 			subtitle: 'Textes numériques du Siècle d’or en accès ouvert',
 			paragraphs: [
-				'BITESO réunit et met en accès ouvert une vaste collection de textes numériques du Siècle d’or espagnol. La ressource repose en grande partie sur des transcriptions automatiques d’imprimés anciens et de manuscrits préparées pour les analyses stylométriques d’attribution, ainsi que sur des matériaux relus, fournis ou vérifiés grâce à la collaboration de spécialistes.',
+				'BITESO propose en libre accès {bitesoTexts} textes du Siècle d’or espagnol. La ressource repose en grande partie sur des transcriptions automatiques d’imprimés anciens et de manuscrits préparées pour les analyses stylométriques d’attribution, ainsi que sur des matériaux relus, fournis ou vérifiés grâce à la collaboration de spécialistes.',
 				'Les textes intégrés à BITESO doivent être compris comme des versions de travail : ils ne remplacent pas les éditions critiques, peuvent contenir des erreurs de transcription et présentent une qualité textuelle inégale selon la source et l’état de révision. Dans leur état actuel, ils sont proposés sans noms de personnages ni didascalies et ne contiennent que le texte épuré de chaque œuvre.'
 			]
 		},
 		pt: {
 			subtitle: 'Textos digitais do Século de Ouro espanhol em acesso aberto',
 			paragraphs: [
-				'BITESO reúne e disponibiliza em acesso aberto uma ampla coleção de textos digitais do Século de Ouro espanhol. O recurso se baseia, em grande parte, em transcrições automáticas de impressos antigos e manuscritos preparadas para análises estilométricas de atribuição de autoria, além de materiais revisados, fornecidos ou conferidos graças à colaboração de especialistas.',
+				'A BITESO disponibiliza em acesso aberto {bitesoTexts} textos do Século de Ouro espanhol. O recurso se baseia, em grande parte, em transcrições automáticas de impressos antigos e manuscritos preparadas para análises estilométricas de atribuição de autoria, além de materiais revisados, fornecidos ou conferidos graças à colaboração de especialistas.',
 				'Os textos incorporados ao BITESO devem ser entendidos como versões de trabalho: não substituem as edições críticas, podem conter erros de transcrição e apresentam qualidade textual desigual conforme a fonte e o estado de revisão. No estado atual, são oferecidos sem nomes dos personagens nem didascálias e contêm apenas o texto depurado de cada obra.'
 			]
 		},
 		it: {
 			subtitle: 'Testi digitali del Secolo d’Oro spagnolo ad accesso aperto',
 			paragraphs: [
-				'BITESO riunisce e rende disponibile ad accesso aperto un’ampia collezione di testi digitali del Secolo d’Oro spagnolo. La risorsa nasce in larga misura da trascrizioni automatiche di antichi testi a stampa e manoscritti preparate per le analisi stilometriche di attribuzione d’autore, insieme a materiali rivisti, forniti o verificati grazie alla collaborazione di specialisti.',
+				'BITESO offre libero accesso a {bitesoTexts} testi del Secolo d’Oro spagnolo. La risorsa nasce in larga misura da trascrizioni automatiche di antichi testi a stampa e manoscritti preparate per le analisi stilometriche di attribuzione d’autore, insieme a materiali rivisti, forniti o verificati grazie alla collaborazione di specialisti.',
 				'I testi inclusi in BITESO devono essere considerati versioni di lavoro: non sostituiscono le edizioni critiche, possono contenere errori di trascrizione e presentano una qualità testuale diseguale a seconda della fonte e dello stato di revisione. Nello stato attuale sono offerti senza nomi dei personaggi né didascalie e contengono soltanto il testo depurato di ciascuna opera.'
 			]
 		},
 		de: {
 			subtitle: 'Digitale Texte des spanischen Siglo de Oro im Open Access',
 			paragraphs: [
-				'BITESO vereint und bietet offenen Zugang zu einer umfangreichen Sammlung digitaler Texte des spanischen Siglo de Oro. Die Ressource beruht zu einem großen Teil auf automatischen Transkriptionen alter Drucke und Handschriften, die für stilometrische Autorschaftsanalysen erstellt wurden, sowie auf Materialien, die dank der Zusammenarbeit mit Fachleuten geprüft, bereitgestellt oder abgeglichen wurden.',
+				'BITESO bietet freien Zugang zu {bitesoTexts} Texten des spanischen Siglo de Oro. Die Ressource beruht zu einem großen Teil auf automatischen Transkriptionen alter Drucke und Handschriften, die für stilometrische Autorschaftsanalysen erstellt wurden, sowie auf Materialien, die dank der Zusammenarbeit mit Fachleuten geprüft, bereitgestellt oder abgeglichen wurden.',
 				'Die in BITESO enthaltenen Texte sind als Arbeitsfassungen zu verstehen: Sie ersetzen keine kritischen Ausgaben, können Transkriptionsfehler enthalten und weisen je nach Quelle und Bearbeitungsstand eine unterschiedliche textkritische Qualität auf. Derzeit werden sie ohne Figurennamen und Bühnenanweisungen angeboten und enthalten nur den bereinigten Text jedes Werks.'
 			]
 		},
 		zh: {
 			subtitle: '开放获取的西班牙黄金时代数字文本',
 			paragraphs: [
-				'BITESO 汇集并开放提供一批西班牙黄金时代数字文本。该资源在很大程度上基于为文体计量作者归属分析而制作的古代印刷本和手稿自动转录文本，同时也包括经专家合作校阅、提供或核验的材料。',
+				'BITESO 提供{bitesoTexts}篇西班牙黄金时代文本的开放访问。该资源在很大程度上基于为文体计量作者归属分析而制作的古代印刷本和手稿自动转录文本，同时也包括经专家合作校阅、提供或核验的材料。',
 				'BITESO 中的文本应被视为工作文本：它们不能替代校勘本，可能包含转录错误，并且文本质量会因来源和校订程度而不同。目前这些文本不含人物姓名和舞台说明，只提供每部作品的整理正文。'
 			]
 		},
 		ja: {
 			subtitle: 'スペイン黄金世紀のオープンアクセス・デジタルテキスト',
 			paragraphs: [
-				'BITESO は、スペイン黄金世紀のデジタルテキストを幅広く収集し、オープンアクセスで提供します。このリソースは主に、文体計量による著者帰属分析のために作成された古い印刷本や写本の自動転写に基づき、専門家の協力によって確認・提供・照合された資料も含みます。',
+				'BITESO ではスペイン黄金世紀のテキスト{bitesoTexts}点を無料で公開しています。このリソースは主に、文体計量による著者帰属分析のために作成された古い印刷本や写本の自動転写に基づき、専門家の協力によって確認・提供・照合された資料も含みます。',
 				'BITESO に収録されたテキストは作業用テキストとして理解する必要があります。校訂版に代わるものではなく、転写誤りを含む可能性があり、資料や確認状況によってテキスト品質にも差があります。現時点では、登場人物名やト書きは含まず、各作品の整理済み本文のみを提供しています。'
 			]
 		},
 		ko: {
 			subtitle: '스페인 황금세기 디지털 텍스트의 오픈 액세스',
 			paragraphs: [
-				'BITESO는 스페인 황금세기의 디지털 텍스트를 폭넓게 모아 오픈 액세스로 제공합니다. 이 리소스는 주로 문체계량 저자 귀속 분석을 위해 작성된 고인쇄본과 필사본의 자동 전사에 기반하며, 전문가와의 협력을 통해 검토, 제공 또는 대조된 자료도 포함합니다.',
+				'BITESO는 스페인 황금세기의 텍스트 {bitesoTexts}편을 무료로 공개합니다. 이 리소스는 주로 문체계량 저자 귀속 분석을 위해 작성된 고인쇄본과 필사본의 자동 전사에 기반하며, 전문가와의 협력을 통해 검토, 제공 또는 대조된 자료도 포함합니다.',
 				'BITESO에 포함된 텍스트는 작업용 텍스트로 이해해야 합니다. 비평판을 대체하지 않으며, 전사 오류가 있을 수 있고 출처와 검토 상태에 따라 텍스트 품질도 고르지 않습니다. 현재는 등장인물 이름과 무대 지시문 없이 각 작품의 정리된 본문만 제공합니다.'
 			]
 		},
 		ru: {
 			subtitle: 'Цифровые тексты испанского Золотого века в открытом доступе',
 			paragraphs: [
-				'BITESO объединяет и предоставляет в открытом доступе широкую коллекцию цифровых текстов испанского Золотого века. Ресурс во многом основан на автоматических транскрипциях старопечатных изданий и рукописей, подготовленных для стилометрического анализа авторства, а также на материалах, проверенных, предоставленных или сопоставленных благодаря сотрудничеству со специалистами.',
+				'BITESO предоставляет открытый доступ к {bitesoTexts} тексту испанского Золотого века. Ресурс во многом основан на автоматических транскрипциях старопечатных изданий и рукописей, подготовленных для стилометрического анализа авторства, а также на материалах, проверенных, предоставленных или сопоставленных благодаря сотрудничеству со специалистами.',
 				'Тексты, включенные в BITESO, следует понимать как рабочие тексты: они не заменяют критические издания, могут содержать ошибки транскрипции и имеют неодинаковое текстологическое качество в зависимости от источника и степени проверки. В текущем виде они предлагаются без имен персонажей и сценических ремарок и содержат только основной очищенный текст каждого произведения.'
 			]
 		},
 		ar: {
 			subtitle: 'نصوص رقمية من العصر الذهبي الإسباني بالوصول المفتوح',
 			paragraphs: [
-				'تجمع BITESO وتتيح بالوصول المفتوح مجموعة واسعة من النصوص الرقمية من العصر الذهبي الإسباني. ويستند المورد في جانب كبير منه إلى النسخ الآلي للمطبوعات القديمة والمخطوطات المعدّة لتحليلات إسناد التأليف بالقياس الأسلوبي، وإلى مواد راجعها أو قدّمها أو قابلها متخصصون متعاونون.',
+				'تتيح BITESO الوصول المفتوح إلى {bitesoTexts} نصًا من العصر الذهبي الإسباني. ويستند المورد في جانب كبير منه إلى النسخ الآلي للمطبوعات القديمة والمخطوطات المعدّة لتحليلات إسناد التأليف بالقياس الأسلوبي، وإلى مواد راجعها أو قدّمها أو قابلها متخصصون متعاونون.',
 				'ينبغي فهم النصوص المدرجة في BITESO بوصفها نصوص عمل: فهي لا تحل محل الطبعات النقدية، وقد تتضمن أخطاء في النسخ، كما تتفاوت جودتها النصية بحسب المصدر ودرجة المراجعة. وفي حالتها الحالية تُقدَّم من دون أسماء الشخصيات أو الإرشادات المسرحية، وتحتوي فقط على النص الصافي لكل عمل.'
 			]
 		}
@@ -436,7 +437,7 @@
 		es: {
 			title: '¿Cómo te podemos ayudar? ¿Cómo nos puedes ayudar?',
 			paragraphs: [
-				'Podemos ayudarte a explorar los distintos recursos disponibles para el estudio del teatro y la literatura del Siglo de Oro. En Examen de autorías se pueden consultar los informes estilométricos de las obras incorporadas al corpus, con indicios sobre sus posibles relaciones de autoría. TEXORO permite realizar búsquedas textuales en teatro, prosa y poesía sobre más de 3000 obras y más de 42 millones de palabras. BITESO ofrece acceso abierto a textos digitales procedentes, en buena medida, de transcripciones automáticas de impresos y manuscritos. Además, los resúmenes automáticos permiten obtener una primera orientación sobre el argumento y el contenido de las obras, siempre como ayuda inicial y no como sustituto de la lectura o del análisis filológico.',
+				'Podemos ayudarte a explorar los distintos recursos disponibles para el estudio del teatro y la literatura del Siglo de Oro. En Examen de autorías se pueden consultar los informes estilométricos de las obras incorporadas al corpus, con indicios sobre sus posibles relaciones de autoría. TEXORO permite buscar palabras y expresiones en {texoroWorks} obras de teatro, prosa y poesía. BITESO ofrece acceso abierto a textos digitales procedentes, en buena medida, de transcripciones automáticas de impresos y manuscritos. Además, los resúmenes automáticos permiten obtener una primera orientación sobre el argumento y el contenido de las obras, siempre como ayuda inicial y no como sustituto de la lectura o del análisis filológico.',
 				'También puedes colaborar con nosotros enviándonos textos del Siglo de Oro que todavía no estén incorporados a nuestros recursos, información bibliográfica, noticias sobre atribuciones, datos sobre testimonios o cualquier material que pueda mejorar el conjunto. Citar nuestros recursos en publicaciones, trabajos académicos o actividades docentes también nos ayuda a difundir el proyecto y a obtener el apoyo necesario para mantenerlo y ampliarlo.'
 			],
 			button: 'Contacta con nosotros',
@@ -445,7 +446,7 @@
 		en: {
 			title: 'How can we help you? How can you help us?',
 			paragraphs: [
-				'We can help you explore the resources available for studying Golden Age theatre and literature. Examen de autorías provides stylometric reports on works in the corpus, with indications of possible authorship relations. TEXORO enables textual searches across drama, prose and poetry in more than 3,000 works and over 42 million words. BITESO offers open access to digital texts, many of them derived from automatic transcriptions of old printed books and manuscripts. Automatic summaries also provide an initial orientation to the plot and content of works, always as a preliminary aid and never as a substitute for reading or philological analysis.',
+				'We can help you explore the resources available for studying Golden Age theatre and literature. Examen de autorías provides stylometric reports on works in the corpus, with indications of possible authorship relations. TEXORO lets you search for words and phrases across {texoroWorks} works of drama, prose and poetry. BITESO offers open access to digital texts, many of them derived from automatic transcriptions of old printed books and manuscripts. Automatic summaries also provide an initial orientation to the plot and content of works, always as a preliminary aid and never as a substitute for reading or philological analysis.',
 				'You can also collaborate with us by sending Golden Age texts that are not yet included in our resources, bibliographic information, news about attributions, data on textual witnesses or any material that may improve the collection. Citing our resources in publications, academic work or teaching also helps us disseminate the project and obtain the support needed to maintain and expand it.'
 			],
 			button: 'Contact us',
@@ -454,7 +455,7 @@
 		fr: {
 			title: 'Comment pouvons-nous vous aider ? Comment pouvez-vous nous aider ?',
 			paragraphs: [
-				'Nous pouvons vous aider à explorer les ressources disponibles pour l’étude du théâtre et de la littérature du Siècle d’or. Examen de autorías donne accès aux rapports stylométriques des œuvres du corpus, avec des indices sur leurs possibles relations d’auteur. TEXORO permet d’effectuer des recherches textuelles dans le théâtre, la prose et la poésie, sur plus de 3000 œuvres et plus de 42 millions de mots. BITESO offre un accès ouvert à des textes numériques issus en grande partie de transcriptions automatiques d’imprimés anciens et de manuscrits. Les résumés automatiques fournissent également une première orientation sur l’intrigue et le contenu des œuvres, toujours comme aide préliminaire et non comme substitut à la lecture ou à l’analyse philologique.',
+				'Nous pouvons vous aider à explorer les ressources disponibles pour l’étude du théâtre et de la littérature du Siècle d’or. Examen de autorías donne accès aux rapports stylométriques des œuvres du corpus, avec des indices sur leurs possibles relations d’auteur. TEXORO permet de rechercher des mots et des expressions dans {texoroWorks} œuvres de théâtre, de prose et de poésie. BITESO offre un accès ouvert à des textes numériques issus en grande partie de transcriptions automatiques d’imprimés anciens et de manuscrits. Les résumés automatiques fournissent également une première orientation sur l’intrigue et le contenu des œuvres, toujours comme aide préliminaire et non comme substitut à la lecture ou à l’analyse philologique.',
 				'Vous pouvez aussi collaborer avec nous en envoyant des textes du Siècle d’or qui ne figurent pas encore dans nos ressources, des informations bibliographiques, des informations sur les attributions, des données sur les témoins textuels ou tout matériau susceptible d’améliorer l’ensemble. Citer nos ressources dans des publications, travaux académiques ou activités d’enseignement nous aide également à diffuser le projet et à obtenir le soutien nécessaire pour le maintenir et l’élargir.'
 			],
 			button: 'Nous contacter',
@@ -463,7 +464,7 @@
 		pt: {
 			title: 'Como podemos ajudar? Como você pode nos ajudar?',
 			paragraphs: [
-				'Podemos ajudar você a explorar os recursos disponíveis para o estudo do teatro e da literatura do Século de Ouro espanhol. Em Examen de autorías, é possível consultar relatórios estilométricos das obras incorporadas ao corpus, com indícios sobre suas possíveis relações de autoria. TEXORO permite realizar pesquisas textuais em teatro, prosa e poesia em mais de 3000 obras e mais de 42 milhões de palavras. BITESO oferece acesso aberto a textos digitais provenientes, em grande parte, de transcrições automáticas de impressos antigos e manuscritos. Além disso, os resumos automáticos oferecem uma orientação inicial sobre o enredo e o conteúdo das obras, sempre como auxílio preliminar e não como substituto da leitura ou da análise filológica.',
+				'Podemos ajudar você a explorar os recursos disponíveis para o estudo do teatro e da literatura do Século de Ouro espanhol. Em Examen de autorías, é possível consultar relatórios estilométricos das obras incorporadas ao corpus, com indícios sobre suas possíveis relações de autoria. O TEXORO permite pesquisar palavras e expressões em {texoroWorks} obras de teatro, prosa e poesia. BITESO oferece acesso aberto a textos digitais provenientes, em grande parte, de transcrições automáticas de impressos antigos e manuscritos. Além disso, os resumos automáticos oferecem uma orientação inicial sobre o enredo e o conteúdo das obras, sempre como auxílio preliminar e não como substituto da leitura ou da análise filológica.',
 				'Você também pode colaborar conosco enviando textos do Século de Ouro espanhol que ainda não estejam incorporados aos nossos recursos, informações bibliográficas, notícias sobre atribuições, dados sobre testemunhos textuais ou qualquer material que possa melhorar a coleção. Citar nossos recursos em publicações, trabalhos acadêmicos ou atividades docentes também nos ajuda a divulgar o projeto e obter o apoio necessário para mantê-lo e ampliá-lo.'
 			],
 			button: 'Entrar em contato',
@@ -472,7 +473,7 @@
 		it: {
 			title: 'Come possiamo aiutarti? Come puoi aiutarci?',
 			paragraphs: [
-				'Possiamo aiutarti a esplorare le risorse disponibili per lo studio del teatro e della letteratura del Secolo d’Oro spagnolo. In Examen de autorías si possono consultare i rapporti stilometrici delle opere incluse nel corpus, con indizi sulle loro possibili relazioni d’autore. TEXORO consente ricerche testuali nel teatro, nella prosa e nella poesia, su più di 3000 opere e oltre 42 milioni di parole. BITESO offre accesso aperto a testi digitali provenienti in larga parte da trascrizioni automatiche di antichi testi a stampa e manoscritti. I riassunti automatici offrono inoltre un primo orientamento sulla trama e sul contenuto delle opere, sempre come aiuto preliminare e non come sostituto della lettura o dell’analisi filologica.',
+				'Possiamo aiutarti a esplorare le risorse disponibili per lo studio del teatro e della letteratura del Secolo d’Oro spagnolo. In Examen de autorías si possono consultare i rapporti stilometrici delle opere incluse nel corpus, con indizi sulle loro possibili relazioni d’autore. TEXORO permette di cercare parole ed espressioni in {texoroWorks} opere di teatro, prosa e poesia. BITESO offre accesso aperto a testi digitali provenienti in larga parte da trascrizioni automatiche di antichi testi a stampa e manoscritti. I riassunti automatici offrono inoltre un primo orientamento sulla trama e sul contenuto delle opere, sempre come aiuto preliminare e non come sostituto della lettura o dell’analisi filologica.',
 				'Puoi anche collaborare con noi inviando testi del Secolo d’Oro spagnolo non ancora inclusi nelle nostre risorse, informazioni bibliografiche, notizie sulle attribuzioni, dati sui testimoni testuali o qualunque materiale possa migliorare la collezione. Citare le nostre risorse in pubblicazioni, lavori accademici o attività didattiche ci aiuta inoltre a diffondere il progetto e a ottenere il sostegno necessario per mantenerlo e ampliarlo.'
 			],
 			button: 'Contattaci',
@@ -481,7 +482,7 @@
 		de: {
 			title: 'Wie können wir Ihnen helfen? Wie können Sie uns helfen?',
 			paragraphs: [
-				'Wir können Ihnen helfen, die verfügbaren Ressourcen für die Erforschung des Theaters und der Literatur des spanischen Siglo de Oro zu nutzen. In Examen de autorías lassen sich stilometrische Berichte zu den Werken des Korpus einsehen, mit Hinweisen auf mögliche Autorschaftsbeziehungen. TEXORO ermöglicht Textsuchen in Theater, Prosa und Lyrik in mehr als 3000 Werken mit über 42 Millionen Wörtern. BITESO bietet offenen Zugang zu digitalen Texten, die zu einem großen Teil aus automatischen Transkriptionen alter Drucke und Handschriften hervorgegangen sind. Die automatischen Zusammenfassungen bieten außerdem eine erste Orientierung zu Handlung und Inhalt der Werke, stets als vorläufige Hilfe und nicht als Ersatz für Lektüre oder philologische Analyse.',
+				'Wir können Ihnen helfen, die verfügbaren Ressourcen für die Erforschung des Theaters und der Literatur des spanischen Siglo de Oro zu nutzen. In Examen de autorías lassen sich stilometrische Berichte zu den Werken des Korpus einsehen, mit Hinweisen auf mögliche Autorschaftsbeziehungen. Mit TEXORO können Sie Wörter und Ausdrücke in {texoroWorks} Werken aus Theater, Prosa und Lyrik suchen. BITESO bietet offenen Zugang zu digitalen Texten, die zu einem großen Teil aus automatischen Transkriptionen alter Drucke und Handschriften hervorgegangen sind. Die automatischen Zusammenfassungen bieten außerdem eine erste Orientierung zu Handlung und Inhalt der Werke, stets als vorläufige Hilfe und nicht als Ersatz für Lektüre oder philologische Analyse.',
 				'Sie können auch mit uns zusammenarbeiten, indem Sie uns Texte des spanischen Siglo de Oro senden, die noch nicht in unseren Ressourcen enthalten sind, bibliografische Informationen, Hinweise zu Zuschreibungen, Daten zu Textzeugen oder anderes Material, das die Sammlung verbessern kann. Die Zitierung unserer Ressourcen in Publikationen, wissenschaftlichen Arbeiten oder Lehrveranstaltungen hilft uns ebenfalls, das Projekt bekannt zu machen und die nötige Unterstützung für seine Pflege und Erweiterung zu erhalten.'
 			],
 			button: 'Kontakt aufnehmen',
@@ -490,7 +491,7 @@
 		zh: {
 			title: '我们可以怎样帮助您？您可以怎样帮助我们？',
 			paragraphs: [
-				'我们可以帮助您探索用于研究西班牙黄金时代戏剧和文学的各项资源。Examen de autorías 提供语料库中作品的文体计量报告，并给出可能的作者归属关系线索。TEXORO 可检索3000多部戏剧、散文和诗歌作品，涵盖4200多万个词。BITESO 开放提供数字文本，其中很大一部分来自古代印刷本和手稿的自动转录。自动摘要还可为作品情节和内容提供初步参考，但它们始终只是辅助工具，不能替代阅读或文献学分析。',
+				'我们可以帮助您探索用于研究西班牙黄金时代戏剧和文学的各项资源。Examen de autorías 提供语料库中作品的文体计量报告，并给出可能的作者归属关系线索。TEXORO 支持在{texoroWorks}部戏剧、散文和诗歌作品中检索词语和短语。BITESO 开放提供数字文本，其中很大一部分来自古代印刷本和手稿的自动转录。自动摘要还可为作品情节和内容提供初步参考，但它们始终只是辅助工具，不能替代阅读或文献学分析。',
 				'您也可以向我们提供尚未纳入资源的西班牙黄金时代文本、书目信息、归属研究动态、文本见证资料，或任何有助于改进合集的材料。在出版物、学术研究或教学活动中引用我们的资源，也有助于传播项目并获得维护和扩展所需的支持。'
 			],
 			button: '联系我们',
@@ -499,7 +500,7 @@
 		ja: {
 			title: 'どのようにお手伝いできますか。どのようにご協力いただけますか。',
 			paragraphs: [
-				'スペイン黄金世紀の演劇と文学を研究するために利用できる各種リソースの活用をお手伝いします。Examen de autorías では、コーパスに含まれる作品の文体計量レポートを参照し、著者帰属に関する可能な関係を確認できます。TEXORO では、演劇・散文・詩の3000作品以上、4200万語以上を対象にテキスト検索を行えます。BITESO は、主に古い印刷本や写本の自動転写に由来するデジタルテキストをオープンアクセスで提供します。自動要約は作品の筋や内容を把握するための初期的な手がかりを提供しますが、読解や文献学的分析の代替ではありません。',
+				'スペイン黄金世紀の演劇と文学を研究するために利用できる各種リソースの活用をお手伝いします。Examen de autorías では、コーパスに含まれる作品の文体計量レポートを参照し、著者帰属に関する可能な関係を確認できます。TEXORO では演劇・散文・詩の{texoroWorks}作品から語句を検索できます。BITESO は、主に古い印刷本や写本の自動転写に由来するデジタルテキストをオープンアクセスで提供します。自動要約は作品の筋や内容を把握するための初期的な手がかりを提供しますが、読解や文献学的分析の代替ではありません。',
 				'また、まだリソースに含まれていないスペイン黄金世紀のテキスト、書誌情報、帰属に関する情報、本文証言に関するデータ、またはコレクションの改善に役立つ資料をお送りいただくことでもご協力いただけます。出版物、学術研究、教育活動で私たちのリソースを引用することも、プロジェクトの周知と維持・拡充に必要な支援につながります。'
 			],
 			button: 'お問い合わせ',
@@ -508,7 +509,7 @@
 		ko: {
 			title: '어떻게 도와드릴까요? 어떻게 함께할 수 있을까요?',
 			paragraphs: [
-				'스페인 황금세기 연극과 문학 연구에 사용할 수 있는 여러 리소스를 살펴볼 수 있도록 도와드립니다. Examen de autorías에서는 말뭉치에 포함된 작품의 문체계량 보고서를 확인하고 가능한 저자 귀속 관계에 대한 단서를 볼 수 있습니다. TEXORO는 희곡·산문·시의 3000편 이상의 작품과 4200만 단어 이상을 대상으로 텍스트 검색을 제공합니다. BITESO는 주로 고인쇄본과 필사본의 자동 전사에서 나온 디지털 텍스트를 오픈 액세스로 제공합니다. 자동 요약은 작품의 줄거리와 내용을 파악하기 위한 예비적 도움을 제공하지만, 읽기나 문헌학적 분석을 대체하지 않습니다.',
+				'스페인 황금세기 연극과 문학 연구에 사용할 수 있는 여러 리소스를 살펴볼 수 있도록 도와드립니다. Examen de autorías에서는 말뭉치에 포함된 작품의 문체계량 보고서를 확인하고 가능한 저자 귀속 관계에 대한 단서를 볼 수 있습니다. TEXORO에서는 희곡·산문·시 {texoroWorks}편에서 단어와 구절을 검색할 수 있습니다. BITESO는 주로 고인쇄본과 필사본의 자동 전사에서 나온 디지털 텍스트를 오픈 액세스로 제공합니다. 자동 요약은 작품의 줄거리와 내용을 파악하기 위한 예비적 도움을 제공하지만, 읽기나 문헌학적 분석을 대체하지 않습니다.',
 				'아직 리소스에 포함되지 않은 스페인 황금세기 텍스트, 서지 정보, 귀속 관련 소식, 텍스트 증언 자료 또는 컬렉션 개선에 도움이 되는 자료를 보내 주셔도 협력할 수 있습니다. 출판물, 학술 연구 또는 교육 활동에서 우리의 리소스를 인용하는 것도 프로젝트를 알리고 유지·확장하는 데 필요한 지원을 얻는 데 도움이 됩니다.'
 			],
 			button: '문의하기',
@@ -517,7 +518,7 @@
 		ru: {
 			title: 'Как мы можем вам помочь? Как вы можете помочь нам?',
 			paragraphs: [
-				'Мы можем помочь вам освоить ресурсы для изучения театра и литературы испанского Золотого века. В Examen de autorías можно ознакомиться со стилометрическими отчетами по произведениям корпуса и с признаками возможных авторских связей. TEXORO позволяет выполнять текстовый поиск по драматургии, прозе и поэзии: более 3000 произведений и более 42 миллионов слов. BITESO предоставляет открытый доступ к цифровым текстам, многие из которых получены из автоматических транскрипций старопечатных изданий и рукописей. Автоматические аннотации дают первое представление о сюжете и содержании произведений, но служат только предварительной помощью и не заменяют чтение или филологический анализ.',
+				'Мы можем помочь вам освоить ресурсы для изучения театра и литературы испанского Золотого века. В Examen de autorías можно ознакомиться со стилометрическими отчетами по произведениям корпуса и с признаками возможных авторских связей. В TEXORO доступен поиск слов и выражений по {texoroWorks} произведениям драматургии, прозы и поэзии. BITESO предоставляет открытый доступ к цифровым текстам, многие из которых получены из автоматических транскрипций старопечатных изданий и рукописей. Автоматические аннотации дают первое представление о сюжете и содержании произведений, но служат только предварительной помощью и не заменяют чтение или филологический анализ.',
 				'Вы также можете сотрудничать с нами, присылая тексты испанского Золотого века, еще не включенные в наши ресурсы, библиографическую информацию, сведения об атрибуциях, данные о текстовых свидетелях или любые материалы, способные улучшить коллекцию. Ссылки на наши ресурсы в публикациях, научных работах или преподавании также помогают распространять проект и получать поддержку, необходимую для его поддержания и расширения.'
 			],
 			button: 'Связаться с нами',
@@ -526,7 +527,7 @@
 		ar: {
 			title: 'كيف يمكننا مساعدتك؟ وكيف يمكنك مساعدتنا؟',
 			paragraphs: [
-				'يمكننا مساعدتك على استكشاف الموارد المتاحة لدراسة مسرح العصر الذهبي الإسباني وأدبه. في Examen de autorías يمكن الاطلاع على التقارير الأسلوبية للأعمال المدرجة في corpus، مع مؤشرات على علاقات إسناد التأليف المحتملة. يتيح TEXORO البحث النصي في المسرح والنثر والشعر في أكثر من 3000 عمل وأكثر من 42 مليون كلمة. وتوفّر BITESO وصولًا مفتوحًا إلى نصوص رقمية ناتجة إلى حد كبير من النسخ الآلي للمطبوعات القديمة والمخطوطات. كما تتيح الملخصات الآلية توجيهًا أوليًا حول حبكة الأعمال ومحتواها، بوصفها مساعدة تمهيدية لا بديلًا عن القراءة أو التحليل الفيلولوجي.',
+				'يمكننا مساعدتك على استكشاف الموارد المتاحة لدراسة مسرح العصر الذهبي الإسباني وأدبه. في Examen de autorías يمكن الاطلاع على التقارير الأسلوبية للأعمال المدرجة في corpus، مع مؤشرات على علاقات إسناد التأليف المحتملة. يتيح TEXORO البحث عن الكلمات والعبارات في {texoroWorks} عملًا مسرحيًا ونثريًا وشعريًا. وتوفّر BITESO وصولًا مفتوحًا إلى نصوص رقمية ناتجة إلى حد كبير من النسخ الآلي للمطبوعات القديمة والمخطوطات. كما تتيح الملخصات الآلية توجيهًا أوليًا حول حبكة الأعمال ومحتواها، بوصفها مساعدة تمهيدية لا بديلًا عن القراءة أو التحليل الفيلولوجي.',
 				'يمكنك أيضًا التعاون معنا بإرسال نصوص من العصر الذهبي الإسباني لم تُدرج بعد في مواردنا، أو معلومات ببليوغرافية، أو أخبار عن الإسنادات، أو بيانات عن الشواهد النصية، أو أي مادة يمكن أن تحسّن المجموعة. كما أن الاستشهاد بمواردنا في المنشورات والأعمال الأكاديمية والأنشطة التعليمية يساعدنا على نشر المشروع والحصول على الدعم اللازم لصيانته وتوسيعه.'
 			],
 			button: 'تواصل معنا',
@@ -538,28 +539,28 @@
 		{
 			image: estilometriaHero,
 			title: 'Examen de autorías',
-			description: 'Consulta los informes estilométricos de 3000 obras teatrales del Siglo de Oro',
+			description: 'Consulta los informes estilométricos de {examWorks} obras teatrales del Siglo de Oro',
 			alt: 'Visualización de análisis estilométrico del proyecto ETSO',
 			link: '/examen-autorias'
 		},
 		{
 			image: texoroHero,
 			title: 'TEXORO',
-			description: 'Busca en teatro, prosa y poesía del Siglo de Oro: más de 3000 obras y más de 42 millones de palabras',
+			description: 'Busca en {texoroWorks} obras de teatro, prosa y poesía del Siglo de Oro con {texoroWords} palabras indexadas',
 			alt: 'Interfaz de búsqueda textual de TEXORO',
 			link: '/texoro'
 		},
 		{
 			image: bitesoHero,
 			title: 'BITESO',
-			description: 'Consulta más de 1500 textos digitales del Siglo de Oro en acceso abierto',
+			description: 'Consulta {bitesoTexts} textos digitales del Siglo de Oro en acceso abierto',
 			alt: 'Biblioteca digital BITESO',
 			link: '/biteso'
 		},
 		{
 			image: resumenesHero,
 			title: 'Resúmenes automáticos',
-			description: 'Consulta los resúmenes automáticos de todas las obras de la base de datos',
+			description: 'Consulta los resúmenes automáticos de {summaries} obras del Siglo de Oro',
 			alt: 'Resúmenes automáticos de las obras',
 			link: '/resumenes'
 		}
@@ -567,7 +568,7 @@
 		{
 			image: redEstilometricaImage,
 			title: 'Red estilométrica',
-			description: 'Visualiza la red de relaciones estilométricas para las 3000 obras del corpus',
+			description: 'Visualiza la red de relaciones estilométricas para las {networkWorks} obras del corpus',
 			alt: 'Red estilométrica del proyecto ETSO',
 			link: '/red-obras'
 		}
@@ -739,7 +740,7 @@
 									{slide.title}
 								</h2>
 								<p class="mt-4 max-w-[50rem] font-reading text-[clamp(1rem,1.5vw,1.35rem)] leading-[1.45] text-white/92">
-									{slide.description}
+									{corpusText(translateText(data.locale, slide.description), data.locale)}
 								</p>
 
 								{#if slide.link}
@@ -852,7 +853,7 @@
 
 				<div class="mt-8 grid gap-5 text-left font-reading text-[1.03rem] leading-[1.72] text-white/95 md:text-center" data-i18n-skip>
 					{#each texoroIntroByLocale[data.locale].paragraphs as paragraph}
-						<p class="m-0" dir={data.locale === 'ar' ? 'rtl' : undefined}>{paragraph}</p>
+						<p class="m-0" dir={data.locale === 'ar' ? 'rtl' : undefined}>{corpusText(paragraph, data.locale)}</p>
 					{/each}
 				</div>
 
@@ -908,7 +909,7 @@
 
 				<div class="grid max-w-6xl gap-4 text-[1.03rem] leading-[1.72] text-text-soft" data-i18n-skip>
 					{#each bitesoIntroByLocale[data.locale].paragraphs as paragraph}
-						<p class="m-0" dir={data.locale === 'ar' ? 'rtl' : undefined}>{paragraph}</p>
+						<p class="m-0" dir={data.locale === 'ar' ? 'rtl' : undefined}>{corpusText(paragraph, data.locale)}</p>
 					{/each}
 				</div>
 
@@ -930,7 +931,7 @@
 				{helpIntroByLocale[data.locale].title}
 			</h2>
 			{#each helpIntroByLocale[data.locale].paragraphs as paragraph}
-				<p class="m-0" dir={data.locale === 'ar' ? 'rtl' : undefined}>{paragraph}</p>
+				<p class="m-0" dir={data.locale === 'ar' ? 'rtl' : undefined}>{corpusText(paragraph, data.locale)}</p>
 			{/each}
 			<div class="pt-1">
 				<a

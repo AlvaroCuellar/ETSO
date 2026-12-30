@@ -463,9 +463,9 @@
 				{/if}
 			</section>
 
-			<section class="grid gap-3">
-				<h2 class="m-0 text-[1.25rem] font-semibold leading-[1.2] text-brand-blue-dark">Espacios principales</h2>
-				{#if summary.espacios.length > 0}
+			{#if summary.espacios.length > 0}
+				<section class="grid gap-3">
+					<h2 class="m-0 text-[1.25rem] font-semibold leading-[1.2] text-brand-blue-dark">Espacios principales</h2>
 					<div class="grid gap-2">
 						{#each summary.espacios as item}
 							<article class="border-b border-[rgba(0,51,167,0.14)] py-2 last:border-b-0" data-i18n-skip>
@@ -478,10 +478,8 @@
 							</article>
 						{/each}
 					</div>
-				{:else}
-					<p class="m-0 italic text-[#546b82]">No disponible.</p>
-				{/if}
-			</section>
+				</section>
+			{/if}
 
 			<section class="grid gap-3">
 				<h2 class="m-0 text-[1.25rem] font-semibold leading-[1.2] text-brand-blue-dark">Temáticas principales</h2>

@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 
 import { access, readFile } from 'node:fs/promises';
 import { constants as fsConstants } from 'node:fs';
@@ -119,27 +119,41 @@ const main = async () => {
 
 	const worksCount = works.works.length;
 	let postingsTermCount = 0;
-	const postingsTfByTermDoc = new Map();
-	for (const shardMeta of manifest.shards.postings) {
-		const shard = await readJson(join(indexDir, shardMeta.file));
-		for (const [termId, postings] of shard.postings) {
-			const meta = termMeta.get(termId);
-			if (!meta) throw new Error(`Postings reference unknown termId: ${termId}`);
-			if (meta.postingsShard !== shardMeta.id) {
-				throw new Error(`Term ${termId} expected in shard ${meta.postingsShard}, found in ${shardMeta.id}`);
-			}
-			for (const [docId, tf] of postings) {
-				if (!Number.isInteger(docId) || docId < 0 || docId >= worksCount) {
-					throw new Error(`Invalid docId in postings term ${termId}: ${docId}`);
+	let postingsPairs = 0;
+	// Both streams follow term ID order, but their shard boundaries differ.
+	// Keep only the current term's frequencies and consume each document once.
+	async function* readPostings() {
+		let previousTermId = -1;
+		for (const shardMeta of manifest.shards.postings) {
+			const shard = await readJson(join(indexDir, shardMeta.file));
+			for (const [termId, postings] of shard.postings) {
+				const meta = termMeta.get(termId);
+				if (!meta) throw new Error(`Postings reference unknown termId: ${termId}`);
+				if (meta.postingsShard !== shardMeta.id) {
+					throw new Error(`Term ${termId} expected in shard ${meta.postingsShard}, found in ${shardMeta.id}`);
 				}
-				if (!Number.isInteger(tf) || tf <= 0) {
-					throw new Error(`Invalid tf in postings term ${termId}: ${tf}`);
+				if (!Number.isInteger(termId) || termId <= previousTermId) {
+					throw new Error(`Duplicate or unordered postings term: ${termId}`);
 				}
-				postingsTfByTermDoc.set(`${termId}:${docId}`, tf);
+				previousTermId = termId;
+				const frequencies = new Map();
+				for (const [docId, tf] of postings) {
+					if (!Number.isInteger(docId) || docId < 0 || docId >= worksCount) {
+						throw new Error(`Invalid docId in postings term ${termId}: ${docId}`);
+					}
+					if (!Number.isInteger(tf) || tf <= 0) {
+						throw new Error(`Invalid tf in postings term ${termId}: ${tf}`);
+					}
+					if (frequencies.has(docId)) throw new Error(`Duplicate posting term=${termId} doc=${docId}`);
+					frequencies.set(docId, tf);
+				}
+				postingsTermCount += 1;
+				postingsPairs += frequencies.size;
+				yield { termId, frequencies };
 			}
-			postingsTermCount += 1;
 		}
 	}
+	const postingTerms = readPostings();
 
 	let positionsTermCount = 0;
 	let positionsOccurrences = 0;
@@ -158,6 +172,11 @@ const main = async () => {
 			if (meta.positionsShard !== shardMeta.id) {
 				throw new Error(`Term ${termId} expected in positions shard ${meta.positionsShard}, found in ${shardMeta.id}`);
 			}
+			const next = await postingTerms.next();
+			if (next.done || next.value.termId !== termId) {
+				throw new Error(`Postings/positions term mismatch at term=${termId}`);
+			}
+			const { frequencies } = next.value;
 			for (const [docId, tf, occurrences] of docs) {
 				if (!Number.isInteger(docId) || docId < 0 || docId >= worksCount) {
 					throw new Error(`Invalid docId in positions term ${termId}: ${docId}`);
@@ -168,10 +187,11 @@ const main = async () => {
 				if (!Array.isArray(occurrences) || occurrences.length !== tf) {
 					throw new Error(`Positions tf mismatch term=${termId} doc=${docId}`);
 				}
-				const postingsTf = postingsTfByTermDoc.get(`${termId}:${docId}`);
+				const postingsTf = frequencies.get(docId);
 				if (postingsTf !== tf) {
 					throw new Error(`Postings/positions tf mismatch term=${termId} doc=${docId}`);
 				}
+				frequencies.delete(docId);
 				let previousTokenIndex = 0;
 				let previousByteEnd = -1;
 				const docTokenCount = works.works[docId]?.[4] ?? 0;
@@ -194,8 +214,19 @@ const main = async () => {
 					positionsOccurrences += 1;
 				}
 			}
+			if (frequencies.size) throw new Error(`Missing positions for postings term=${termId}`);
 			positionsTermCount += 1;
 		}
+	}
+
+	if (!(await postingTerms.next()).done || positionsTermCount !== termMeta.size) {
+		throw new Error('Incomplete postings/positions coverage of vocabulary');
+	}
+	if (manifest.stats?.totalPostingsPairs != null && postingsPairs !== manifest.stats.totalPostingsPairs) {
+		throw new Error('Postings count differs from manifest');
+	}
+	if (manifest.stats?.totalPositionEntries != null && positionsOccurrences !== manifest.stats.totalPositionEntries) {
+		throw new Error('Position count differs from manifest');
 	}
 
 	const wildcardTermIds = new Set();
@@ -222,7 +253,7 @@ const main = async () => {
 	}
 
 	console.log('[validate-search-index] OK');
-	console.log(`[validate-search-index] works=${worksCount} terms=${termMeta.size} postingsTerms=${postingsTermCount}`);
+	console.log(`[validate-search-index] works=${worksCount} terms=${termMeta.size} postingsTerms=${postingsTermCount} pairs=${postingsPairs}`);
 	console.log(`[validate-search-index] positionsTerms=${positionsTermCount} occurrences=${positionsOccurrences}`);
 	console.log(`[validate-search-index] wildcardTermIds=${wildcardTermIds.size} kgrams=${kgramEntries}`);
 };

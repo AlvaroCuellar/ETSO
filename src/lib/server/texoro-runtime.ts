@@ -59,6 +59,8 @@ const refreshCatalogForIndexVersion = async (indexVersion: string): Promise<void
 		cachedTexoroOptions = null;
 		cachedTexoroStats = null;
 		refreshedCatalogIndexVersion = indexVersion;
+		// Stats or a metadata request may detect publication before the next engine check.
+		if (engine && engine.manifest?.indexVersion !== indexVersion) engineVersionCheckedAt = -Infinity;
 	})().finally(() => {
 		if (catalogVersionRefreshPromise === nextRefreshPromise) catalogVersionRefreshPromise = null;
 	});
@@ -212,7 +214,9 @@ export const getTexoroStats = async (): Promise<TexoroStats> => {
 		return cachedTexoroStats.value;
 	}
 
-	const [works, manifest] = await Promise.all([getAllWorks(), fetchIndexManifest()]);
+	const manifest = await fetchIndexManifest();
+	await refreshCatalogForIndexVersion(manifest.indexVersion);
+	const works = await getAllWorks();
 	const value = {
 		works: manifest.stats.works,
 		authors: countAttributedAuthors(works),
@@ -226,7 +230,8 @@ export const getTexoroStats = async (): Promise<TexoroStats> => {
 };
 
 const getServerTexoroEngineOnce = async (
-	missingRelease?: TexoroIndexReleaseMissingError
+	missingRelease?: TexoroIndexReleaseMissingError,
+	needsCatalog = true
 ): Promise<TexoroSearchEngine> => {
 	// An earlier version check may have started before the release was retired.
 	if (missingRelease && enginePromise) await enginePromise;
@@ -251,12 +256,12 @@ const getServerTexoroEngineOnce = async (
 			await created.initialize();
 			// Even the first engine may follow a catalogue or text cache loaded
 			// before publication by another page. Adopt one coherent version.
-			await refreshCatalogForIndexVersion(created.manifest!.indexVersion);
+			if (needsCatalog) await refreshCatalogForIndexVersion(created.manifest!.indexVersion);
 			clearPrivateTextCache();
 			clearSearchResultCache();
 			engine = created;
 			engineVersionCheckedAt = Date.now();
-			cachedTexoroStats = null;
+			if (cachedTexoroStats?.value.indexVersion !== created.manifest!.indexVersion) cachedTexoroStats = null;
 			return created;
 		})().finally(() => {
 			enginePromise = null;
@@ -267,13 +272,20 @@ const getServerTexoroEngineOnce = async (
 };
 
 const withServerTexoroEngine = async <T>(
-	run: (searchEngine: TexoroSearchEngine) => T | Promise<T>
+	run: (searchEngine: TexoroSearchEngine) => T | Promise<T>,
+	needsCatalog = true
 ): Promise<T> => {
+	// A preview may have started or completed engine initialization without a catalogue.
+	const acquire = async (missing?: TexoroIndexReleaseMissingError) => {
+		const current = await getServerTexoroEngineOnce(missing, needsCatalog);
+		if (needsCatalog) await refreshCatalogForIndexVersion(current.manifest!.indexVersion);
+		return current;
+	};
 	try {
-		return await run(await getServerTexoroEngineOnce());
+		return await run(await acquire());
 	} catch (cause) {
 		if (!(cause instanceof TexoroIndexReleaseMissingError)) throw cause;
-		const latest = await getServerTexoroEngineOnce(cause);
+		const latest = await acquire(cause);
 		if (latest.manifest?.indexVersion === cause.indexVersion) throw cause;
 		return run(latest);
 	}
@@ -281,6 +293,10 @@ const withServerTexoroEngine = async <T>(
 
 export const getServerTexoroEngine = (): Promise<TexoroSearchEngine> =>
 	withServerTexoroEngine((searchEngine) => searchEngine);
+
+// Fragment endpoints resolve IDs and text keys from the index. They never use work metadata.
+export const getTexoroContextEngine = (): Promise<TexoroSearchEngine> =>
+	withServerTexoroEngine((searchEngine) => searchEngine, false);
 
 const workMetaByCatalog = new WeakMap<CatalogWork[], Map<string, TexoroWorkMeta>>();
 

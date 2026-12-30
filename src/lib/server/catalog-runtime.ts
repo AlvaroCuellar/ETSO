@@ -328,7 +328,6 @@ interface TextAccessRow {
 	tipo: string;
 	etiqueta: string;
 	url: string;
-	position: number;
 }
 
 interface DistanceRowRaw {
@@ -670,14 +669,26 @@ const getRows = async <T>(sql: string, args?: SqlArg[]): Promise<T[]> => {
 	return rows;
 };
 
-const getTableColumnNames = async (tableName: 'authors' | 'works' | 'attribution_members' | 'attribution_sets'): Promise<Set<string>> => {
+const catalogTables = ['authors', 'works', 'attribution_members', 'attribution_sets'] as const;
+type CatalogTable = (typeof catalogTables)[number];
+let pendingSchema: Promise<void> | null = null;
+
+const getTableColumnNames = async (tableName: CatalogTable): Promise<Set<string>> => {
 	const cached = tableColumnsByName.get(tableName);
 	if (cached) return cached;
 
-	const rows = await getRows<{ name: string }>(`PRAGMA table_info(${tableName})`);
-	const columns = new Set(rows.map((column) => column.name));
-	tableColumnsByName.set(tableName, columns);
-	return columns;
+	// One schema round trip for all optional fields, also shared by concurrent page loads.
+	pendingSchema ??= getRows<{ source: CatalogTable; name: string }>(
+		catalogTables.map((table) =>
+			`SELECT '${table}' AS source, name FROM pragma_table_info('${table}')`
+		).join(' UNION ALL ')
+	).then((rows) => {
+		for (const table of catalogTables) {
+			tableColumnsByName.set(table, new Set(rows.filter((row) => row.source === table).map((row) => row.name)));
+		}
+	}).finally(() => { pendingSchema = null; });
+	await pendingSchema;
+	return tableColumnsByName.get(tableName)!;
 };
 
 const getAttributionScopeSelect = async (): Promise<string> => {
@@ -725,12 +736,12 @@ const getTitleSearchFilterExpressions = async (): Promise<string[]> => {
 	return expressions;
 };
 
-const toCatalogAuthors = (rows: AuthorRow[]): CatalogAuthor[] =>
+const toCatalogAuthors = (rows: AuthorRow[], examAuthors?: ReadonlySet<string>): CatalogAuthor[] =>
 	rows.map((row) => ({
 		id: row.id,
 		publicId: row.public_id === null || row.public_id === undefined ? null : Number(row.public_id),
 		name: row.nombre,
-		hasAuthorshipExam: isPersonAuthor(row.id) && Number(row.has_authorship_exam) === 1,
+		hasAuthorshipExam: isPersonAuthor(row.id) && (examAuthors?.has(row.id) ?? (Number(row.has_authorship_exam) === 1)),
 		nameVariants: splitVariants(row.variaciones_nombre)
 	}));
 
@@ -896,7 +907,7 @@ const buildTextAccessByWork = (rows: TextAccessRow[]): Map<string, CatalogWork['
 const loadTextAccessByWorkIds = async (workIds: string[]): Promise<Map<string, CatalogWork['textLinks']>> => {
 	if (workIds.length === 0) return new Map();
 	const rows = await getRows<TextAccessRow>(
-		`SELECT work_id, tipo, etiqueta, url, position
+		`SELECT work_id, tipo, etiqueta, url
 		 FROM text_access
 		 WHERE work_id IN (${createPlaceholders(workIds)})
 		 ORDER BY work_id, position`,
@@ -993,8 +1004,8 @@ const buildCatalogWorksFromRows = (
 	};
 };
 
-const loadWorkRowsByIds = async (workIds: string[]): Promise<WorkRow[]> => {
-	if (workIds.length === 0) return [];
+const loadWorkRows = async (workIds?: string[]): Promise<WorkRow[]> => {
+	if (workIds?.length === 0) return [];
 	const titleVariantsSelect = await getTitleVariantsSelect();
 	const worksTableColumns = await getTableColumnNames('works');
 	const asodatIdSelect = worksTableColumns.has('asodat_id') ? 'asodat_id' : 'NULL AS asodat_id';
@@ -1012,7 +1023,10 @@ const loadWorkRowsByIds = async (workIds: string[]): Promise<WorkRow[]> => {
 	const summaryPublicationDateSelect = worksTableColumns.has('fecha_resumen')
 		? 'fecha_resumen'
 		: 'NULL AS fecha_resumen';
-	const orderCases = workIds.map((_, index) => `WHEN ? THEN ${index}`).join(' ');
+	const selection = workIds
+		? `WHERE id IN (${createPlaceholders(workIds)})
+		   ORDER BY CASE id ${workIds.map((_, index) => `WHEN ? THEN ${index}`).join(' ')} ELSE ${workIds.length} END`
+		: 'ORDER BY titulo COLLATE NOCASE';
 	return getRows<WorkRow>(
 		`SELECT id, slug, titulo,
 		 ${publicIdSelect},
@@ -1032,9 +1046,8 @@ const loadWorkRowsByIds = async (workIds: string[]): Promise<WorkRow[]> => {
 		 CASE WHEN resultado1 IS NULL AND resultado2 IS NULL THEN 0 ELSE 1 END AS has_report,
 		 CASE WHEN resumen_breve IS NULL THEN 0 ELSE 1 END AS has_resumen_breve
 		 FROM works
-		 WHERE id IN (${createPlaceholders(workIds)})
-		 ORDER BY CASE id ${orderCases} ELSE ${workIds.length} END`,
-		[...workIds, ...workIds]
+		 ${selection}`,
+		workIds ? [...workIds, ...workIds] : undefined
 	);
 };
 
@@ -1046,7 +1059,7 @@ const hydrateWorksByIds = async (workIds: string[]): Promise<CatalogWork[]> => {
 		attributionRows.map((row) => row.author_id ?? '').filter(Boolean)
 	);
 	const [workRows, textAccessByWork] = await Promise.all([
-		loadWorkRowsByIds(ids),
+		loadWorkRows(ids),
 		loadTextAccessByWorkIds(ids)
 	]);
 	const attributionByWorkType = normalizeAttributionRows(attributionRows, authorById);
@@ -1110,25 +1123,72 @@ const fetchSummaryFile = async (workId: string): Promise<SummaryFile | null> => 
 	return fetchPublicR2Json<SummaryFile>(getSummariesBaseUrl(), `${workId}.json`);
 };
 
-const createSnapshot = async (): Promise<Snapshot> => {
-	const authorsTableColumns = await getTableColumnNames('authors');
-	const hasAuthorPublicIdColumn = authorsTableColumns.has('public_id');
-	const hasAuthorVariantsColumn = authorsTableColumns.has('variaciones_nombre');
-	const authorRows = await getRows<AuthorRow>(
-		`${authorExamCte}
-		 SELECT authors.id, ${hasAuthorPublicIdColumn ? 'public_id' : 'NULL AS public_id'}, nombre, ${hasAuthorVariantsColumn ? 'variaciones_nombre' : 'NULL AS variaciones_nombre'}, ${authorExamSelect}
-		 FROM authors
-		 ${authorExamJoin}
-		 ORDER BY nombre COLLATE NOCASE`
-	);
+type AttributionSetRow = Pick<AttributionRow, 'set_id' | 'work_id' | 'attribution_type' | 'raw_expression' | 'reviewed_phrase'> & {
+	members: string;
+	unresolved_exam: number;
+};
 
-	const authors: CatalogAuthor[] = authorRows.map((row) => ({
-		id: row.id,
-		publicId: row.public_id === null || row.public_id === undefined ? null : Number(row.public_id),
-		name: row.nombre,
-		hasAuthorshipExam: isPersonAuthor(row.id) && Number(row.has_authorship_exam) === 1,
-		nameVariants: splitVariants(row.variaciones_nombre)
-	}));
+const loadAttributionSets = async (): Promise<AttributionSetRow[]> => {
+	// Send each expression once, even for collections with hundreds of contributors.
+	// normalizeAttributionRows sorts by both explicit ordinals, independent of JSON order.
+	return getRows<AttributionSetRow>(
+		`SELECT set_id, work_id, attribution_type, raw_expression, reviewed_phrase,
+			(LOWER(COALESCE(raw_expression, '')) LIKE '%${UNRESOLVED_AUTHOR_ID}%'
+			 OR MAX(author_id = '${UNRESOLVED_AUTHOR_ID}')) AS unresolved_exam,
+			json_group_array(json_array(group_id, group_order, author_id, member_order, confianza, scope)) AS members
+		 FROM (
+			SELECT s.id AS set_id, s.work_id, s.attribution_type, s.raw_expression,
+				${await getReviewedPhraseSelect()}, g.id AS group_id, g.group_order,
+				m.author_id, m.member_order, m.confianza, ${await getAttributionScopeSelect()}
+			FROM attribution_sets s
+			LEFT JOIN attribution_groups g ON g.attribution_set_id = s.id
+			LEFT JOIN attribution_members m ON m.attribution_group_id = g.id
+		 )
+		 GROUP BY set_id`
+	);
+};
+
+const loadSnapshotRows = async () => {
+	const publicId = await getAuthorPublicIdSelect();
+	const variants = await getAuthorVariantsSelect();
+	const client = getDbClient();
+	return Promise.all([
+		getRows<AuthorRow>(`SELECT id, ${publicId}, nombre, ${variants} FROM authors ORDER BY nombre COLLATE NOCASE`),
+		loadAttributionSets(),
+		getRows<TextAccessRow>(`SELECT work_id, tipo, etiqueta, url FROM text_access ORDER BY work_id, position`),
+		loadWorkRows()
+	]);
+};
+
+const createSnapshot = async (): Promise<Snapshot> => {
+	const client = getDbClient();
+	const rows = await loadSnapshotRows().catch((cause) => {
+		if (client === dbClient) throw cause;
+		return null;
+	});
+	// Never combine local and remote rows if development fallback changed the client.
+	if (!rows || client !== dbClient) return createSnapshot();
+	const [authorRows, sets, textAccessRows, workRows] = rows;
+
+	// Same eligibility as authorExamCte, without a second scan of works and attribution tables.
+	const examWorks = new Set(workRows.filter((row) => Number(row.examen_autorias) === 1).map((row) => row.id));
+	const examAuthors = new Set<string>();
+	const attributionRows: AttributionRow[] = [];
+	for (const set of sets) {
+		const eligible = examWorks.has(set.work_id) && !set.unresolved_exam &&
+			(set.attribution_type === 'tradicional' || set.attribution_type === 'estilometria');
+		const members: [number | null, number | null, string | null, number | null, string | null, string | null][] =
+			JSON.parse(set.members);
+		for (const [group_id, group_order, author_id, member_order, confianza, scope] of members) {
+			if (eligible && author_id) examAuthors.add(author_id);
+			attributionRows.push({
+				set_id: set.set_id, work_id: set.work_id, attribution_type: set.attribution_type,
+				raw_expression: set.raw_expression ?? '', reviewed_phrase: set.reviewed_phrase,
+				group_id, group_order, author_id, member_order, confianza, scope
+			});
+		}
+	}
+	const authors = toCatalogAuthors(authorRows, examAuthors);
 	const authorById = new Map(authors.map((author) => [author.id, author] as const));
 	const authorByPublicId = new Map(
 		authors
@@ -1136,240 +1196,9 @@ const createSnapshot = async (): Promise<Snapshot> => {
 			.map((author) => [author.publicId, author] as const)
 	);
 
-	const attributionRows = await getRows<AttributionRow>(
-		`SELECT
-			s.id AS set_id,
-			s.work_id,
-			s.attribution_type,
-			s.raw_expression,
-			${await getReviewedPhraseSelect()},
-			g.id AS group_id,
-			g.group_order,
-			m.author_id,
-			m.member_order,
-			m.confianza,
-			${await getAttributionScopeSelect()}
-		 FROM attribution_sets s
-		 LEFT JOIN attribution_groups g ON g.attribution_set_id = s.id
-		 LEFT JOIN attribution_members m ON m.attribution_group_id = g.id
-		 ORDER BY s.work_id, s.attribution_type, g.group_order, m.member_order`
+	const { works, bitesoSlugByWorkId, bitesoNameByWorkId } = buildCatalogWorksFromRows(
+		workRows, normalizeAttributionRows(attributionRows, authorById), buildTextAccessByWork(textAccessRows)
 	);
-
-	const tempSets = new Map<number, TempSet>();
-	for (const row of attributionRows) {
-		if (!tempSets.has(row.set_id)) {
-			tempSets.set(row.set_id, {
-				workId: row.work_id,
-				attributionType: row.attribution_type,
-				rawExpression: row.raw_expression,
-				reviewedPhrase: row.reviewed_phrase,
-				groups: new Map()
-			});
-		}
-
-		const set = tempSets.get(row.set_id)!;
-		if (row.group_id == null || row.group_order == null) continue;
-
-		if (!set.groups.has(row.group_id)) {
-			set.groups.set(row.group_id, {
-				order: row.group_order,
-				members: []
-			});
-		}
-
-		if (row.author_id) {
-			set.groups.get(row.group_id)!.members.push({
-				memberOrder: row.member_order ?? 0,
-				authorId: row.author_id,
-				confidence: row.confianza,
-				scope: row.scope
-			});
-		}
-	}
-
-	const attributionByWorkType = new Map<string, AttributionSet>();
-	for (const set of tempSets.values()) {
-		const sortedGroups = [...set.groups.values()]
-			.sort((a, b) => a.order - b.order)
-			.map((group): AttributionGroup => {
-				const members = group.members
-					.sort((a, b) => a.memberOrder - b.memberOrder)
-					.map((member): AttributionMember => ({
-						authorId: member.authorId,
-						authorPublicId: memberPublicIdFromId(member.authorId, authorById),
-						authorName: memberNameFromId(member.authorId, authorById),
-						hasAuthorshipExam: authorById.get(member.authorId)?.hasAuthorshipExam === true,
-						confidence: member.authorId === 'no_analizada' ? undefined : normalizeConfidence(member.confidence),
-						...(set.attributionType === 'estilometria' && member.scope === 'participation' ? { scope: 'participation' as const } : {})
-					}));
-				return { members };
-			})
-			.filter((group) => group.members.length > 0);
-
-		const unresolved =
-			set.rawExpression.toLowerCase().includes(UNRESOLVED_AUTHOR_ID) ||
-			sortedGroups.some((group) =>
-				group.members.some((member) => member.authorId === UNRESOLVED_AUTHOR_ID)
-			);
-
-		const normalized: AttributionSet = unresolved
-			? {
-					groups: [],
-					connector: 'and',
-					unresolved: true,
-					rawExpression: set.rawExpression
-				}
-			: {
-					groups: sortedGroups,
-					connector: resolveConnector(set.rawExpression),
-					rawExpression: set.rawExpression
-				};
-
-		if (set.attributionType === 'tradicional' && set.reviewedPhrase) {
-			normalized.reviewedPhrase = set.reviewedPhrase;
-		}
-		attributionByWorkType.set(`${set.workId}::${set.attributionType}`, normalized);
-	}
-
-	const textAccessRows = await getRows<TextAccessRow>(
-		`SELECT work_id, tipo, etiqueta, url, position
-		 FROM text_access
-		 ORDER BY work_id, position`
-	);
-	const textAccessByWork = new Map<string, CatalogWork['textLinks']>();
-	for (const row of textAccessRows) {
-		if (!textAccessByWork.has(row.work_id)) {
-			textAccessByWork.set(row.work_id, []);
-		}
-		textAccessByWork.get(row.work_id)!.push({
-			label: row.etiqueta || row.tipo || 'Acceso externo',
-			href: row.url,
-			kind: 'texto_externo',
-			external: true
-		});
-	}
-
-	const worksTableColumns = await getTableColumnNames('works');
-	const hasWorkSlugColumn = worksTableColumns.has('slug');
-	if (!hasWorkSlugColumn) {
-		throw new Error('La tabla works de Turso no tiene columna slug.');
-	}
-	const hasWorkOtherTitlesColumn = worksTableColumns.has('otrostitulos');
-	const hasWorkLegacyTitleVariantsColumn = worksTableColumns.has('variaciones_titulo');
-	const asodatIdSelect = worksTableColumns.has('asodat_id') ? 'asodat_id' : 'NULL AS asodat_id';
-	const publicIdSelect = worksTableColumns.has('public_id') ? 'public_id' : 'NULL AS public_id';
-	const titleVariantsSelect = hasWorkOtherTitlesColumn
-		? 'otrostitulos AS title_variants'
-		: hasWorkLegacyTitleVariantsColumn
-			? 'variaciones_titulo AS title_variants'
-			: 'NULL AS title_variants';
-	const bitesoPublicationDateSelect = worksTableColumns.has('fecha_biteso')
-		? 'fecha_biteso'
-		: 'NULL AS fecha_biteso';
-	const hasTeiSelect = worksTableColumns.has('tiene_tei') ? 'tiene_tei' : '0 AS tiene_tei';
-	const facsimileFirstSelect = worksTableColumns.has('facsimile_first')
-		? 'facsimile_first'
-		: 'NULL AS facsimile_first';
-	const facsimileLastSelect = worksTableColumns.has('facsimile_last')
-		? 'facsimile_last'
-		: 'NULL AS facsimile_last';
-	const summaryPublicationDateSelect = worksTableColumns.has('fecha_resumen')
-		? 'fecha_resumen'
-		: 'NULL AS fecha_resumen';
-
-	const workRows = await getRows<WorkRow>(
-		`SELECT id, slug, titulo,
-		 ${publicIdSelect},
-		 ${asodatIdSelect},
-		 ${titleVariantsSelect},
-		 genero, ${worksTableColumns.has('genero_general') ? 'genero_general' : "'Teatro' AS genero_general"}, ${worksTableColumns.has('collection_size') ? 'collection_size' : 'NULL AS collection_size'}, adicion, estado_texto,
-		 ${bitesoPublicationDateSelect},
-		 ${hasTeiSelect},
-		 ${facsimileFirstSelect},
-		 ${facsimileLastSelect},
-		 ${summaryPublicationDateSelect},
-		 resultado1,
-		 resultado2,
-		 examen_autorias, biteso, biteso_nombre, tiene_acceso_externo,
-		 ${worksTableColumns.has('coleccion') ? 'coleccion' : 'NULL AS coleccion'},
-		 procede,
-		 CASE WHEN resultado1 IS NULL AND resultado2 IS NULL THEN 0 ELSE 1 END AS has_report,
-		 CASE WHEN resumen_breve IS NULL THEN 0 ELSE 1 END AS has_resumen_breve
-		 FROM works
-		 ORDER BY titulo COLLATE NOCASE`
-	);
-
-	const seenWorkSlugs = new Map<string, string>();
-	const bitesoSlugCounts = new Map<string, number>();
-	const bitesoSlugByWorkId = new Map<string, string>();
-	const bitesoNameByWorkId = new Map<string, string>();
-
-	const works: CatalogWork[] = workRows.map((row) => {
-		const traditionalAttribution =
-			attributionByWorkType.get(`${row.id}::tradicional`) ?? makeEmptyAttributionSet();
-		const stylometryAttribution =
-			attributionByWorkType.get(`${row.id}::estilometria`) ?? makeEmptyAttributionSet();
-
-		const hasSummary = Number(row.has_resumen_breve) === 1;
-		const inAuthorshipExam = Number(row.examen_autorias) === 1;
-		const hasReport = inAuthorshipExam && Number(row.has_report) === 1;
-
-		const slug = resolveWorkSlug(row, seenWorkSlugs);
-		const reportSlug = hasReport ? `${REPORT_SLUG_PREFIX}${slug}` : undefined;
-		const bitesoNombre = row.biteso_nombre?.trim() || 'ETSO';
-		bitesoNameByWorkId.set(row.id, bitesoNombre);
-		let bitesoSlug = '';
-		if (Number(row.biteso) === 1) {
-			const bitesoBaseSlug = slug || slugify(row.titulo ?? '') || slugify(row.id ?? '') || 'texto';
-			const bitesoSlugCount = (bitesoSlugCounts.get(bitesoBaseSlug) ?? 0) + 1;
-			bitesoSlugCounts.set(bitesoBaseSlug, bitesoSlugCount);
-			bitesoSlug = bitesoSlugCount === 1 ? bitesoBaseSlug : `${bitesoBaseSlug}-${bitesoSlugCount}`;
-			bitesoSlugByWorkId.set(row.id, bitesoSlug);
-		}
-
-		const links: CatalogWork['textLinks'] = [];
-		if (Number(row.biteso) === 1) {
-			links.push({
-				label: 'Texto BITESO',
-				href: `/biteso/${bitesoSlug}`,
-				kind: 'biteso'
-			});
-		}
-		for (const link of textAccessByWork.get(row.id) ?? []) {
-			links.push(link);
-		}
-
-		return {
-			id: row.id,
-			publicId: typeof row.public_id === 'number' ? row.public_id : undefined,
-			slug,
-			title: row.titulo,
-			titleVariants: splitTitleVariants(row.title_variants),
-			genre: row.genero?.trim() || 'Sin genero',
-			generalGenre: row.genero_general?.trim() || 'Teatro',
-			collectionSize: row.collection_size && Number(row.collection_size) > 0 ? Number(row.collection_size) : undefined,
-			origin: row.procede?.trim() || 'Sin procedencia',
-			textState: row.estado_texto?.trim() || 'Sin estado',
-			addedOn: row.adicion?.trim() || 'Sin fecha',
-			bitesoPublishedOn: row.fecha_biteso?.trim() || undefined,
-			summaryPublishedOn: row.fecha_resumen?.trim() || undefined,
-			result1: row.resultado1?.trim() || undefined,
-			result2: row.resultado2?.trim() || undefined,
-			shortSummary: EMPTY_SHORT_SUMMARY,
-			hasSummaryFile: hasSummary,
-			inAuthorshipExam,
-			collection: row.coleccion ?? undefined,
-			traditionalAttribution,
-			stylometryAttribution,
-			textLinks: links,
-			reportId: hasReport ? row.id : undefined,
-			reportSlug,
-			hasTeiViewer: Number(row.tiene_tei) === 1,
-			asodatId: row.asodat_id == null ? undefined : Number(row.asodat_id),
-			facsimileFirstUrl: optionalPublicAssetUrl(row.facsimile_first),
-			facsimileLastUrl: optionalPublicAssetUrl(row.facsimile_last)
-		};
-	});
 
 	const workById = new Map(works.map((work) => [work.id, work] as const));
 	const workByPublicId = new Map(
@@ -1399,7 +1228,8 @@ const createSnapshot = async (): Promise<Snapshot> => {
 	}
 
 	// Sort after resolving current and legacy slugs, whose assignment uses the original row order.
-	works.sort((a, b) => a.title.localeCompare(b.title, 'es', { sensitivity: 'base', ignorePunctuation: true }));
+	const titleCollator = new Intl.Collator('es', { sensitivity: 'base', ignorePunctuation: true });
+	works.sort((a, b) => titleCollator.compare(a.title, b.title));
 
 	return {
 		works,

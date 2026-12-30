@@ -11,11 +11,14 @@ const serverFunction = serverSource.slice(serverSource.indexOf('const getServerT
 const catalogueRefresh = serverSource.slice(serverSource.indexOf('let refreshedCatalogIndexVersion'), serverSource.indexOf('export const toTexoroWorkMeta'));
 const metadataFunction = serverSource.slice(serverSource.indexOf('export const getTexoroWorkMeta'), serverSource.indexOf('export const getTexoroOptions'));
 const checkInterval = serverSource.match(/const ENGINE_VERSION_CHECK_MS = ([\d_]+);/)[1];
+const statsFunction = serverSource.slice(serverSource.indexOf('export const getTexoroStats'), serverSource.indexOf('const getServerTexoroEngineOnce'));
 const serverFactory = compile(`let engine = null; let enginePromise = null; let engineVersionCheckedAt = 0;
 const ENGINE_VERSION_CHECK_MS = ${checkInterval}; const TEXORO_GLOBAL_CACHE_MS = 600000;
 let cachedTexoroStats = null; let cachedTexoroWorkMeta = null; let cachedTexoroOptions = null;
 ${catalogueRefresh}
 ${metadataFunction}
+const countAttributedAuthors = works => works.length;
+${statsFunction}
 ${serverFunction}`);
 
 class TexoroIndexReleaseMissingError extends Error {
@@ -73,7 +76,7 @@ const serverFixture = () => {
     async () => { state.catalogReads++; await Promise.resolve(); if (state.failCatalogRefresh) throw new Error('Turso temporarily unavailable'); state.snapshotWorks = state.publishedWorks.slice(); },
     async () => state.snapshotWorks, (work) => work, (works) => new Map(works.map((w) => [w.id, w])), () => { state.textCacheClears++; }
   );
-  return { state, get: exports.getServerTexoroEngine, metadata: exports.getTexoroWorkMeta, search: exports.searchTexoro };
+  return { state, context: exports.getTexoroContextEngine, stats: exports.getTexoroStats, get: exports.getServerTexoroEngine, metadata: exports.getTexoroWorkMeta, search: exports.searchTexoro };
 };
 
 test('server shares initialization and version checks, retains matching index and refreshes after 60 seconds', async () => {
@@ -423,4 +426,42 @@ test('strict index update joins regular catalogue refresh without issuing a seco
   await strictRefresh;
   assert.deepEqual(await api.getSnapshot(), {works:[{id:'new'}]});
   assert.equal(state.reads, 1);
+});
+
+test('context-only requests never require Turso, including after an index rollover', async () => {
+  const { state, context, search } = serverFixture();
+  state.failCatalogRefresh = true;
+  assert.equal((await context()).manifest.indexVersion, 'v1');
+  state.now += 60_000;
+  state.version = 'v2';
+  state.publishedWorks = [{id:'two'}];
+  assert.equal((await context()).manifest.indexVersion, 'v2');
+  assert.equal(state.catalogReads, 0);
+  await assert.rejects(search('luz'), /Turso temporarily unavailable/);
+  assert.equal(state.searches, 0);
+  state.failCatalogRefresh = false;
+  assert.deepEqual((await search('luz')).results, ['two']);
+  assert.equal(state.catalogReads, 2);
+});
+
+test('concurrent preview and search share the engine but search requires current metadata', async () => {
+  const { state, context, search } = serverFixture();
+  state.publishedWorks = [{id:'new'}];
+  const [, result] = await Promise.all([context(), search('luz')]);
+  assert.deepEqual(result.results, ['new']);
+  assert.equal(state.creations, 1);
+  assert.equal(state.catalogReads, 1);
+});
+
+test('statistics, metadata and search share one catalogue reconstruction per version', async () => {
+  const { state, stats, metadata, search } = serverFixture();
+  await stats();
+  await Promise.all([metadata('v1'), search('amor'), stats()]);
+  assert.equal(state.catalogReads, 1);
+  state.version = 'v2';
+  state.publishedWorks = [{id:'two'}];
+  await metadata('v2');
+  assert.equal((await stats()).indexVersion, 'v2');
+  assert.deepEqual((await search('amor')).results, ['two']);
+  assert.equal(state.catalogReads, 2);
 });

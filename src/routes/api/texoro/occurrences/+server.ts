@@ -1,5 +1,5 @@
 import { error, json } from '@sveltejs/kit';
-import { getServerTexoroEngine } from '$lib/server/texoro-runtime';
+import { getTexoroContextEngine } from '$lib/server/texoro-runtime';
 import { normalizePoemAuthorFilter } from '$lib/search/poem-author-filter';
 
 import type { RequestHandler } from './$types';
@@ -74,7 +74,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	};
 
 	try {
-		const engine = await getServerTexoroEngine();
+		const engine = await getTexoroContextEngine();
 		const result = await engine.getOccurrencesForMatch({ docId, workId, publicId }, match, options);
 		const elapsed = Date.now() - startedAt;
 		if (elapsed >= SLOW_API_LOG_MS) {

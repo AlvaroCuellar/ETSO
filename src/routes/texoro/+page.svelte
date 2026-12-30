@@ -1396,6 +1396,9 @@
 		return parts;
 	};
 
+	// These are display labels, not search tokens. Preserve punctuation and title disambiguators.
+	const quoteLabel = (label: string): string => `“${label}”`;
+
 	const buildFiltersClause = (filters: InterpretedFilterView): InterpretedQueryPart[] => {
 		const parts: InterpretedQueryPart[] = [];
 		const hasFilters =
@@ -1418,34 +1421,34 @@
 		if (filters.titles.length > 0) {
 			pushJoin();
 			parts.push(textPart('tituladas '));
-			appendHumanTermList(parts, filters.titles.map(quoteTerm), 'o');
+			appendHumanTermList(parts, filters.titles.map(quoteLabel), 'o');
 			parts.push(textPart(' '));
 		}
 		if (filters.generalGenres.length > 0) {
 			pushJoin();
 			parts.push(textPart('de género '));
-			appendHumanTermList(parts, filters.generalGenres.map(quoteTerm), 'o');
+			appendHumanTermList(parts, filters.generalGenres.map(quoteLabel), 'o');
 			parts.push(textPart(' '));
 		}
 		if (filters.collectionLabel) {
 			pushJoin();
-			parts.push(textPart('de la colección '), termPart(quoteTerm(filters.collectionLabel)), textPart(' '));
+			parts.push(textPart('de la colección '), termPart(quoteLabel(filters.collectionLabel)), textPart(' '));
 		}
 		if (filters.genres.length > 0) {
 			pushJoin();
 			if (filters.genres.length === 1) {
 				parts.push(textPart('del subgénero '));
-				parts.push(termPart(quoteTerm(filters.genres[0])));
+				parts.push(termPart(quoteLabel(filters.genres[0])));
 			} else {
 				parts.push(textPart('de los subgéneros '));
-				appendHumanTermList(parts, filters.genres.map(quoteTerm), 'o');
+				appendHumanTermList(parts, filters.genres.map(quoteLabel), 'o');
 			}
 			parts.push(textPart(' '));
 		}
 		if (filters.states.length > 0) {
 			pushJoin();
 			parts.push(textPart('en estado '));
-			appendHumanTermList(parts, filters.states.map(quoteTerm), 'o');
+			appendHumanTermList(parts, filters.states.map(quoteLabel), 'o');
 			parts.push(textPart(' '));
 		}
 		if (filters.traditionalAuthors.length > 0) {
@@ -1459,7 +1462,7 @@
 			);
 			appendHumanTermList(
 				parts,
-				filters.traditionalAuthors.map(quoteTerm),
+				filters.traditionalAuthors.map(quoteLabel),
 				filters.traditionalMatch === 'and' ? 'y' : 'o'
 			);
 			parts.push(textPart(' '));
@@ -1475,7 +1478,7 @@
 			);
 			appendHumanTermList(
 				parts,
-				filters.stylometryAuthors.map(quoteTerm),
+				filters.stylometryAuthors.map(quoteLabel),
 				filters.stylometryMatch === 'and' ? 'y' : 'o'
 			);
 			parts.push(textPart(' '));

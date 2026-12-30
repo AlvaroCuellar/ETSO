@@ -235,14 +235,15 @@ test('streamed HTML is localized only after all chunks arrive, with language and
 
 test('interpreted TEXORO queries translate filters and variable proximity distances in every locale', () => {
 	const source = readFileSync(resolve(projectRoot, 'src/routes/texoro/+page.svelte'), 'utf8');
-	const fragment = source.slice(source.indexOf('\tconst normalizeSearchValue'), source.indexOf('\tconst buildTechnicalFormula'));
+	const { normalizeSearchValue } = loadSourceModule(resolve(projectRoot, 'src/lib/search/normalize.ts'));
+	const fragment = source.slice(source.indexOf('\tconst uniqueSearchValues'), source.indexOf('\tconst buildTechnicalFormula'));
 	const { outputText } = ts.transpileModule(fragment, {
 		compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS }
 	});
-	const createClauses = new Function('t', outputText + '\nreturn { buildTextualClause, buildFiltersClause };');
+	const createClauses = new Function('t', 'normalizeSearchValue', 'data', outputText + '\nreturn { buildTextualClause, buildFiltersClause };');
 	for (const locale of SUPPORTED_LOCALES) {
 		const t = (value) => translateText(locale, value);
-		const { buildTextualClause, buildFiltersClause } = createClauses(t);
+		const { buildTextualClause, buildFiltersClause } = createClauses(t, normalizeSearchValue, { locale });
 		for (const order of ['after', 'before', 'any']) {
 			const parts = buildTextualClause({ main: 'amor', additionalMode: 'any', additionalTerms: ['honra'], proximityTerms: [{ value: 'vida', distance: 25, order }] });
 			const clause = parts.map((part) => part.value).join('');
@@ -250,7 +251,12 @@ test('interpreted TEXORO queries translate filters and variable proximity distan
 			assert.ok(clause.includes('25'), locale);
 			assert.ok(!clause.includes('{distance}'), locale);
 			const key = order === 'any' ? ' aparezca a un máximo de {distance} palabras de ' : ` aparezca hasta {distance} palabras ${order === 'after' ? 'después' : 'antes'} de `;
-			assert.ok(clause.includes(t(key).replace('{distance}', '25')), locale);
+			if (locale === 'es') {
+				const relation = order === 'any' ? 'cerca de' : order === 'after' ? 'después de' : 'antes de';
+				assert.ok(clause.includes(`aparezca ${relation} “amor”`) && clause.includes('con un máximo de 25 palabras intermedias'), clause);
+			} else {
+				assert.ok(clause.includes(t(key).replace('{distance}', '25')), locale);
+			}
 			if (locale !== 'es') {
 				assert.ok(!clause.includes('Buscar textos que incluyan'), locale);
 				assert.ok(!clause.includes(' y en los que '), locale);

@@ -1957,6 +1957,18 @@
 		};
 	};
 
+	async function requestError(response: Response): Promise<Error> {
+		const text = await response.text().catch(() => '');
+		const fallback = `No se pudo completar la solicitud (HTTP ${response.status}). Inténtalo de nuevo.`;
+		if (response.status >= 500) return new Error(fallback);
+		try {
+			const message = JSON.parse(text)?.message;
+			return new Error(typeof message === 'string' && message.trim() ? message : fallback);
+		} catch {
+			return new Error(text && !text.trimStart().startsWith('<') ? text : fallback);
+		}
+	}
+
 	async function postJson<T>(url: string, body: unknown): Promise<T> {
 		const response = await fetch(url, {
 			method: 'POST',
@@ -1966,8 +1978,7 @@
 			body: JSON.stringify(body)
 		});
 		if (!response.ok) {
-			const message = await response.text().catch(() => '');
-			throw new Error(message || `Error HTTP ${response.status}`);
+			throw await requestError(response);
 		}
 		return (await response.json()) as T;
 	}
@@ -1981,8 +1992,7 @@
 			body: JSON.stringify(body)
 		});
 		if (!response.ok) {
-			const message = await response.text().catch(() => '');
-			throw new Error(message || `Error HTTP ${response.status}`);
+			throw await requestError(response);
 		}
 		return await response.blob();
 	}
@@ -2229,7 +2239,7 @@
 		const eligible = results.filter(
 			(result) =>
 				result.matches.length > 0 &&
-				!occurrencePreviews.has(result.docId) &&
+				(!occurrencePreviews.has(result.docId) || occurrencePreviews.get(result.docId)?.error) &&
 				!previewLoadsByDocId.has(result.docId)
 		);
 		if (eligible.length === 0) return Promise.resolve();
@@ -2537,6 +2547,7 @@
 		occurrenceError = '';
 		occurrenceLoading = false;
 		if (cached) {
+			openingOccurrenceKey = null;
 			occurrenceModal = {
 				result,
 				assignment,
@@ -4034,6 +4045,8 @@
 									{#if preview?.error}
 										<p class="mt-3 mb-0 rounded-[9px] border border-[#f3c0ca] bg-[#fff5f7] px-3 py-2 text-[0.88rem] text-[#8f1e36]">
 											{preview.error}
+											<button type="button" class="ml-2 underline" disabled={previewLoadsByDocId.has(result.docId)}
+												onclick={() => void prefetchResultPreviews([result])}>Reintentar</button>
 										</p>
 									{:else if preview?.items.length}
 										<ol class="mt-3 m-0 list-none p-0 text-[0.95rem] leading-[1.55] text-text-main">

@@ -629,6 +629,7 @@
 	<Breadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: 'Examen de autorías' }]} />
 
 	<FeatureHeroSection
+		statsReady={!isStatsLoading}
 		eyebrow=""
 		title="Examen de autorías"
 		titleTag="h2"
@@ -685,8 +686,8 @@
 			acceder a ella, escríbenos y nos comprometemos a reconocer tu contribución y a compartir los resultados del análisis.
 		</p>
 
-		{#snippet stats()}
-			<HeroStatCard
+		{#snippet stats(progress)}
+			<HeroStatCard {progress}
 				Icon={BookOpen}
 				href="/examen-autorias/obras"
 				ariaLabel="Ver listado de obras"
@@ -696,7 +697,7 @@
 				loading={isStatsLoading || !catalogStats}
 			/>
 
-			<HeroStatCard
+			<HeroStatCard {progress}
 				Icon={Feather}
 				href="/examen-autorias/dramaturgos"
 				ariaLabel="Ver listado de dramaturgos"

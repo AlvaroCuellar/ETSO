@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { drawHero } from './drawHero';
 
 	interface Props {
 		eyebrow?: string;
@@ -10,7 +11,8 @@
 		statsAriaLabel?: string;
 		statsLayout?: 'balanced' | 'wide-second' | 'three';
 		children?: Snippet;
-		stats?: Snippet;
+		stats?: Snippet<[number]>;
+		statsReady?: boolean;
 	}
 
 	let {
@@ -22,8 +24,22 @@
 		statsAriaLabel,
 		statsLayout = 'balanced',
 		children,
-		stats
+		stats,
+		statsReady = true
 	}: Props = $props();
+
+	let section: HTMLElement;
+	let group: HTMLDivElement;
+	let mounted = $state(false);
+	let progress = $state(1);
+	$effect(() => {
+		mounted = true;
+		if (!statsReady) {
+			progress = 0;
+			return;
+		}
+		return drawHero(section, group, (next) => progress = next);
+	});
 
 	const sectionClass = $derived(
 		statsLayout === 'three'
@@ -43,6 +59,9 @@
 </script>
 
 <section
+	bind:this={section}
+	class:preparing={!mounted}
+	class:waiting={progress === 0}
 	class={sectionClass}
 	style={`background-image: url('${backgroundImage}')`}
 >
@@ -72,9 +91,27 @@
 	</div>
 
 	<div
+		bind:this={group}
 		class={statsClass}
 		aria-label={statsAriaLabel}
 	>
-		{@render stats?.()}
+		{@render stats?.(progress)}
 	</div>
 </section>
+
+<style>
+	/* Keep server-rendered values readable with scripts disabled or if hydration fails. */
+	@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+		.preparing :global([data-hero-icon]),
+		.preparing :global([data-hero-count]) {
+			animation: hold-first-frame 2s step-end;
+		}
+	}
+	@keyframes hold-first-frame {
+		from { opacity: 0; }
+		to { opacity: 1; }
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.waiting :global([data-hero-icon]) { opacity: 0; }
+	}
+</style>

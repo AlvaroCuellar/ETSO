@@ -13,6 +13,7 @@
 	import AppButton from '$lib/components/ui/AppButton.svelte';
 	import SeoHead from '$lib/components/seo/SeoHead.svelte';
 	import FeatureHeroSection from '$lib/components/ui/FeatureHeroSection.svelte';
+	import TexoroCofre from '$lib/components/ui/TexoroCofre.svelte';
 	import HeroStatCard from '$lib/components/ui/HeroStatCard.svelte';
 	import ChartModeToggle from '$lib/components/search/ChartModeToggle.svelte';
 	import ComparisonMetricToggle from '$lib/components/search/ComparisonMetricToggle.svelte';
@@ -3109,6 +3110,7 @@
 	<Breadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: 'TEXORO' }]} />
 
 	<FeatureHeroSection
+		statsReady={!isStatsLoading}
 		eyebrow=""
 		title="TEXORO"
 		subtitle="Búsquedas textuales en teatro, prosa y poesía del Siglo de Oro"
@@ -3121,7 +3123,7 @@
 					<p class={`${index === 0 ? 'mt-[1.8rem]' : 'mt-[1.25rem]'} mb-0 max-w-[64ch] font-['Lora',serif] text-[1.01rem] leading-[1.62] text-text-main`} dir={data.locale === 'ar' ? 'rtl' : undefined}>{paragraph}</p>
 				{/each}
 				<div class="mt-[1.25rem] flex items-start gap-3 border-t border-brand-blue/10 pt-4 sm:gap-4" dir={data.locale === 'ar' ? 'rtl' : undefined}>
-					<img src="/images/texoro/cofre.svg" width="128" height="104" alt="" aria-hidden="true" class="mt-0.5 h-auto w-14 shrink-0 sm:w-20" />
+					<TexoroCofre />
 					<p data-cofre-explanation class="m-0 min-w-0 max-w-[64ch] font-['Lora',serif] text-[1.01rem] leading-[1.62] text-text-main">
 						{data.locale === 'es' ? 'El ' : ''}<a href="https://doi.org/10.5281/zenodo.23771582" target="_blank" rel="noopener noreferrer" class="font-bold text-brand-blue-dark no-underline hover:underline focus-visible:underline">COFRE del TEXORO</a> {cofreDescription}
 					</p>
@@ -3138,8 +3140,8 @@
 			</AppButton>
 		</div>
 
-		{#snippet stats()}
-			<HeroStatCard
+		{#snippet stats(progress)}
+			<HeroStatCard {progress}
 				Icon={BookOpen}
 				href="/texoro/obras"
 				ariaLabel="Ver listado de obras indexadas"
@@ -3149,7 +3151,7 @@
 				loading={isStatsLoading || !statsPayload}
 			/>
 
-			<HeroStatCard
+			<HeroStatCard {progress}
 				Icon={Search}
 				value={numberFormatter.format(statsPayload?.tokens ?? 0)}
 				label="Palabras indexadas"
@@ -3157,7 +3159,7 @@
 				loading={isStatsLoading || !statsPayload}
 			/>
 
-			<HeroStatCard
+			<HeroStatCard {progress}
 				Icon={Feather}
 				href="/texoro/autores"
 				ariaLabel="Ver listado de autores"

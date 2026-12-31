@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import ArrowUpRight from 'lucide-svelte/icons/arrow-up-right';
 
 	type DesktopOffset = 'up' | 'down' | 'none';
@@ -12,6 +11,7 @@
 		ariaLabel?: string;
 		desktopOffset?: DesktopOffset;
 		loading?: boolean;
+		progress: number;
 	}
 
 	let {
@@ -21,12 +21,11 @@
 		href = undefined,
 		ariaLabel = undefined,
 		desktopOffset = 'none',
+		progress,
 		loading = false
 	}: Props = $props();
 
-	let displayValue = $state('');
-	let animationFrame = 0;
-
+	const valueId = $props.id();
 	const formatter = new Intl.NumberFormat('es-ES');
 
 	const offsetClass = (offset: DesktopOffset): string => {
@@ -53,69 +52,23 @@
 		return Number.isFinite(parsed) ? parsed : null;
 	};
 
-	const syncDisplayValue = (): void => {
-		if (loading) {
-			cancelAnimationFrame(animationFrame);
-			displayValue = '';
-			return;
-		}
-
-		const targetNumber = parseNumericValue(value);
-		if (typeof window === 'undefined' || targetNumber === null) {
-			displayValue = String(value);
-			return;
-		}
-
-		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		if (reducedMotion) {
-			displayValue = formatter.format(targetNumber);
-			return;
-		}
-
-		cancelAnimationFrame(animationFrame);
-		const startedAt = performance.now();
-		const duration = 1100;
-
-		const tick = (now: number): void => {
-			const progress = Math.min((now - startedAt) / duration, 1);
-			const eased = 1 - Math.pow(1 - progress, 3);
-			displayValue = formatter.format(Math.round(targetNumber * eased));
-
-			if (progress < 1) {
-				animationFrame = requestAnimationFrame(tick);
-				return;
-			}
-
-			displayValue = formatter.format(targetNumber);
-		};
-
-		displayValue = '0';
-		animationFrame = requestAnimationFrame(tick);
-	};
-
-	onMount(() => {
-		syncDisplayValue();
-		return () => {
-			cancelAnimationFrame(animationFrame);
-		};
-	});
-
-	$effect(() => {
-		value;
-		loading;
-		syncDisplayValue();
-	});
+	const target = $derived(parseNumericValue(value));
+	const fullValue = $derived(target === null ? String(value) : formatter.format(target));
+	const displayValue = $derived(
+		target === null || progress === 1 ? fullValue : formatter.format(Math.floor(target * progress))
+	);
 </script>
 
 {#if href}
 	<a
 		href={href}
 		aria-label={ariaLabel}
+		aria-describedby={loading ? undefined : valueId}
 		class={`group ${`${cardBaseClass} ${offsetClass(desktopOffset)} ${interactiveOffsetClass(desktopOffset)} text-inherit no-underline hover:bg-surface hover:no-underline focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue/20`.trim()}`}
 	>
 		<div class="flex w-full items-start justify-between gap-3">
-			<div class="inline-flex h-[2.2rem] w-[2.2rem] items-center justify-center text-text-accent-purple" aria-hidden="true">
-				<Icon class="h-[1.9rem] w-[1.9rem] stroke-[2.2]" />
+			<div data-hero-icon class="inline-flex h-[2.2rem] w-[2.2rem] items-center justify-center text-text-accent-purple" aria-hidden="true">
+				<Icon class="stat-drawing" />
 			</div>
 			<ArrowUpRight
 				class="h-[1.05rem] w-[1.05rem] text-text-soft transition group-hover:text-brand-blue group-focus-visible:text-brand-blue"
@@ -126,23 +79,40 @@
 			{#if loading}
 				<div class="h-[2.35rem] w-[6.5rem] max-w-full animate-pulse rounded-[8px] bg-surface-accent-blue" aria-hidden="true"></div>
 			{:else}
-				<div class="w-full max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(1.55rem,8vw,2.35rem)] leading-none font-bold text-brand-blue-dark">{displayValue}</div>
+				<div data-hero-count class="w-full max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(1.55rem,8vw,2.35rem)] leading-none font-bold text-brand-blue-dark" aria-hidden="true">{displayValue}</div>
+				<span id={valueId} class="sr-only">{fullValue}</span>
 			{/if}
 			<div class="font-ui text-[1.04rem] font-medium text-text-main">{label}</div>
 		</div>
 	</a>
 {:else}
 	<article class={`${cardBaseClass} ${offsetClass(desktopOffset)}`.trim()}>
-		<div class="inline-flex h-[2.2rem] w-[2.2rem] items-center justify-center text-text-accent-purple" aria-hidden="true">
-			<Icon class="h-[1.9rem] w-[1.9rem] stroke-[2.2]" />
+		<div data-hero-icon class="inline-flex h-[2.2rem] w-[2.2rem] items-center justify-center text-text-accent-purple" aria-hidden="true">
+			<Icon class="stat-drawing" />
 		</div>
 		<div class="min-w-0" aria-busy={loading ? 'true' : 'false'}>
 			{#if loading}
 				<div class="h-[2.35rem] w-[6.5rem] max-w-full animate-pulse rounded-[8px] bg-surface-accent-blue" aria-hidden="true"></div>
 			{:else}
-				<div class="w-full max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(1.55rem,8vw,2.35rem)] leading-none font-bold text-brand-blue-dark">{displayValue}</div>
+				<div data-hero-count class="w-full max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(1.55rem,8vw,2.35rem)] leading-none font-bold text-brand-blue-dark" aria-hidden="true">{displayValue}</div>
+				<span class="sr-only">{fullValue}</span>
 			{/if}
 			<div class="font-ui text-[1.04rem] font-medium text-text-main">{label}</div>
 		</div>
 	</article>
 {/if}
+
+<style>
+	[data-hero-icon] :global(.stat-drawing) {
+		width: 2.5rem;
+		height: 2.5rem;
+		max-width: none;
+		flex: none;
+		stroke-width: 1.75;
+	}
+	[data-hero-icon] :global(.lucide-search) {
+		width: 2.625rem;
+		height: 2.625rem;
+		stroke-width: 1.67;
+	}
+</style>

@@ -1,7 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { setPublicCatalogCacheHeaders } from '$lib/server/cache-control';
 import { localizePath } from '$lib/i18n';
-import { updateBitesoTei } from '$lib/server/biteso-tei';
 import { getWorkResultPresentation } from '$lib/server/work-result-presentation';
 import {
 	buildBitesoCitation,
@@ -47,11 +46,6 @@ export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
 		title: work.title,
 		canonicalUrl
 	});
-
-	const downloads = biteso.tei?.downloads;
-	if (downloads?.teiXml) {
-		downloads.teiXml = updateBitesoTei(downloads.teiXml, citation);
-	}
 
 	setPublicCatalogCacheHeaders(setHeaders);
 	const presentation = await getWorkResultPresentation(work);

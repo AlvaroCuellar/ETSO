@@ -3741,15 +3741,9 @@ export const buildBitesoCitation = ({
 	const reviewers = revisores.map((name) => name.replace(/^([^,]+),\s*(.+)$/, '$2 $1'));
 	const review = reviewers.length ? `Revisión de ${reviewers.join(' y ')}. ` : '';
 	const tail = `. ${review}${library.title}, ${library.details}. URL: ${canonicalUrl}.`;
-	const marked = (open: string, close: string) =>
-		escapeHtml(lead) + open + escapeHtml(displayTitle) + close + escapeHtml(tail);
 	return {
-		canonicalUrl,
-		reviewers,
-		title: displayTitle,
 		text: lead + displayTitle + tail,
-		html: marked('<i>', '</i>'),
-		tei: (prefix: string) => marked(`<${prefix}title level="a">`, `</${prefix}title>`)
+		html: `${escapeHtml(lead)}<i>${escapeHtml(displayTitle)}</i>${escapeHtml(tail)}`
 	};
 };
 

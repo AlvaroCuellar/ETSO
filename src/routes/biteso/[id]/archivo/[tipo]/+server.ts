@@ -7,7 +7,6 @@ import {
 	getBitesoCreditsByWorkId,
 	getBitesoWorkBySlug
 } from '$lib/server/catalog-runtime';
-import { streamBitesoTei } from '$lib/server/biteso-tei';
 import { streamPrivateTextByTextKey } from '$lib/server/r2-private';
 import type { RequestHandler } from './$types';
 
@@ -61,12 +60,11 @@ export const GET: RequestHandler = async ({ params: { id, tipo }, locals }) => {
 	}
 	const stream = await streamPrivateTextByTextKey(`${work.id}.${extension}`);
 	if (!stream) error(404, 'Archivo BITESO no disponible');
-	if (tipo === 'lectura') return new Response(stream, { headers });
+	if (tipo !== 'txt') return new Response(stream, { headers });
 
 	const canonicalUrl = `https://etso.es/biteso/${id}`;
 	const { nombre, revisores } = await getBitesoCreditsByWorkId(work.id);
 	const citation = buildBitesoCitation({ bitesoNombre: nombre, revisores, title: work.title, canonicalUrl });
-	if (tipo === 'tei') return new Response(streamBitesoTei(stream, citation), { headers });
 
 	const preamble = txtPreamble(work, citation.text, canonicalUrl, locals.locale);
 	const body = stream.pipeThrough(

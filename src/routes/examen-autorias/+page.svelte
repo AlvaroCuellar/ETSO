@@ -11,6 +11,7 @@
 	import AppButton from '$lib/components/ui/AppButton.svelte';
 	import Breadcrumbs from '$lib/components/ui/Breadcrumbs.svelte';
 	import FeatureHeroSection from '$lib/components/ui/FeatureHeroSection.svelte';
+	import corpusStats from '$lib/corpus-stats.json';
 	import HeroStatCard from '$lib/components/ui/HeroStatCard.svelte';
 	import fondoLogo from '$lib/assets/fondos/fondo-logo.webp';
 	import { getClientMemoryCache, loadClientMemoryCache } from '$lib/utils/client-memory-cache';
@@ -253,7 +254,6 @@
 	let genreOptionItems = $state<TokenOption[]>(getInitialGenreOptions());
 	let stateOptionItems = $state<TokenOption[]>(getInitialStateOptions());
 	let catalogStats = $state<CatalogStats | null>(initialCatalogStats);
-	let isStatsLoading = $state(!initialCatalogStats);
 	let works = $state<CatalogWork[]>([]);
 	let resultsPage = $state(getInitialPage());
 	let pageSize = $state(getInitialPageSize());
@@ -276,7 +276,6 @@
 		const cached = getClientMemoryCache<CatalogStats>(EXAMEN_STATS_CACHE_KEY);
 		if (cached) {
 			catalogStats = cached;
-			isStatsLoading = false;
 			return;
 		}
 		if (statsRequest) return statsRequest;
@@ -289,8 +288,6 @@
 				});
 			} catch {
 				catalogStats = null;
-			} finally {
-				isStatsLoading = false;
 			}
 		})();
 		return statsRequest;
@@ -435,8 +432,8 @@
 		}))
 	);
 
-	const totalWorks = $derived.by(() => catalogStats?.works ?? 0);
-	const totalDramaturgos = $derived.by(() => catalogStats?.authors ?? 0);
+	const totalWorks = $derived.by(() => catalogStats?.works ?? corpusStats.examWorks);
+	const totalDramaturgos = $derived.by(() => catalogStats?.authors ?? corpusStats.examAuthors);
 
 	const appendValues = (params: URLSearchParams, key: string, values: string[]): void => {
 		for (const value of values) {
@@ -629,7 +626,6 @@
 	<Breadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: 'Examen de autorías' }]} />
 
 	<FeatureHeroSection
-		statsReady={!isStatsLoading}
 		eyebrow=""
 		title="Examen de autorías"
 		titleTag="h2"
@@ -686,25 +682,23 @@
 			acceder a ella, escríbenos y nos comprometemos a reconocer tu contribución y a compartir los resultados del análisis.
 		</p>
 
-		{#snippet stats(progress)}
-			<HeroStatCard {progress}
+		{#snippet stats()}
+			<HeroStatCard
 				Icon={BookOpen}
 				href="/examen-autorias/obras"
 				ariaLabel="Ver listado de obras"
 				value={totalWorks}
 				label="Obras"
 				desktopOffset="up"
-				loading={isStatsLoading || !catalogStats}
 			/>
 
-			<HeroStatCard {progress}
+			<HeroStatCard
 				Icon={Feather}
 				href="/examen-autorias/dramaturgos"
 				ariaLabel="Ver listado de dramaturgos"
 				value={totalDramaturgos}
 				label="Dramaturgos"
 				desktopOffset="down"
-				loading={isStatsLoading || !catalogStats}
 			/>
 		{/snippet}
 	</FeatureHeroSection>

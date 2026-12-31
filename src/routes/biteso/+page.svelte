@@ -258,14 +258,14 @@
 				{/each}
 			</div>
 		
-		{#snippet stats(progress)}
-			<HeroStatCard {progress}
+		{#snippet stats()}
+			<HeroStatCard
 				Icon={BookOpen}
 				value={data.stats.bitesoTexts}
 				label={labels.openAccessTexts}
 				desktopOffset="up"
 			/>
-			<HeroStatCard {progress} Icon={Feather} value={data.stats.authors} label={labels.authors} desktopOffset="down" />
+			<HeroStatCard Icon={Feather} value={data.stats.authors} label={labels.authors} desktopOffset="down" />
 		{/snippet}
 	</FeatureHeroSection>
 

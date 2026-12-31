@@ -14,6 +14,7 @@
 	import SeoHead from '$lib/components/seo/SeoHead.svelte';
 	import FeatureHeroSection from '$lib/components/ui/FeatureHeroSection.svelte';
 	import TexoroCofre from '$lib/components/ui/TexoroCofre.svelte';
+	import corpusStats from '$lib/corpus-stats.json';
 	import HeroStatCard from '$lib/components/ui/HeroStatCard.svelte';
 	import ChartModeToggle from '$lib/components/search/ChartModeToggle.svelte';
 	import ComparisonMetricToggle from '$lib/components/search/ComparisonMetricToggle.svelte';
@@ -530,7 +531,6 @@
 	let statsPayload = $state<TexoroStatsPayload | null>(null);
 	let serverFrequencyIndex = $state<Pick<TexoroStatsPayload, 'indexVersion' | 'preserveEnie'> | null>(null);
 	let nextStatsRefreshAt = 0;
-	let isStatsLoading = $state(true);
 	const preserveEnieForHighlight = $derived(searchExecution?.preserveEnie ?? statsPayload?.preserveEnie ?? true);
 	let occurrenceModal = $state<OccurrenceModalState | null>(null);
 	let occurrenceModalOpener = $state<HTMLElement | null>(null);
@@ -2020,7 +2020,6 @@
 				console.warn('[texoro] stats load failed', cause);
 				nextStatsRefreshAt = Date.now() + TEXORO_STATS_RETRY_MS;
 			} finally {
-				isStatsLoading = false;
 				statsLoadPromise = null;
 			}
 		})();
@@ -3110,7 +3109,6 @@
 	<Breadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: 'TEXORO' }]} />
 
 	<FeatureHeroSection
-		statsReady={!isStatsLoading}
 		eyebrow=""
 		title="TEXORO"
 		subtitle="Búsquedas textuales en teatro, prosa y poesía del Siglo de Oro"
@@ -3140,33 +3138,30 @@
 			</AppButton>
 		</div>
 
-		{#snippet stats(progress)}
-			<HeroStatCard {progress}
+		{#snippet stats()}
+			<HeroStatCard
 				Icon={BookOpen}
 				href="/texoro/obras"
 				ariaLabel="Ver listado de obras indexadas"
-				value={numberFormatter.format(statsPayload?.works ?? 0)}
+				value={numberFormatter.format(statsPayload?.works ?? corpusStats.texoroWorks)}
 				label="Obras indexadas"
 				desktopOffset="up"
-				loading={isStatsLoading || !statsPayload}
 			/>
 
-			<HeroStatCard {progress}
+			<HeroStatCard
 				Icon={Search}
-				value={numberFormatter.format(statsPayload?.tokens ?? 0)}
+				value={numberFormatter.format(statsPayload?.tokens ?? corpusStats.texoroWords)}
 				label="Palabras indexadas"
 				desktopOffset="down"
-				loading={isStatsLoading || !statsPayload}
 			/>
 
-			<HeroStatCard {progress}
+			<HeroStatCard
 				Icon={Feather}
 				href="/texoro/autores"
 				ariaLabel="Ver listado de autores"
-				value={numberFormatter.format(statsPayload?.authors ?? 0)}
+				value={numberFormatter.format(statsPayload?.authors ?? corpusStats.texoroAuthors)}
 				label="Autores"
 				desktopOffset="up"
-				loading={isStatsLoading || !statsPayload}
 			/>
 		{/snippet}
 	</FeatureHeroSection>

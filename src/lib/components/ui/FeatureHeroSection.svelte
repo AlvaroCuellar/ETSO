@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { drawHero } from './drawHero';
+	import { onMount } from 'svelte';
+	import drawHero from './drawHero.js';
+	import source from './drawHero.js?raw';
 
 	interface Props {
 		eyebrow?: string;
@@ -11,8 +13,7 @@
 		statsAriaLabel?: string;
 		statsLayout?: 'balanced' | 'wide-second' | 'three';
 		children?: Snippet;
-		stats?: Snippet<[number]>;
-		statsReady?: boolean;
+		stats?: Snippet;
 	}
 
 	let {
@@ -24,22 +25,15 @@
 		statsAriaLabel,
 		statsLayout = 'balanced',
 		children,
-		stats,
-		statsReady = true
+		stats
 	}: Props = $props();
 
 	let section: HTMLElement;
-	let group: HTMLDivElement;
-	let mounted = $state(false);
-	let progress = $state(1);
-	$effect(() => {
-		mounted = true;
-		if (!statsReady) {
-			progress = 0;
-			return;
-		}
-		return drawHero(section, group, (next) => progress = next);
-	});
+	// Only the static, self-contained animation code goes into the inline script.
+	// onMount handles client-side navigation and reuses an existing animation.
+	const bootstrap = '<script>(' + source.replace('export default ', '') +
+		')(document.currentScript.parentElement)<' + '/script>';
+	onMount(() => drawHero(section));
 
 	const sectionClass = $derived(
 		statsLayout === 'three'
@@ -60,8 +54,6 @@
 
 <section
 	bind:this={section}
-	class:preparing={!mounted}
-	class:waiting={progress === 0}
 	class={sectionClass}
 	style={`background-image: url('${backgroundImage}')`}
 >
@@ -91,27 +83,23 @@
 	</div>
 
 	<div
-		bind:this={group}
+		data-hero-group
 		class={statsClass}
 		aria-label={statsAriaLabel}
 	>
-		{@render stats?.(progress)}
+		{@render stats?.()}
 	</div>
+	{@html bootstrap}
 </section>
 
 <style>
-	/* Keep server-rendered values readable with scripts disabled or if hydration fails. */
-	@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-		.preparing :global([data-hero-icon]),
-		.preparing :global([data-hero-count]) {
-			animation: hold-first-frame 2s step-end;
-		}
-	}
-	@keyframes hold-first-frame {
-		from { opacity: 0; }
-		to { opacity: 1; }
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		.waiting :global([data-hero-icon]) { opacity: 0; }
+	/* Without motion the original markup shows the complete, accessible result. */
+	section:global([data-hero-phase="waiting"]) :global([data-hero-icon]) { visibility: hidden; }
+	section:global([data-hero-phase]) :global([data-hero-count]) { position: relative; }
+	section:global([data-hero-phase]) :global([data-hero-count] > span) { opacity: 0; }
+	section:global([data-hero-phase]) :global([data-hero-count])::before {
+		content: var(--figure, '0');
+		position: absolute;
+		inset-inline-start: 0;
 	}
 </style>

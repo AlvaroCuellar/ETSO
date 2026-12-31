@@ -10,8 +10,6 @@
 		href?: string;
 		ariaLabel?: string;
 		desktopOffset?: DesktopOffset;
-		loading?: boolean;
-		progress: number;
 	}
 
 	let {
@@ -20,9 +18,7 @@
 		label,
 		href = undefined,
 		ariaLabel = undefined,
-		desktopOffset = 'none',
-		progress,
-		loading = false
+		desktopOffset = 'none'
 	}: Props = $props();
 
 	const valueId = $props.id();
@@ -54,16 +50,13 @@
 
 	const target = $derived(parseNumericValue(value));
 	const fullValue = $derived(target === null ? String(value) : formatter.format(target));
-	const displayValue = $derived(
-		target === null || progress === 1 ? fullValue : formatter.format(Math.floor(target * progress))
-	);
 </script>
 
 {#if href}
 	<a
 		href={href}
 		aria-label={ariaLabel}
-		aria-describedby={loading ? undefined : valueId}
+		aria-describedby={valueId}
 		class={`group ${`${cardBaseClass} ${offsetClass(desktopOffset)} ${interactiveOffsetClass(desktopOffset)} text-inherit no-underline hover:bg-surface hover:no-underline focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue/20`.trim()}`}
 	>
 		<div class="flex w-full items-start justify-between gap-3">
@@ -75,13 +68,9 @@
 				aria-hidden="true"
 			/>
 		</div>
-		<div class="min-w-0" aria-busy={loading ? 'true' : 'false'}>
-			{#if loading}
-				<div class="h-[clamp(1.55rem,8vw,2.35rem)]" aria-hidden="true"></div>
-			{:else}
-				<div data-hero-count class="w-full max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(1.55rem,8vw,2.35rem)] leading-none font-bold text-brand-blue-dark" aria-hidden="true">{displayValue}</div>
-				<span id={valueId} class="sr-only">{fullValue}</span>
-			{/if}
+		<div class="min-w-0">
+			<div data-hero-count={target} class="w-full max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(1.55rem,8vw,2.35rem)] leading-none font-bold text-brand-blue-dark" aria-hidden="true"><span>{fullValue}</span></div>
+			<span id={valueId} class="sr-only">{fullValue}</span>
 			<div class="font-ui text-[1.04rem] font-medium text-text-main">{label}</div>
 		</div>
 	</a>
@@ -90,13 +79,9 @@
 		<div data-hero-icon class="inline-flex h-[2.2rem] w-[2.2rem] items-center justify-center text-text-accent-purple" aria-hidden="true">
 			<Icon class="stat-drawing" />
 		</div>
-		<div class="min-w-0" aria-busy={loading ? 'true' : 'false'}>
-			{#if loading}
-				<div class="h-[clamp(1.55rem,8vw,2.35rem)]" aria-hidden="true"></div>
-			{:else}
-				<div data-hero-count class="w-full max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(1.55rem,8vw,2.35rem)] leading-none font-bold text-brand-blue-dark" aria-hidden="true">{displayValue}</div>
-				<span class="sr-only">{fullValue}</span>
-			{/if}
+		<div class="min-w-0">
+			<div data-hero-count={target} class="w-full max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(1.55rem,8vw,2.35rem)] leading-none font-bold text-brand-blue-dark" aria-hidden="true"><span>{fullValue}</span></div>
+			<span class="sr-only">{fullValue}</span>
 			<div class="font-ui text-[1.04rem] font-medium text-text-main">{label}</div>
 		</div>
 	</article>

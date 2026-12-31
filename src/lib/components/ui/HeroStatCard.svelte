@@ -77,7 +77,7 @@
 		</div>
 		<div class="min-w-0" aria-busy={loading ? 'true' : 'false'}>
 			{#if loading}
-				<div class="h-[2.35rem] w-[6.5rem] max-w-full animate-pulse rounded-[8px] bg-surface-accent-blue" aria-hidden="true"></div>
+				<div class="h-[clamp(1.55rem,8vw,2.35rem)]" aria-hidden="true"></div>
 			{:else}
 				<div data-hero-count class="w-full max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(1.55rem,8vw,2.35rem)] leading-none font-bold text-brand-blue-dark" aria-hidden="true">{displayValue}</div>
 				<span id={valueId} class="sr-only">{fullValue}</span>
@@ -92,7 +92,7 @@
 		</div>
 		<div class="min-w-0" aria-busy={loading ? 'true' : 'false'}>
 			{#if loading}
-				<div class="h-[2.35rem] w-[6.5rem] max-w-full animate-pulse rounded-[8px] bg-surface-accent-blue" aria-hidden="true"></div>
+				<div class="h-[clamp(1.55rem,8vw,2.35rem)]" aria-hidden="true"></div>
 			{:else}
 				<div data-hero-count class="w-full max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(1.55rem,8vw,2.35rem)] leading-none font-bold text-brand-blue-dark" aria-hidden="true">{displayValue}</div>
 				<span class="sr-only">{fullValue}</span>

@@ -28,7 +28,11 @@ export const formatDisplayWorkTitle = (value: string): string => {
 	const match = trimmed.match(TRAILING_ARTICLE_PATTERN);
 	if (!match?.groups) return trimmed;
 
-	const body = lowercaseLeadingCharacter(match.groups.body.trim());
+	// Al anteponer el artículo, los nombres propios mantienen su mayúscula.
+	const original = match.groups.body.trim();
+	const body = /^(?:Apolo deseado|Silvas y Ayalas)$/u.test(original)
+		? original
+		: lowercaseLeadingCharacter(original);
 	const article = normalizeArticle(match.groups.article);
 	const suffix = match.groups.suffix ?? '';
 

@@ -142,19 +142,12 @@
 		formatPrefixedDisplayWorkTitleHtml(translateText(data.locale, 'Texto digital de'), data.work.title)
 	);
 	const downloadBaseFilename = $derived(data.biteso.id || data.work.slug || 'texto-biteso');
-	const citationPlainText = $derived(
-		data.citation
-			.replace(/<[^>]+>/g, '')
-			.replace(/&nbsp;/g, ' ')
-			.replace(/\s+/g, ' ')
-			.trim()
-	);
 	const buildDownloadedTxt = (text: string): string => {
 		const lines = [
 			'Gracias por descargar este texto de BITESO.',
 			'Si utilizas este texto en una publicación, trabajo académico o material docente, por favor cita la siguiente referencia:',
 			'',
-			citationPlainText,
+			data.citationPlainText,
 			''
 		];
 		if (hasPublishedOn) {

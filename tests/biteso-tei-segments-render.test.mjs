@@ -4,16 +4,16 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import test from 'node:test';
 import { load } from 'cheerio';
-import { createServer } from 'vite';
+import { createServer, normalizePath } from 'vite';
 
 const root = process.env.BITESO_TEST_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('TEI shared pages have distinct anchors and logical segments claim no page number', async () => {
 	const candidate = process.env.BITESO_UI_CANDIDATE;
-	const server = await createServer({ root, server: { middlewareMode: true }, appType: 'custom',
+	const server = await createServer({ root, server: { middlewareMode: true, hmr: false }, appType: 'custom',
 		plugins: [{ name: 'biteso-candidate', enforce: 'pre', async load(id) {
 			// Leave Svelte's virtual CSS subrequests to its own loader.
-			if (id === path.join(root, 'src/routes/biteso/[id]/+page.svelte')) {
+			if (id === normalizePath(path.join(root, 'src/routes/biteso/[id]/+page.svelte'))) {
 				// SSR renders closed navigation by default. Open the fixture's groups
 				// through initial state so its real href generation is exercised.
 				const source = await readFile(candidate || id.split('?')[0], 'utf8');

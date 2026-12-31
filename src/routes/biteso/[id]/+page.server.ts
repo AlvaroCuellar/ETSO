@@ -1,6 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { setPublicCatalogCacheHeaders } from '$lib/server/cache-control';
 import { localizePath } from '$lib/i18n';
+import { updateBitesoTei } from '$lib/server/biteso-tei';
 import { getWorkResultPresentation } from '$lib/server/work-result-presentation';
 import {
 	buildBitesoCitation,
@@ -15,6 +16,10 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
 	const biteso = await getBitesoBySlug(params.id);
 	if (!biteso) {
+		// El enlace de los XML descargados antes de corregir el título sigue siendo citable.
+		if (params.id === 'el-pecador-convertido-en-el-angel-de-la-guarda') {
+			redirect(308, localizePath('/biteso/el-pecador-convertido-por-el-angel-de-su-guarda', locals.locale));
+		}
 		const bitesoWork = await getBitesoWorkBySlug(params.id);
 		if (bitesoWork) {
 			throw error(
@@ -38,9 +43,15 @@ export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
 	const canonicalUrl = `https://etso.es/biteso/${biteso.id}`;
 	const citation = buildBitesoCitation({
 		bitesoNombre: biteso.bitesoNombre,
+		revisores: biteso.bitesoRevisores,
 		title: work.title,
 		canonicalUrl
 	});
+
+	const downloads = biteso.tei?.downloads;
+	if (downloads?.teiXml) {
+		downloads.teiXml = updateBitesoTei(downloads.teiXml, citation);
+	}
 
 	setPublicCatalogCacheHeaders(setHeaders);
 	const presentation = await getWorkResultPresentation(work);
@@ -48,7 +59,8 @@ export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
 		biteso,
 		work: presentation.work,
 		resultAuthors: presentation.resultAuthors,
-		citation,
+		citation: citation.html,
+		citationPlainText: citation.text,
 		canonicalUrl,
 		publishedOn: work.bitesoPublishedOn ?? ''
 	};

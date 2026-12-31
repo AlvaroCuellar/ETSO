@@ -7,6 +7,7 @@ import {
 	getBitesoCreditsByWorkId,
 	getBitesoWorkBySlug
 } from '$lib/server/catalog-runtime';
+import { streamBitesoTei } from '$lib/server/biteso-tei';
 import { streamPrivateTextByTextKey } from '$lib/server/r2-private';
 import type { RequestHandler } from './$types';
 
@@ -16,14 +17,7 @@ const formats = {
 	tei: { extension: 'tei.xml', type: 'application/tei+xml' }
 };
 
-const txtPreamble = async (work: CatalogWork, slug: string, locale: string) => {
-	const canonicalUrl = `https://etso.es/biteso/${slug}`;
-	const { nombre } = await getBitesoCreditsByWorkId(work.id);
-	const citation = buildBitesoCitation({ bitesoNombre: nombre, title: work.title, canonicalUrl })
-		.replace(/<[^>]+>/g, '')
-		.replace(/&nbsp;/g, ' ')
-		.replace(/\s+/g, ' ')
-		.trim();
+const txtPreamble = (work: CatalogWork, citation: string, canonicalUrl: string, locale: string) => {
 	const lines = [
 		'Gracias por descargar este texto de BITESO.',
 		'Si utilizas este texto en una publicación, trabajo académico o material docente, por favor cita la siguiente referencia:',
@@ -65,11 +59,16 @@ export const GET: RequestHandler = async ({ params: { id, tipo }, locals }) => {
 	if (tipo !== 'lectura') {
 		headers.set('content-disposition', `attachment; filename="${id}.${extension}"`);
 	}
-	const preamble = tipo === 'txt' ? await txtPreamble(work, id, locals.locale) : null;
 	const stream = await streamPrivateTextByTextKey(`${work.id}.${extension}`);
 	if (!stream) error(404, 'Archivo BITESO no disponible');
-	if (!preamble) return new Response(stream, { headers });
+	if (tipo === 'lectura') return new Response(stream, { headers });
 
+	const canonicalUrl = `https://etso.es/biteso/${id}`;
+	const { nombre, revisores } = await getBitesoCreditsByWorkId(work.id);
+	const citation = buildBitesoCitation({ bitesoNombre: nombre, revisores, title: work.title, canonicalUrl });
+	if (tipo === 'tei') return new Response(streamBitesoTei(stream, citation), { headers });
+
+	const preamble = txtPreamble(work, citation.text, canonicalUrl, locals.locale);
 	const body = stream.pipeThrough(
 		new TransformStream<Uint8Array, Uint8Array>({
 			start(controller) {

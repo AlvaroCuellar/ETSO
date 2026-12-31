@@ -3724,18 +3724,33 @@ const resolveBitesoCitationAuthor = (bitesoNombre: string): string => {
 
 interface BitesoCitationInput {
 	bitesoNombre: string;
+	revisores?: string[];
 	title: string;
 	canonicalUrl: string;
 }
 
 export const buildBitesoCitation = ({
 	bitesoNombre,
+	revisores = [],
 	title,
 	canonicalUrl
-}: BitesoCitationInput): string => {
-	const author = resolveBitesoCitationAuthor(bitesoNombre);
+}: BitesoCitationInput) => {
+	const library = bibliographySource.entriesByKey['biteso-web'];
+	const lead = `${resolveBitesoCitationAuthor(bitesoNombre)}. Texto digital de `;
 	const displayTitle = formatDisplayWorkTitle(title);
-	return `${escapeHtml(author)}. Texto digital de <i>${escapeHtml(displayTitle)}</i>. BITESO, 2026. URL: ${escapeHtml(canonicalUrl)}.`;
+	const reviewers = revisores.map((name) => name.replace(/^([^,]+),\s*(.+)$/, '$2 $1'));
+	const review = reviewers.length ? `Revisión de ${reviewers.join(' y ')}. ` : '';
+	const tail = `. ${review}${library.title}, ${library.details}. URL: ${canonicalUrl}.`;
+	const marked = (open: string, close: string) =>
+		escapeHtml(lead) + open + escapeHtml(displayTitle) + close + escapeHtml(tail);
+	return {
+		canonicalUrl,
+		reviewers,
+		title: displayTitle,
+		text: lead + displayTitle + tail,
+		html: marked('<i>', '</i>'),
+		tei: (prefix: string) => marked(`<${prefix}title level="a">`, `</${prefix}title>`)
+	};
 };
 
 export const getInformeBibliographyByInformeId = (

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import BookOpen from 'lucide-svelte/icons/book-open';
+	import Search from 'lucide-svelte/icons/search';
 	import ArrowUpRight from 'lucide-svelte/icons/arrow-up-right';
 
 	type DesktopOffset = 'up' | 'down' | 'none';
@@ -20,6 +22,15 @@
 		ariaLabel = undefined,
 		desktopOffset = 'none'
 	}: Props = $props();
+
+	// Follow the edges of the original icons with one pen. A separator
+	// marks a short return along an already drawn segment, without lifting it.
+	const route = $derived(Icon === BookOpen
+		? 'M12 21a3 3 0 0 0-3-3H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4a4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3V7'
+		: Icon === Search
+		? 'M21 21L16.657 16.657A8 8 0 1 0 5.343 5.343A8 8 0 1 0 16.657 16.657'
+		: 'M2 22L5.293 18.707A1 1 0 0 1 5 18V11.328A2 2 0 0 1 5.586 9.914L11.75 3.75A6 6 0 0 1 20.24 12.24L14.086 18.412A2 2 0 0 1 12.67 19H6A1 1 0 0 1 5.293 18.707L9 15H17.49|H9|L16 8'
+	);
 
 	const valueId = $props.id();
 	const formatter = new Intl.NumberFormat('es-ES');
@@ -52,6 +63,12 @@
 	const fullValue = $derived(target === null ? String(value) : formatter.format(target));
 </script>
 
+{#snippet illustration()}
+	<Icon class="stat-drawing">
+		<path data-hero-line={route} display="none" />
+	</Icon>
+{/snippet}
+
 {#if href}
 	<a
 		href={href}
@@ -61,7 +78,7 @@
 	>
 		<div class="flex w-full items-start justify-between gap-3">
 			<div data-hero-icon class="inline-flex h-[2.2rem] w-[2.2rem] items-center justify-center text-text-accent-purple" aria-hidden="true">
-				<Icon class="stat-drawing" />
+				{@render illustration()}
 			</div>
 			<ArrowUpRight
 				class="h-[1.05rem] w-[1.05rem] text-text-soft transition group-hover:text-brand-blue group-focus-visible:text-brand-blue"
@@ -77,7 +94,7 @@
 {:else}
 	<article class={`${cardBaseClass} ${offsetClass(desktopOffset)}`.trim()}>
 		<div data-hero-icon class="inline-flex h-[2.2rem] w-[2.2rem] items-center justify-center text-text-accent-purple" aria-hidden="true">
-			<Icon class="stat-drawing" />
+			{@render illustration()}
 		</div>
 		<div class="min-w-0">
 			<div data-hero-count={target} class="w-full max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(1.55rem,8vw,2.35rem)] leading-none font-bold text-brand-blue-dark" aria-hidden="true"><span>{fullValue}</span></div>

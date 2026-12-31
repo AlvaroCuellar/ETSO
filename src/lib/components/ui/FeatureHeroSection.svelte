@@ -94,6 +94,8 @@
 
 <style>
 	/* Without motion the original markup shows the complete, accessible result. */
+	section:global([data-hero-phase="drawing"]) :global([data-hero-icon] svg > :not([data-hero-line])) { display: none; }
+	section:global([data-hero-phase="drawing"]) :global([data-hero-line]) { display: inline; }
 	section:global([data-hero-phase="waiting"]) :global([data-hero-icon]) { visibility: hidden; }
 	section:global([data-hero-phase]) :global([data-hero-count]) { position: relative; }
 	section:global([data-hero-phase]) :global([data-hero-count] > span) { opacity: 0; }

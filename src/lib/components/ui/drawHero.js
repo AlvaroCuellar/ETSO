@@ -33,17 +33,42 @@ export default function drawHero(section) {
 		try {
 			section.dataset.heroPhase = 'drawing';
 			const startTime = Number(document.timeline.currentTime ?? performance.now());
-			const shapes = section.querySelectorAll('[data-hero-icon] :is(circle,line,path,polyline,rect)');
-			for (const shape of shapes) {
-				const length = /** @type {SVGGeometryElement} */ (shape).getTotalLength() + 1;
-				const strokeDasharray = length + ' ' + length;
-				const opacity = shape.hasAttribute('data-small') ? 0 : 1;
-				const animation = shape.animate([
-					{ strokeDasharray, strokeDashoffset: length, fillOpacity: 0, opacity },
-					{ strokeDasharray, strokeDashoffset: 0, fillOpacity: 1, opacity: 1 }
-				], { duration, easing: 'cubic-bezier(.27,.18,.23,.95)', fill: 'backwards' });
+			// A single connected path per figure. Move faster where the pen
+			// retraces an existing line to reach the next branch.
+			const lines = /** @type {NodeListOf<SVGPathElement>} */ (section.querySelectorAll('[data-hero-line]'));
+			for (const line of lines) {
+				const parts = (line.dataset.heroLine || '').split('|');
+				let path = '';
+				let length = 0;
+				let weight = 0;
+				const points = [{ length, weight }];
+				for (const [i, part] of parts.entries()) {
+					path += part;
+					line.setAttribute('d', path);
+					const end = line.getTotalLength();
+					weight += (end - length) * (i % 2 ? 0.045 : 1);
+					length = end;
+					points.push({ length, weight });
+				}
+				const chest = line.closest('svg')?.querySelector('[data-hero-finish]');
+				const span = chest ? duration - 200 : duration;
+				const dash = length + 0.01;
+				const frames = points.map(p => ({
+					strokeDasharray: dash + ' ' + dash,
+					strokeDashoffset: dash - p.length,
+					offset: p.weight / weight
+				}));
+				const animation = line.animate(frames, {
+					duration: span, easing: 'cubic-bezier(.27,.18,.23,.95)', fill: 'both'
+				});
 				animations.push(animation);
 				animation.startTime = startTime;
+				if (chest) {
+					const color = chest.animate([{ opacity: 0 }, { opacity: 1 }],
+						{ delay: span, duration: duration - span, fill: 'both' });
+					animations.push(color);
+					color.startTime = startTime;
+				}
 			}
 			/** @param {number} now */
 			function tick(now) {

@@ -24,7 +24,7 @@ test('La referencia general, el BibTeX, la copia y el TXT usan el título de la 
 	assert.ok(entry.text.includes(library));
 	assert.ok(entry.bibtex.includes(library));
 	assert.equal(citation.text, 'A & B. Texto digital de El Apolo deseado. Revisión de Sergio Rodríguez Nicolás. ' +
-		library + ', 2026. URL: ' + input.canonicalUrl + '.');
+		library + ', 2026-2027. URL: ' + input.canonicalUrl + '.');
 	assert.equal(load(citation.html).text(), citation.text);
 	assert.equal(load(citation.html)('i').text(), 'El Apolo deseado');
 	assert.ok(citation.html.includes('A &amp; B'));
@@ -35,7 +35,7 @@ test('La cita respeta los nombres propios y omite la revisión cuando no consta'
 		const { html, text } = buildBitesoCitation({ ...input, title, revisores: [] });
 		assert.equal(load(html)('i').text(), expected);
 		assert.equal(load(html).text(), text);
-		assert.equal(text, `A & B. Texto digital de ${expected}. ${library}, 2026. URL: ${input.canonicalUrl}.`);
+		assert.equal(text, `A & B. Texto digital de ${expected}. ${library}, 2026-2027. URL: ${input.canonicalUrl}.`);
 	}
 });
 

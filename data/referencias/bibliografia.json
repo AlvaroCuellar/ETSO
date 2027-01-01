@@ -5,7 +5,7 @@
 			"author": "Cuéllar, Álvaro y Germán Vega García-Luengos",
 			"authors": ["Cuéllar, Álvaro", "Vega García-Luengos, Germán"],
 			"title": "ETSO: Estilometría aplicada al Teatro del Siglo de Oro",
-			"details": "2017-2026",
+			"details": "2017-2027",
 			"publisher": "Recurso web",
 			"url": "http://etso.es/"
 		},
@@ -14,7 +14,7 @@
 			"author": "Cuéllar, Álvaro y Germán Vega García-Luengos",
 			"authors": ["Cuéllar, Álvaro", "Vega García-Luengos, Germán"],
 			"title": "TEXORO: Textos del Siglo de Oro",
-			"details": "2022-2026",
+			"details": "2022-2027",
 			"publisher": "Recurso web",
 			"url": "http://etso.es/texoro"
 		},
@@ -23,7 +23,7 @@
 			"author": "Cuéllar, Álvaro y Germán Vega García-Luengos",
 			"authors": ["Cuéllar, Álvaro", "Vega García-Luengos, Germán"],
 			"title": "BITESO: Biblioteca Textual Siglo de Oro",
-			"details": "2026",
+			"details": "2026-2027",
 			"publisher": "Recurso web",
 			"url": "http://etso.es/biteso"
 		},
@@ -32,7 +32,7 @@
 			"author": "Cuéllar, Álvaro y Germán Vega García-Luengos",
 			"authors": ["Cuéllar, Álvaro", "Vega García-Luengos, Germán"],
 			"title": "Red 3D: red estilométrica de obras del Teatro del Siglo de Oro",
-			"details": "2026",
+			"details": "2026-2027",
 			"publisher": "Recurso web",
 			"url": "http://etso.es/red-obras"
 		},

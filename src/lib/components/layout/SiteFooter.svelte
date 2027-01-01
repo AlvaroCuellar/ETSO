@@ -132,7 +132,7 @@
 
 		<div class="mt-8 border-t border-white/16 pt-6 text-center text-[0.84rem] text-white/80">
 			<p class="m-0">
-				&copy; 2026 ETSO ·
+				&copy; 2027 ETSO ·
 				<a class="text-white/90 underline transition hover:text-white" href={localizePath('/licencias', locale)}>{translations.footer.contentLicenses}</a>
 				{translations.footer.and}
 				<a class="text-white/90 underline transition hover:text-white" href={localizePath('/privacidad', locale)}>{translations.footer.privacy}</a>

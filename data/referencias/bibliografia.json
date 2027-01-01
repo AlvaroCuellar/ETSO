@@ -18,6 +18,14 @@
 			"publisher": "Recurso web",
 			"url": "http://etso.es/texoro"
 		},
+		"cuellar-2026-cofre-texoro": {
+			"entryType": "dataset",
+			"author": "Cuéllar, Álvaro",
+			"year": "2026",
+			"title": "COFRE del TEXORO: corpus de frecuencias léxicas de la literatura del Siglo de Oro",
+			"publisher": "Zenodo",
+			"doi": "10.5281/zenodo.23771582"
+		},
 		"biteso-web": {
 			"entryType": "webpage",
 			"author": "Cuéllar, Álvaro y Germán Vega García-Luengos",
@@ -1719,6 +1727,13 @@
 					"title": "TEXORO",
 					"entryKeys": [
 						"texoro-web"
+					]
+				},
+				{
+					"id": "cofre",
+					"title": "COFRE del TEXORO",
+					"entryKeys": [
+						"cuellar-2026-cofre-texoro"
 					]
 				},
 				{

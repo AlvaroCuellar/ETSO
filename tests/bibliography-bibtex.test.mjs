@@ -22,6 +22,13 @@ test('Cómo citarnos conserva las fórmulas españolas y exporta cada autor por 
 		}
 		assert.match(entries.get('etso-web').bibtex, /author = \{Cuéllar, Álvaro and Vega García-Luengos, Germán\}/);
 		assert.match(entries.get('cuellar-ulla-vega-2027-infante-aragon').bibtex, / and Ulla Lorenzo, Alejandra and /);
+		const sections = getComoCitarnosBibliography().sections;
+		const idx = sections.findIndex(section => section.id === 'cofre');
+		assert.deepEqual(sections.slice(idx - 1, idx + 2).map(s => s.id), ['texoro', 'cofre', 'biteso']);
+		const cofre = entries.get('cuellar-2026-cofre-texoro');
+		assert.ok(cofre.text.includes('10.5281/zenodo.23771582'));
+		assert.ok(cofre.bibtex.includes('doi = {10.5281/zenodo.23771582}'));
+		assert.ok(cofre.bibtex.includes('author = {Cuéllar, Álvaro}'));
 		const coloso = entries.get('cuellar-2023-coloso-espanol');
 		assert.match(coloso.text, /^Cuéllar, Álvaro \(coord\.\)/);
 		assert.match(coloso.bibtex, /note = \{Coordinación de Álvaro Cuéllar\}/);

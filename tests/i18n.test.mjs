@@ -1,37 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, extname, resolve } from 'node:path';
+import { loadSourceModule, projectRoot } from './source-module.mjs';
+import { resolve } from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { load as parseHtml } from 'cheerio';
 import ts from 'typescript';
-
-const projectRoot = fileURLToPath(new URL('..', import.meta.url));
-const modules = new Map();
-
-// Execute the real TypeScript modules with SvelteKit's $lib alias, without a build.
-function loadSourceModule(filename) {
-	const file = extname(filename) ? filename : `${filename}.ts`;
-	if (modules.has(file)) return modules.get(file).exports;
-	const module = { exports: {} };
-	modules.set(file, module);
-	const nodeRequire = createRequire(file);
-	const requireSource = (specifier) => {
-		if (specifier.startsWith('$lib/')) {
-			return loadSourceModule(resolve(projectRoot, 'src/lib', specifier.slice(5)));
-		}
-		if (specifier.startsWith('.')) return loadSourceModule(resolve(dirname(file), specifier));
-		return nodeRequire(specifier);
-	};
-	const { outputText } = ts.transpileModule(readFileSync(file, 'utf8'), {
-		compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
-	});
-	new Function('exports', 'require', 'module', '__filename', '__dirname', outputText)(
-		module.exports, requireSource, module, file, dirname(file)
-	);
-	return module.exports;
-}
 
 const { SUPPORTED_LOCALES, literalTranslations, translateText } = loadSourceModule(
 	resolve(projectRoot, 'src/lib/i18n.ts')
@@ -267,7 +240,7 @@ test('interpreted TEXORO queries translate filters and variable proximity distan
 		assert.ok(filterText.includes('¡Ay, verdades, que en amor…!'));
 		assert.ok(filterText.includes('Miguel de Cervantes Saavedra'));
 		assert.ok(filterText.includes(t('Limitar a obras ')), locale);
-		assert.ok(filterText.includes(t('atribución tradicional a ')), locale);
+		assert.ok(filterText.includes(t('con atribución tradicional a ')), locale);
 		if (locale !== 'es') assert.ok(Object.hasOwn(literalTranslations[locale], 'Limitar a obras '), locale);
 	}
 });
@@ -310,6 +283,80 @@ test('language choice survives blocked storage and cleared storage restores brow
  }
 });
 
+const titleExample = 'Ejemplos: «cada paso peligro» o «verdades amor»';
+const searchExamples = [
+	'Ejemplos: amor | amor constante | am*',
+	'Ej: honra | honra constante | desdich?',
+	'Ej: La dama boba, Don Gil de las calzas verdes...',
+	'Ej: La dama boba, comedia, Lope...',
+	'Ej: La monja alférez, El castigo sin venganza...',
+	'Ej: Lope de Vega, Moreto, Ruiz de Alarcón...',
+	'Ej: Lope, congreso, edición, Alarcón...',
+	titleExample
+];
+const alternatives = {
+	en: /or/, fr: /ou/, pt: /ou/, it: /o/, de: /oder/,
+	zh: /或/, ja: /または|あるいは|もしくは|又は/, ko: /또는|혹은|이나/, ru: /или/, ar: /أو/
+};
+
+for (const locale of SUPPORTED_LOCALES.filter((language) => language !== 'es')) {
+	test(`${locale}: translated search hints keep the literal Spanish search terms`, () => {
+		const html = searchExamples.map((source) => `<input placeholder="${source}">`).join('');
+		const $ = parseHtml(localizeHtml(html, locale));
+		searchExamples.forEach((source, index) => {
+			const hint = translateText(locale, source);
+			assert.equal($('input').eq(index).attr('placeholder'), hint);
+			assert.notEqual(hint, source);
+			if (source === titleExample) {
+				const match = hint.match(/cada paso peligro(.+?)verdades amor/u);
+				assert.ok(match, hint);
+				assert.match(match[1], alternatives[locale]);
+			} else {
+				assert.ok(hint.includes(source.slice(source.indexOf(': ') + 2)), hint);
+			}
+		});
+	});
+
+	test(`${locale}: occurrence labels translate while highlighted text and queries remain intact`, () => {
+		const html = '<article><h3>Ocurrencias</h3>' +
+			'<p data-i18n-skip>Texto <mark>Ocurrencias</mark> de amor constante</p>' +
+			'<button><span data-i18n-skip>Ocurrencias</span></button></article>';
+		const $ = parseHtml(localizeHtml(html, locale));
+		assert.notEqual($('h3').text(), 'Ocurrencias');
+		assert.equal($('h3').text(), translateText(locale, 'Ocurrencias'));
+		assert.equal($('p').text(), 'Texto Ocurrencias de amor constante');
+		assert.equal($('button').text(), 'Ocurrencias');
+	});
+}
+
+test('all interface dictionaries have the same keys and preserve interpolation variables', () => {
+	const expected = Object.keys(literalTranslations.en).sort();
+	const variables = (text) => (text.match(/\{\w+\}/g) ?? []).sort();
+	for (const [locale, dictionary] of Object.entries(literalTranslations)) {
+		assert.deepEqual(Object.keys(dictionary).sort(), expected, locale);
+		for (const [key, value] of Object.entries(dictionary)) {
+			assert.deepEqual(variables(value), variables(key), locale + ': ' + key);
+		}
+	}
+});
+
+test('occurrence counts reflect language-specific plurals and ranges', () => {
+	const { resultTextByLocale } = loadSourceModule(resolve(projectRoot, 'src/lib/search/result-text.ts'));
+	const count = (locale, n) => resultTextByLocale[locale].occurrences(
+		new Intl.NumberFormat(locale).format(n), new Intl.PluralRules(locale).select(n)
+	);
+	assert.deepEqual(Object.keys(resultTextByLocale).sort(), [...SUPPORTED_LOCALES].sort());
+	assert.equal(count('es', 1), '1 ocurrencia');
+	assert.equal(count('it', 0), '0 occorrenze');
+	assert.equal(count('it', 1), '1 occorrenza');
+	assert.equal(count('it', 3), '3 occorrenze');
+	assert.equal(count('ru', 21), '21 вхождение');
+	assert.equal(count('ru', 22), '22 вхождения');
+	assert.equal(count('ru', 25), '25 вхождений');
+	assert.equal(count('ar', 2), 'موضعان');
+	assert.equal(resultTextByLocale.it.occurrencePosition('12–15', '300', true), 'parole 12–15 di 300');
+});
+
 test('home and report counters are translated before formatting in every language', () => {
 	const home = readFileSync(resolve(projectRoot, 'src/routes/+page.svelte'), 'utf8');
 	const report = readFileSync(resolve(projectRoot, 'src/routes/informes/[id]/+page.svelte'), 'utf8');
@@ -325,5 +372,16 @@ test('home and report counters are translated before formatting in every languag
 			assert.deepEqual(fields(text), fields(template), locale);
 			for (const key of fields(text)) assert.ok(stats[key] > 0, key);
 		}
+	}
+});
+
+test('historical genres, document types and search controls use their own labels', () => {
+	const { translateGenre } = loadSourceModule(resolve(projectRoot, 'src/lib/i18n-genres.ts'));
+	assert.equal(translateText('it', 'Consulta'), 'Ricerca');
+	assert.equal(translateGenre('it', 'Consulta'), 'Parere consultivo');
+	assert.equal(translateGenre('it', 'Soneto'), 'Sonetto');
+	for (const locale of SUPPORTED_LOCALES) {
+		assert.equal(translateGenre(locale, 'Comedia'), 'Comedia');
+		assert.equal(translateGenre(locale, 'Entremés'), 'Entremés');
 	}
 });

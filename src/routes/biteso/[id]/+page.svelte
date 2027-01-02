@@ -8,7 +8,7 @@
 	import SeoHead from '$lib/components/seo/SeoHead.svelte';
 	import InlineActionButton from '$lib/components/ui/InlineActionButton.svelte';
 	import WorkMetadataCard from '$lib/components/ui/WorkMetadataCard.svelte';
-	import { DEFAULT_LOCALE, literalTranslations, translateText } from '$lib/i18n';
+	import { formatMessage, translateText } from '$lib/i18n';
 	import { formatPublicationDate } from '$lib/resource-publication-dates';
 	// Importar aquí el futuro logo de BITESO cuando esté disponible.
 	// import bitesoLogo from '$lib/assets/logos/biteso.png';
@@ -101,6 +101,7 @@
 		ru: { margin: 'Дополнение на полях', other: 'Дополнение' },
 		ar: { margin: 'إضافة في الهامش', other: 'إضافة' }
 	};
+	const localizeLiteral = (value: string): string => translateText(data.locale, value);
 	const displayWorkTitle = $derived.by(() => formatDisplayWorkTitle(data.work.title));
 	const displayBitesoTitle = $derived.by(() => `${translateText(data.locale, 'Texto digital de')} ${displayWorkTitle}`);
 	const publicationDateLabel = $derived.by(() => {
@@ -144,17 +145,17 @@
 	const downloadBaseFilename = $derived(data.biteso.id || data.work.slug || 'texto-biteso');
 	const buildDownloadedTxt = (text: string): string => {
 		const lines = [
-			'Gracias por descargar este texto de BITESO.',
-			'Si utilizas este texto en una publicación, trabajo académico o material docente, por favor cita la siguiente referencia:',
+			localizeLiteral('Gracias por descargar este texto de BITESO.'),
+			localizeLiteral('Si utilizas este texto en una publicación, trabajo académico o material docente, por favor cita la siguiente referencia:'),
 			'',
 			data.citationPlainText,
 			''
 		];
 		if (hasPublishedOn) {
-			lines.push(`Fecha de publicación: ${formattedPublishedOn}`, '');
+			lines.push(`${publicationDateLabel}: ${formattedPublishedOn}`, '');
 		}
 		lines.push(
-			'Texto descargado desde ETSO / BITESO.',
+			localizeLiteral('Texto descargado desde ETSO / BITESO.'),
 			data.canonicalUrl,
 			'',
 			'----------------------------------------',
@@ -351,11 +352,13 @@
 	};
 	const isLogicalTeiSegment = (page: TeiPageLocation): boolean =>
 		!page.n && !page.folio && !page.facs && !page.pdfPage && !page.image;
+	const jornadaLabel = (page: TeiPageLocation): string =>
+		page.jornada?.label || formatMessage(data.locale, 'Jornada {n}', { n: page.jornada?.n ?? '' }).trim();
 	const formatTeiPageLabel = (page: TeiPageLocation, index: number, _compact = false): string => {
 		if (isLogicalTeiSegment(page)) {
-			return page.jornada?.label || (page.jornada?.n ? `Jornada ${page.jornada.n}` : 'Texto');
+			return page.jornada?.label || page.jornada?.n ? jornadaLabel(page) : localizeLiteral('Texto');
 		}
-		return `Pag. ${page.n || page.folio || index + 1}`;
+		return formatMessage(data.locale, 'Pág. {n}', { n: page.n || page.folio || index + 1 });
 	};
 	const teiPageAnchorIds = $derived.by(() => {
 		const pages = readingPages;
@@ -409,7 +412,7 @@
 				if (jornadaId && jornadaId !== lastJornadaId) {
 					marks.push({
 						id: formatJornadaAnchorId(page, index),
-						label: page.jornada?.label || `Jornada ${page.jornada?.n ?? ''}`.trim(),
+						label: jornadaLabel(page),
 						type: 'jornada'
 					});
 					lastJornadaId = jornadaId;
@@ -441,7 +444,7 @@
 					currentGroup = {
 						id: 'tei-pages-without-jornada',
 						anchorId: pageMark.id,
-						label: isLogicalTeiSegment(page) ? 'Texto' : 'Páginas',
+						label: localizeLiteral(isLogicalTeiSegment(page) ? 'Texto' : 'Páginas'),
 						pages: []
 					};
 					groups.push(currentGroup);
@@ -454,7 +457,7 @@
 				currentGroup = {
 					id: jornadaId,
 					anchorId: formatJornadaAnchorId(page, index),
-					label: page.jornada?.label || `Jornada ${page.jornada?.n ?? ''}`.trim(),
+					label: jornadaLabel(page),
 					pages: []
 				};
 				groups.push(currentGroup);
@@ -491,8 +494,6 @@
 	let correctionTextarea = $state<HTMLTextAreaElement | null>(null);
 	let lastCorrectionAlertMessage = '';
 	const correctionFeedback = $derived(form?.correctionProposal);
-	const localizeLiteral = (value: string): string =>
-		data.locale === DEFAULT_LOCALE ? value : (literalTranslations[data.locale]?.[value] ?? value);
 
 	const openCorrectionForm = async (): Promise<void> => {
 		lastCorrectionAlertMessage = '';
@@ -630,10 +631,10 @@
 			<LegalCard label="Licencia">
 				{#if data.work.id === 'TEXTOR_Epitheta_1607'}
 					<p>
-						Texto latino de <a href="https://github.com/nevenjovanovic/camena-neolatinlit/tree/771bb7f96826dfacdd920e48b8dfb2c33c52efe7/thesaurus">CAMENA Heidelberg–Mannheim</a>,
-						Ruediger Niehl, Reinhard Gruhl y Neven Jovanović
+						Texto latino de <a data-i18n-skip href="https://github.com/nevenjovanovic/camena-neolatinlit/tree/771bb7f96826dfacdd920e48b8dfb2c33c52efe7/thesaurus">CAMENA Heidelberg–Mannheim</a>,
+						<span data-i18n-skip>Ruediger Niehl, Reinhard Gruhl</span> {localizeLiteral('y')} <span data-i18n-skip>Neven Jovanović</span>
 						(<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>).
-						Adaptación y traducción automática al castellano bajo
+						<span>Adaptación y traducción automática al castellano bajo</span>
 						<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
 					</p>
 				{:else}
@@ -718,7 +719,7 @@
 										download
 										data-sveltekit-reload
 										class="rounded-[6px] px-3 py-2 text-left text-text-main hover:bg-surface-soft hover:text-brand-blue-dark"
-									>{format.toUpperCase()} completo</a>
+									>{localizeLiteral(format === 'tei' ? 'TEI completo' : 'TXT completo')}</a>
 								{/each}
 							{:else if data.biteso.tei}
 								<button
@@ -795,7 +796,7 @@
 						}`}
 						role="status"
 					>
-						{correctionFeedback.message}
+						{localizeLiteral(correctionFeedback.message)}
 					</p>
 				{/if}
 
@@ -910,7 +911,7 @@
 								<button
 									type="button"
 									class={navGroupButtonClass(group.id)}
-									aria-label={isTeiNavigationGroupOpen(group.id) ? 'Plegar páginas' : 'Desplegar páginas'}
+									aria-label={localizeLiteral(isTeiNavigationGroupOpen(group.id) ? 'Plegar páginas' : 'Desplegar páginas')}
 									aria-expanded={isTeiNavigationGroupOpen(group.id)}
 									aria-controls={`tei-nav-group-${group.id}`}
 									onclick={() => toggleTeiNavigationGroup(group.id)}
@@ -967,7 +968,7 @@
 						<p role="alert">
 							No se ha podido cargar el texto completo.
 							<button type="button" class="underline" onclick={() => retry++}>Volver a intentar</button>
-							o <a data-sveltekit-reload download href={'/biteso/' + data.biteso.id + '/archivo/txt'}>descargar el TXT</a>.
+							{localizeLiteral('o')} <a data-sveltekit-reload download href={'/biteso/' + data.biteso.id + '/archivo/txt'}>descargar el TXT</a>.
 						</p>
 					{/if}
 					{#each readingPages as page, pageIndex}
@@ -980,7 +981,7 @@
 								{page.jornada?.label}
 							</h2>
 						{/if}
-						<section id={formatTeiPageAnchorId(page, pageIndex)} class="grid scroll-mt-28 gap-3" class:poliantea={streamed} data-i18n-skip={streamed ? '' : undefined}>
+						<section id={formatTeiPageAnchorId(page, pageIndex)} class="grid scroll-mt-28 gap-3" class:poliantea={streamed} data-i18n-skip>
 							<h3 class="mt-8 mb-1 font-ui text-[0.82rem] font-bold uppercase tracking-[0.08em] text-text-accent-purple">
 								{formatTeiPageLabel(page, pageIndex)}
 							</h3>
@@ -1073,7 +1074,7 @@
 					<button
 						type="button"
 						class={navGroupButtonClass(group.id)}
-						aria-label={isTeiNavigationGroupOpen(group.id) ? 'Plegar páginas' : 'Desplegar páginas'}
+						aria-label={localizeLiteral(isTeiNavigationGroupOpen(group.id) ? 'Plegar páginas' : 'Desplegar páginas')}
 						aria-expanded={isTeiNavigationGroupOpen(group.id)}
 						aria-controls={`tei-mobile-nav-group-${group.id}`}
 						onclick={() => toggleTeiNavigationGroup(group.id)}
@@ -1123,7 +1124,7 @@
 <button
 	type="button"
 	class="shadow-strong hover:bg-brand-blue-dark focus-visible:ring-brand-blue-dark fixed right-6 bottom-6 z-50 grid h-12 w-12 place-items-center rounded-full bg-brand-blue text-white transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none lg:hidden"
-	aria-label={isMobileMenuOpen ? 'Cerrar navegación de jornadas' : 'Abrir navegación de jornadas'}
+	aria-label={localizeLiteral(isMobileMenuOpen ? 'Cerrar navegación del texto' : 'Abrir navegación del texto')}
 	aria-expanded={isMobileMenuOpen}
 	onclick={() => (isMobileMenuOpen = !isMobileMenuOpen)}
 >

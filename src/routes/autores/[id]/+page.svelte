@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { translateGenre } from '$lib/i18n-genres';
 	import WorksTable from '$lib/components/search/WorksTable.svelte';
 	import Breadcrumbs from '$lib/components/ui/Breadcrumbs.svelte';
 	import PageHero from '$lib/components/ui/PageHero.svelte';
@@ -6,7 +7,7 @@
 	import autorBg from '$lib/assets/heros/autor-bg.jpg';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { onDestroy, untrack } from 'svelte';
-	import { localizePath, translateText } from '$lib/i18n';
+	import { formatMessage, localizePath, translateText } from '$lib/i18n';
 	import type { ObraTableRow } from '$lib/domain/catalog';
 
 	import type { PageData } from './$types';
@@ -16,18 +17,19 @@
 	let { data }: { data: PageData } = $props();
 	const seoDescription = $derived.by(() => {
 		const total = data.metrics.relatedAny;
+		const name = data.author.id === 'desconocido' ? translateText(data.locale, data.author.name) : data.author.name;
 		const descriptions = {
-			es: `${data.author.name}: ficha de autoría en ETSO con ${total} ${total === 1 ? 'obra relacionada' : 'obras relacionadas'} en Examen de autorías.`,
-			en: `${data.author.name}: authorship record in ETSO with ${total} related ${total === 1 ? 'work' : 'works'} in Examen de autorías.`,
-			fr: `${data.author.name} : fiche d’auteur dans ETSO avec ${total} ${total === 1 ? 'œuvre liée' : 'œuvres liées'} dans Examen de autorías.`,
-			pt: `${data.author.name}: ficha de autoria no ETSO com ${total} ${total === 1 ? 'obra relacionada' : 'obras relacionadas'} em Examen de autorías.`,
-			it: `${data.author.name}: scheda d’autore in ETSO con ${total} ${total === 1 ? 'opera collegata' : 'opere collegate'} in Examen de autorías.`,
-			de: `${data.author.name}: Autorschaftsdatensatz in ETSO mit ${total} ${total === 1 ? 'zugehörigem Werk' : 'zugehörigen Werken'} in Examen de autorías.`,
-			zh: `${data.author.name}：ETSO 作者记录，在 Examen de autorías 中包含 ${total} 部相关作品。`,
-			ja: `${data.author.name}：ETSO の著者情報。Examen de autorías に ${total} 件の関連作品があります。`,
-			ko: `${data.author.name}: ETSO 저자 기록. Examen de autorías에 관련 작품 ${total}건이 있습니다.`,
-			ru: `${data.author.name}: авторская карточка в ETSO с ${total} ${total === 1 ? 'связанным произведением' : 'связанными произведениями'} в Examen de autorías.`,
-			ar: `${data.author.name}: بطاقة مؤلف في ETSO تتضمن ${total} من الأعمال المرتبطة في Examen de autorías.`
+			es: `${name}: ficha de autoría en ETSO con ${total} ${total === 1 ? 'obra relacionada' : 'obras relacionadas'} en Examen de autorías.`,
+			en: `${name}: authorship record in ETSO with ${total} related ${total === 1 ? 'work' : 'works'} in Examen de autorías.`,
+			fr: `${name} : fiche d’auteur dans ETSO avec ${total} ${total === 1 ? 'œuvre liée' : 'œuvres liées'} dans Examen de autorías.`,
+			pt: `${name}: ficha de autoria no ETSO com ${total} ${total === 1 ? 'obra relacionada' : 'obras relacionadas'} em Examen de autorías.`,
+			it: `${name}: scheda d’autore in ETSO con ${total} ${total === 1 ? 'opera collegata' : 'opere collegate'} in Examen de autorías.`,
+			de: `${name}: Autorschaftsdatensatz in ETSO mit ${total} ${total === 1 ? 'zugehörigem Werk' : 'zugehörigen Werken'} in Examen de autorías.`,
+			zh: `${name}：ETSO 作者记录，在 Examen de autorías 中包含 ${total} 部相关作品。`,
+			ja: `${name}：ETSO の著者情報。Examen de autorías に ${total} 件の関連作品があります。`,
+			ko: `${name}: ETSO 저자 기록. Examen de autorías에 관련 작품 ${total}건이 있습니다.`,
+			ru: `${name}: карточка автора в ETSO. Число связанных произведений в Examen de autorías: ${total}.`,
+			ar: `${name}: بطاقة المؤلف في ETSO. عدد الأعمال المرتبطة به في Examen de autorías: ${total}.`
 		} as const;
 		return descriptions[data.locale] ?? descriptions.es;
 	});
@@ -53,6 +55,10 @@
 	});
 	onDestroy(() => clearTimeout(titleTimer));
 	const t = (value: string): string => translateText(data.locale, value);
+	const genreOptions = $derived(
+		data.genreOptions.map((value) => ({ value, label: translateGenre(data.locale, value) }))
+			.sort((a, b) => a.label.localeCompare(b.label, data.locale))
+	);
 	const basePath = $derived(`/autores/${data.author.id}`);
 
 	const listingPath = (pageNumber = 1, filter = activeFilter): string => {
@@ -238,15 +244,20 @@
 								bind:value={genreFilter}
 							>
 								<option value="">Todos los géneros</option>
-								{#each data.genreOptions as genre}
-									<option value={genre}>{genre}</option>
+								{#each genreOptions as genre}
+									<option value={genre.value}>{genre.label}</option>
 								{/each}
 							</select>
 						</label>
 						<noscript><button type="submit" class="rounded-lg bg-brand-blue px-4 py-2 text-white">{t('Buscar')}</button></noscript>
 					</form>
 
-					<p class="mb-3 text-sm text-text-soft" aria-live="polite">{t('Obras')}: {data.pagination.start}–{data.pagination.end} / {data.pagination.totalResults}</p>
+					<p class="mb-3 text-sm text-text-soft" aria-live="polite">{t('Obras')}:
+						{#if data.pagination.totalResults}
+							<bdi>{data.pagination.start}–{data.pagination.end} / {data.pagination.totalResults}</bdi>
+						{:else}
+							0
+						{/if}</p>
 
 					<div class="min-w-0 max-w-full">
 						<WorksTable rows={tableRows} mode="standard" emptyMessage="" />
@@ -258,7 +269,7 @@
 								<a href={listingPath(data.pagination.page - 1)} rel="prev" class="rounded-lg border border-brand-blue/20 px-3 py-2">{t('Página anterior')}</a>
 							{/if}
 							{#each Array.from({ length: data.pagination.totalPages }, (_, index) => index + 1) as pageNumber}
-								<a href={listingPath(pageNumber)} aria-current={pageNumber === data.pagination.page ? 'page' : undefined} aria-label={`${t('Paginación de obras')}: ${pageNumber}`} class={`rounded-lg border border-brand-blue/20 px-3 py-2 ${pageNumber === data.pagination.page ? 'bg-brand-blue text-white' : ''}`}>{pageNumber}</a>
+								<a href={listingPath(pageNumber)} aria-current={pageNumber === data.pagination.page ? 'page' : undefined} aria-label={formatMessage(data.locale, 'Página {page}', { page: pageNumber })} class={`rounded-lg border border-brand-blue/20 px-3 py-2 ${pageNumber === data.pagination.page ? 'bg-brand-blue text-white' : ''}`}>{pageNumber}</a>
 							{/each}
 							{#if data.pagination.page < data.pagination.totalPages}
 								<a href={listingPath(data.pagination.page + 1)} rel="next" class="rounded-lg border border-brand-blue/20 px-3 py-2">{t('Página siguiente')}</a>

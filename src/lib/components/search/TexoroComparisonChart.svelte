@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { DEFAULT_LOCALE, translateText } from '$lib/i18n';
 	import type { ECharts, EChartsOption } from 'echarts';
 
 	export type ComparisonMetric = 'frequency10k' | 'occurrences' | 'share';
@@ -36,7 +38,12 @@
 	const textSoft = '#4f5562';
 	const borderAccentBlue = '#c9d9f3';
 
-	const decimalFormatter = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+	const locale = $derived(page.data.locale ?? DEFAULT_LOCALE);
+	const decimalFormatter = $derived(new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }));
+	const percentFormatter = $derived(new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }));
+	const percent = (value: number): string => percentFormatter.format(value / 100);
+	const escapeLabel = (label: string): string =>
+		label.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 	const truncateLabel = (value: string, maxLength = 34): string =>
 		value.length > maxLength ? `${value.slice(0, maxLength - 3)}...` : value;
@@ -50,7 +57,7 @@
 	};
 
 	const xAxisLabel = (value: number): string => {
-		if (metric === 'share') return `${decimalFormatter.format(value)}%`;
+		if (metric === 'share') return percent(value);
 		return decimalFormatter.format(value);
 	};
 
@@ -62,7 +69,7 @@
 		const row = dataIndex >= 0 ? rows[dataIndex] : null;
 		if (!row) return '';
 
-		const lines = [`<strong data-i18n-skip>${row.label}</strong>`];
+		const lines = [`<strong data-i18n-skip><bdi>${escapeLabel(row.label)}</bdi></strong>`];
 		for (const entry of list as Array<{ seriesIndex?: number; marker?: string }>) {
 			const seriesIndex = typeof entry.seriesIndex === 'number' ? entry.seriesIndex : -1;
 			if (seriesIndex < 0 || seriesIndex >= series.length) continue;
@@ -72,9 +79,8 @@
 			const share = row.totalOccurrences > 0 ? (occ / row.totalOccurrences) * 100 : 0;
 			const mainValue = metricValueForRow(row, seriesIndex);
 			lines.push(
-				`${entry.marker ?? ''}<span data-i18n-skip>${seriesMeta.label}</span>: ${decimalFormatter.format(mainValue)}${
-					metric === 'share' ? '%' : ''
-				}<br/><span style="opacity:.86">occ: ${decimalFormatter.format(occ)} · /10k: ${decimalFormatter.format(per10k)} · %: ${decimalFormatter.format(share)}%</span>`
+				`${entry.marker ?? ''}<bdi data-i18n-skip>${escapeLabel(seriesMeta.label)}</bdi>: ${metric === 'share' ? percent(mainValue) : decimalFormatter.format(mainValue)}` +
+				`<br/><span style="opacity:.86">${translateText(locale, 'Ocurrencias')}: ${decimalFormatter.format(occ)} · ${decimalFormatter.format(per10k)}/${decimalFormatter.format(10000)} · ${percent(share)}</span>`
 			);
 		}
 		return lines.join('<br/>');
@@ -172,7 +178,7 @@
 									typeof params === 'object' && params
 										? (params as { value?: number }).value ?? 0
 										: 0;
-								return value >= 8 ? `${decimalFormatter.format(value)}%` : '';
+								return value >= 8 ? percent(value) : '';
 							}
 						}
 					: { show: false },
@@ -213,6 +219,7 @@
 	});
 
 	$effect(() => {
+		locale;
 		metric;
 		rows;
 		series;
@@ -226,5 +233,6 @@
 	bind:this={host}
 	class={`w-full rounded-[9px] ${className}`.trim()}
 	style={`height:${height}px;`}
-	aria-label="Grafico comparativo por términos"
+	role="img"
+	aria-label={translateText(locale, 'Gráfico comparativo por términos')}
 ></div>

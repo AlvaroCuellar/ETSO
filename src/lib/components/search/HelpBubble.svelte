@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { DEFAULT_LOCALE, translateText } from '$lib/i18n';
+	import { DEFAULT_LOCALE, formatMessage, translateText } from '$lib/i18n';
 	interface Props {
 		id: string;
 		label: string;
@@ -12,8 +12,7 @@
 	const accessibleLabel = $derived.by(() => {
 		const locale = page.data.locale ?? DEFAULT_LOCALE;
 		const topic = translateText(locale, label);
-		const help = translateText(locale, 'Ayuda sobre');
-		return locale === 'ja' || locale === 'ko' ? `${topic} ${help}` : `${help} ${topic}`;
+		return formatMessage(locale, 'Ayuda sobre {topic}', { topic });
 	});
 
 	const handlePointerDown = (event: PointerEvent): void => {
@@ -89,7 +88,7 @@
 	.help-popover {
 		position: absolute;
 		top: calc(100% + 8px);
-		left: 0;
+		inset-inline-start: 0;
 		z-index: 20;
 		display: none;
 		width: min(320px, calc(100vw - 2rem));

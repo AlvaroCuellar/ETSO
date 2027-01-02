@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { translateGenre } from '$lib/i18n-genres';
 	import { browser } from '$app/environment';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { DEFAULT_LOCALE, localizePath, translateText } from '$lib/i18n';
+	import { DEFAULT_LOCALE, formatMessage, localizePath, translateText } from '$lib/i18n';
 	import HelpBubble from '$lib/components/search/HelpBubble.svelte';
 	import TokenMultiSelect from '$lib/components/search/TokenMultiSelect.svelte';
 	import Breadcrumbs from '$lib/components/ui/Breadcrumbs.svelte';
@@ -75,12 +76,12 @@
 	const locale = $derived(page.data.locale ?? DEFAULT_LOCALE);
 	const t = (value: string): string => translateText(locale, value);
 	const formatPeople = (people: string[]): string => people.length > 0
-		? people.map((name) => name === 'Desconocido' ? t(name) : name).join(', ')
+		? people.map((name) => name === 'Desconocido' || name === 'No apunta hacia ningún autor' ? t(name) : name).join(', ')
 		: t('No apunta hacia ningún autor');
 	const authorsForMode = (node: WorkNetworkNode, mode: AttributionMode): string[] =>
 		mode === 'traditional' ? node.traditionalAuthors : node.stylometryAuthors;
 	const attributionModeLabel = (mode: AttributionMode): string =>
-		mode === 'traditional' ? 'Tradicional' : 'Estilometría';
+		t(mode === 'traditional' ? 'Tradicional' : 'Estilometría');
 
 	const selectedNode = $derived.by(() => nodeById.get(selectedId));
 	const hoveredNode = $derived.by(() => nodeById.get(hoveredId));
@@ -98,7 +99,7 @@
 		}
 		return Array.from(names).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
 	});
-	const authorOptions = $derived(availableAuthors.map((author) => ({ id: author, label: author })));
+	const authorOptions = $derived(availableAuthors.map((author) => ({ id: author, label: author === 'Desconocido' ? t(author) : author })));
 
 	const updateSelectedAuthors = (nextAuthors: string[]): void => {
 		const cappedAuthors = nextAuthors.slice(0, MAX_AUTHOR_COLOR_ASSIGNMENTS);
@@ -120,7 +121,9 @@
 		const normalizedQuery = normalizeFilterText(query);
 		const ids = new Set<string>();
 		for (const node of graph.nodes) {
-			const matchesQuery = !normalizedQuery || normalizeFilterText(node.searchText).includes(normalizedQuery);
+			const matchesQuery = !normalizedQuery ||
+				normalizeFilterText(node.searchText).includes(normalizedQuery) ||
+				normalizeFilterText(translateGenre(locale, node.genre)).includes(normalizedQuery);
 			if (matchesQuery) ids.add(node.id);
 		}
 		return ids;
@@ -826,7 +829,7 @@
 
 				<div class="grid grid-cols-2 gap-2 sm:grid-cols-[auto_auto_auto] min-[960px]:justify-end">
 					<div class="col-span-2 flex h-[46px] items-center justify-center rounded-[10px] border border-border bg-white px-3 text-[0.9rem] text-text-soft sm:col-span-1">
-						<span class="font-semibold text-brand-blue-dark">{filteredCount}</span>&nbsp;de {graph.nodes.length} obras
+						{t('Obras')}&nbsp;<span class="font-semibold text-brand-blue-dark">{filteredCount}</span>/{graph.nodes.length}
 					</div>
 					<button
 						type="button"
@@ -845,7 +848,7 @@
 							class="h-[46px] rounded-[10px] border border-border bg-white px-4 font-['Roboto',sans-serif] text-[0.9rem] font-semibold text-brand-blue transition hover:bg-surface-accent-blue"
 							onclick={() => resetGraphView?.()}
 						>
-							Reset
+							Restablecer vista
 						</button>
 					{/if}
 				</div>
@@ -875,12 +878,12 @@
 						preserveOptions
 						selectedIds={selectedAuthorIds}
 						selectedLabelSuffix={` (${activeAttributionModeLabel})`}
-						helpText={`Permite seleccionar hasta ${MAX_AUTHOR_COLOR_ASSIGNMENTS} autores para colorear sus obras en la red.`}
+						helpText={formatMessage(locale, 'Permite seleccionar hasta {n} autores para colorear sus obras en la red.', { n: MAX_AUTHOR_COLOR_ASSIGNMENTS })}
 						inputClass="js-author-multiselect"
 						onChange={updateSelectedAuthors}
 					/>
 					<p class="m-0 text-right text-[0.76rem] text-text-soft">
-						{activeAuthorColorAssignments.length} de {MAX_AUTHOR_COLOR_ASSIGNMENTS} autores
+						{t('Autores')} {activeAuthorColorAssignments.length}/{MAX_AUTHOR_COLOR_ASSIGNMENTS}
 					</p>
 				</div>
 			</div>
@@ -926,13 +929,13 @@
 							{formatDisplayWorkTitle(node.title)}
 						</span>
 						<span class="block text-[0.8rem] leading-[1.4] text-text-soft">
-							{node.genre}
+							{translateGenre(locale, node.genre)}
 						</span>
 						<span class="block text-[0.78rem] leading-[1.4] text-text-soft">
-							Trad.: <span data-i18n-skip={node.traditionalAuthors.length > 0 || undefined}>{formatPeople(node.traditionalAuthors)}</span>
+							{t('Trad.')}: <span data-i18n-skip>{formatPeople(node.traditionalAuthors)}</span>
 						</span>
 						<span class="block text-[0.78rem] leading-[1.4] text-text-soft">
-							Estil.: <span data-i18n-skip={node.stylometryAuthors.length > 0 || undefined}>{formatPeople(node.stylometryAuthors)}</span>
+							{t('Estil.')}: <span data-i18n-skip>{formatPeople(node.stylometryAuthors)}</span>
 						</span>
 					</button>
 				{/each}
@@ -950,9 +953,9 @@
 							</h2>
 						</div>
 						<div class="grid gap-1 text-[0.82rem] leading-[1.35] text-text-main">
-							<p class="m-0"><span class="font-semibold text-text-soft">Género:</span> {selectedNode.genre}</p>
-							<p class="m-0"><span class="font-semibold text-text-soft">Trad.:</span> <span data-i18n-skip={selectedNode.traditionalAuthors.length > 0 || undefined}>{formatPeople(selectedNode.traditionalAuthors)}</span></p>
-							<p class="m-0"><span class="font-semibold text-text-soft">Estil.:</span> <span data-i18n-skip={selectedNode.stylometryAuthors.length > 0 || undefined}>{formatPeople(selectedNode.stylometryAuthors)}</span></p>
+							<p class="m-0"><span class="font-semibold text-text-soft">{t('Género')}:</span> {translateGenre(locale, selectedNode.genre)}</p>
+							<p class="m-0"><span class="font-semibold text-text-soft">{t('Trad.')}:</span> <span data-i18n-skip>{formatPeople(selectedNode.traditionalAuthors)}</span></p>
+							<p class="m-0"><span class="font-semibold text-text-soft">{t('Estil.')}:</span> <span data-i18n-skip>{formatPeople(selectedNode.stylometryAuthors)}</span></p>
 						</div>
 						<div class="flex flex-wrap gap-2">
 							<button
@@ -971,7 +974,7 @@
 									class="network-panel-action rounded-md border border-border bg-white px-3 py-2 text-brand-blue"
 									onclick={() => resetGraphView?.()}
 								>
-									Reset
+									Restablecer vista
 								</button>
 								<button
 									type="button"
@@ -1009,9 +1012,9 @@
 										onclick={() => selectWork(entry.node.id)}
 									>
 										<span data-i18n-skip class="font-semibold">{formatDisplayWorkTitle(entry.node.title)}</span>
-										<span class="text-text-soft">{entry.node.genre} · distancia {entry.distance.toFixed(3)}</span>
-										<span class="text-text-soft">Trad.: <span data-i18n-skip={entry.node.traditionalAuthors.length > 0 || undefined}>{formatPeople(entry.node.traditionalAuthors)}</span></span>
-										<span class="text-text-soft">Estil.: <span data-i18n-skip={entry.node.stylometryAuthors.length > 0 || undefined}>{formatPeople(entry.node.stylometryAuthors)}</span></span>
+										<span class="text-text-soft">{translateGenre(locale, entry.node.genre)} · {t('Distancia')} {entry.distance.toLocaleString(locale, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</span>
+										<span class="text-text-soft">{t('Trad.')}: <span data-i18n-skip>{formatPeople(entry.node.traditionalAuthors)}</span></span>
+										<span class="text-text-soft">{t('Estil.')}: <span data-i18n-skip>{formatPeople(entry.node.stylometryAuthors)}</span></span>
 									</button>
 								{/each}
 							</div>
@@ -1076,13 +1079,13 @@
 						<span data-i18n-skip>{label.title}</span>
 					</span>
 					<span class="mt-1 block text-[0.68rem] leading-[1.25] text-text-soft">
-						{label.genre}
+						{translateGenre(locale, label.genre)}
 					</span>
 					<span class="mt-1 block text-[0.66rem] leading-[1.25] text-text-soft">
-						Trad.: <span data-i18n-skip={label.traditional !== 'No apunta hacia ningún autor' || undefined}>{label.traditional}</span>
+						{t('Trad.')}: <span data-i18n-skip>{label.traditional}</span>
 					</span>
 					<span class="block text-[0.66rem] leading-[1.25] text-text-soft">
-						Estil.: <span data-i18n-skip={label.stylometry !== 'No apunta hacia ningún autor' || undefined}>{label.stylometry}</span>
+						{t('Estil.')}: <span data-i18n-skip>{label.stylometry}</span>
 					</span>
 				</div>
 			{/each}

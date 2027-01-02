@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { translateText } from '$lib/i18n';
+	import { translateGenre } from '$lib/i18n-genres';
+	import { formatMessage, translateText } from '$lib/i18n';
 	import Breadcrumbs from '$lib/components/ui/Breadcrumbs.svelte';
 	import SeoHead from '$lib/components/seo/SeoHead.svelte';
 	import { normalizePlainText } from '$lib/search/normalize';
@@ -51,14 +52,17 @@
 		<p class="m-0 leading-[1.65] text-text-main">
 			Listado alfabético de los autores presentes en TEXORO según la atribución tradicional. Usa el buscador para localizar un nombre o una obra.
 		</p>
-		<p class="m-0 text-[0.92rem] font-medium text-text-soft">
-			{filteredAuthors.length} de {data.authors.length} autores visibles
+		<p data-i18n-skip class="m-0 text-[0.92rem] font-medium text-text-soft">
+			{formatMessage(data.locale, 'Autores visibles: {count} de {total}', {
+				count: filteredAuthors.length,
+				total: data.authors.length
+			})}
 		</p>
 	</section>
 
 	<section class="grid gap-4">
 		<label class="grid gap-1 text-[0.86rem] text-text-soft" for="texoro-autores-query">
-			<span class="font-ui font-semibold uppercase tracking-[0.04em]">Buscar autor</span>
+			<span class="font-ui font-semibold uppercase tracking-[0.04em]">Buscar por autor o título</span>
 			<input
 				id="texoro-autores-query"
 				type="search"
@@ -91,7 +95,7 @@
 												{formatDisplayWorkTitle(work.title)}
 											</a>
 											<span class="mx-1.5 text-text-soft/70">·</span>
-											<span class="text-text-soft" data-i18n-skip>{translateText(data.locale, work.generalGenre || 'Teatro')} · {translateText(data.locale, formatGenre(work.genre))}</span>
+											<span class="text-text-soft" data-i18n-skip>{translateText(data.locale, work.generalGenre || 'Teatro')} · {translateGenre(data.locale, formatGenre(work.genre))}</span>
 										</p>
 									{/each}
 								</div>

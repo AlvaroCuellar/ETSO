@@ -7,7 +7,7 @@
 	import PageHero from '$lib/components/ui/PageHero.svelte';
 	import SeoHead from '$lib/components/seo/SeoHead.svelte';
 	import heroBg from '$lib/assets/heros/obra-bg.jpg';
-	import { DEFAULT_LOCALE, literalTranslations } from '$lib/i18n';
+	import { formatMessage, localizeUrl, translateText } from '$lib/i18n';
 	import { formatPublicationDate } from '$lib/resource-publication-dates';
 	import { formatDisplayWorkTitle } from '$lib/utils/format-display-work-title';
 	import { formatTraditionalAttributionCompact } from '$lib/utils/traditional-attribution-phrase';
@@ -18,8 +18,7 @@
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form?: ActionData } = $props();
-	const localizeLiteral = (value: string): string =>
-		data.locale === DEFAULT_LOCALE ? value : (literalTranslations[data.locale]?.[value] ?? value);
+	const localizeLiteral = (value: string): string => translateText(data.locale, value);
 	const displayWorkTitle = $derived.by(() => formatDisplayWorkTitle(data.work.title));
 	const summaryPublicationDateLabel = $derived.by(() => {
 		const labels = {
@@ -51,7 +50,7 @@
 			ja: `${displayWorkTitle} の自動要約。ETSO コーパスの作品で、筋と内容を把握するための初期的な補助として提供されます。`,
 			ko: `${displayWorkTitle}의 자동 요약입니다. ETSO 말뭉치 작품의 줄거리와 내용을 파악하기 위한 예비적 도움으로 제공됩니다.`,
 			ru: `Автоматическое краткое содержание ${displayWorkTitle}, произведения корпуса ETSO, как предварительная помощь для понимания сюжета и содержания.`,
-			ar: `ملخص آلي لعمل ${displayWorkTitle} من corpus ETSO، يقدَّم بوصفه مساعدة أولية لفهم الحبكة والمحتوى.`
+			ar: `ملخص آلي لعمل ${displayWorkTitle} من مجموعة نصوص ETSO، يقدَّم بوصفه مساعدة أولية لفهم الحبكة والمحتوى.`
 		} as const;
 		return descriptions[data.locale] ?? descriptions.es;
 	});
@@ -71,15 +70,11 @@
 	let summaryCorrectionWorkId: string | undefined;
 	const summaryCorrectionFeedback = $derived(form?.summaryCorrectionProposal);
 	const resumenBreveText = $derived(summary.resumenBreve.join(' ').replace(/\s+/g, ' ').trim());
-	const summaryNotice = $derived.by(() => {
-		const textOrigin = localizeLiteral('(modelo 5.4) a partir del texto disponible. Puede incluir errores y omisiones. Si detectas');
-		return [
-			localizeLiteral('A continuación se ofrece un resumen automático no revisado de la obra, generado con ChatGPT'),
-			data.work.id.startsWith('TEXORO_') ? localizeLiteral('a partir del texto disponible. Puede incluir errores y omisiones. Si detectas') : textOrigin,
-			localizeLiteral('problemas o incoherencias, te agradecemos que contactes con nosotros para incorporar'),
-			localizeLiteral('actualizaciones.')
-		].join(' ');
-	});
+	const summaryNotice = $derived(formatMessage(
+		data.locale,
+		'A continuación se ofrece un resumen automático no revisado de la obra, generado con {model} a partir del texto disponible. Puede incluir errores y omisiones. Si detectas problemas o incoherencias, te agradecemos que contactes con nosotros para incorporar actualizaciones.',
+		{ model: data.work.id.startsWith('TEXORO_') ? 'ChatGPT' : localizeLiteral('ChatGPT (modelo 5.4)') }
+	));
 	const summaryAuthor = $derived.by(() => {
 		const attribution = data.work.traditionalAttribution;
 		if (data.work.collectionSize && new Set(attribution.groups.flatMap((group) => group.members.map((member) => member.authorId))).size > 1) {
@@ -160,36 +155,36 @@
 
 	const buildDownloadedSummaryText = (): string => {
 		const lines: string[] = [
-			'Gracias por descargar este resumen automático de ETSO.',
-			'Si utilizas este resumen en una publicación, trabajo académico o material docente, por favor cita la siguiente referencia:',
+			localizeLiteral('Gracias por descargar este resumen automático de ETSO.'),
+			localizeLiteral('Si utilizas este resumen en una publicación, trabajo académico o material docente, por favor cita la siguiente referencia:'),
 			'',
 			summaryCitationPlainText,
 			'',
-			`Obra resumida: ${displayWorkTitle}`,
-			`Atribución tradicional: ${summaryAuthor}`
+			`${localizeLiteral('Obra resumida')}: ${displayWorkTitle}`,
+			`${localizeLiteral('Atribución tradicional')}: ${summaryAuthor}`
 		];
 		if (hasPublishedOn) {
-			lines.push(`Fecha de publicación del resumen: ${formattedPublishedOn}`);
+			lines.push(`${summaryPublicationDateLabel}: ${formattedPublishedOn}`);
 		}
 		lines.push(
-			`Texto descargado desde ETSO: https://etso.es/obras/${data.work.slug}/resumen`,
+			`${localizeLiteral('Texto descargado desde ETSO')}: ${localizeUrl(`/obras/${data.work.slug}/resumen`, data.locale)}`,
 			'',
 			'----------------------------------------',
 			''
 		);
 
 		if (summary.resumenBreve.length > 0) {
-			lines.push('RESUMEN AUTOMÁTICO BREVE', '');
+			lines.push(localizeLiteral('Resumen automático breve').toLocaleUpperCase(data.locale), '');
 			lines.push(resumenBreveText, '');
 		}
 
 		if (summary.resumenLargo.length > 0) {
-			lines.push('RESUMEN AUTOMÁTICO AMPLIO', '');
+			lines.push(localizeLiteral('Resumen automático amplio').toLocaleUpperCase(data.locale), '');
 			lines.push(...summary.resumenLargo.flatMap((paragraph) => [paragraph, '']));
 		}
 
 		if (summary.personajes.length > 0) {
-			lines.push('PERSONAJES PRINCIPALES', '');
+			lines.push(localizeLiteral('Personajes principales').toLocaleUpperCase(data.locale), '');
 			for (const item of summary.personajes) {
 				lines.push([item.nombre, item.descripcion].filter(Boolean).join(': '));
 			}
@@ -197,7 +192,7 @@
 		}
 
 		if (summary.espacios.length > 0) {
-			lines.push('ESPACIOS PRINCIPALES', '');
+			lines.push(localizeLiteral('Espacios principales').toLocaleUpperCase(data.locale), '');
 			for (const item of summary.espacios) {
 				lines.push([item.nombre, item.descripcion].filter(Boolean).join(': '));
 			}
@@ -205,7 +200,7 @@
 		}
 
 		if (summary.tematicas.length > 0) {
-			lines.push('TEMÁTICAS PRINCIPALES', '');
+			lines.push(localizeLiteral('Temáticas principales').toLocaleUpperCase(data.locale), '');
 			for (const item of summary.tematicas) {
 				lines.push([item.tema, item.descripcion].filter(Boolean).join(': '));
 			}
@@ -321,7 +316,7 @@
 							}`}
 							role="status"
 						>
-							{summaryCorrectionFeedback.message}
+							{localizeLiteral(summaryCorrectionFeedback.message)}
 						</p>
 					{/if}
 
@@ -344,6 +339,8 @@
 							<textarea
 								id="summary-correction-text"
 								name="proposed_text"
+								lang="es"
+								dir="ltr"
 								bind:this={summaryCorrectionTextarea}
 								bind:value={summaryCorrectionText}
 								class="min-h-[26rem] w-full resize-y rounded-[8px] border border-border bg-white px-3 py-3 font-reading text-[1rem] leading-[1.7] text-text-main outline-none transition focus:border-brand-blue/45 focus:ring-0"
@@ -422,7 +419,7 @@
 				{#if summaryError}
 					<p class="m-0 rounded-[9px] border border-[#f3c0ca] bg-[#fff5f7] px-3 py-2 text-[#8f1e36]">{summaryError}</p>
 				{:else if summary.resumenBreve.length > 0}
-					<p class="m-0 text-base leading-[1.68] text-[#2f465c]" data-i18n-skip>{resumenBreveText}</p>
+					<p class="m-0 text-base leading-[1.68] text-[#2f465c]" lang="es" dir="ltr" data-i18n-skip>{resumenBreveText}</p>
 				{:else}
 					<p class="m-0 italic text-[#546b82]">No disponible.</p>
 				{/if}
@@ -435,7 +432,7 @@
 				{:else if summary.resumenLargo.length > 0}
 					<div class="grid gap-3">
 						{#each summary.resumenLargo as paragraph}
-							<p class="m-0 text-base leading-[1.68] text-[#2f465c]" data-i18n-skip>{paragraph}</p>
+							<p class="m-0 text-base leading-[1.68] text-[#2f465c]" lang="es" dir="ltr" data-i18n-skip>{paragraph}</p>
 						{/each}
 					</div>
 				{:else}
@@ -448,7 +445,7 @@
 				{#if summary.personajes.length > 0}
 					<div class="grid gap-2">
 						{#each summary.personajes as item}
-							<article class="border-b border-[rgba(0,51,167,0.14)] py-2 last:border-b-0" data-i18n-skip>
+							<article class="border-b border-[rgba(0,51,167,0.14)] py-2 last:border-b-0" lang="es" dir="ltr" data-i18n-skip>
 								{#if item.nombre}
 									<h3 class="m-0 mb-1 text-base font-semibold leading-[1.28] text-[#20354b]">{item.nombre}</h3>
 								{/if}
@@ -468,7 +465,7 @@
 					<h2 class="m-0 text-[1.25rem] font-semibold leading-[1.2] text-brand-blue-dark">Espacios principales</h2>
 					<div class="grid gap-2">
 						{#each summary.espacios as item}
-							<article class="border-b border-[rgba(0,51,167,0.14)] py-2 last:border-b-0" data-i18n-skip>
+							<article class="border-b border-[rgba(0,51,167,0.14)] py-2 last:border-b-0" lang="es" dir="ltr" data-i18n-skip>
 								{#if item.nombre}
 									<h3 class="m-0 mb-1 text-base font-semibold leading-[1.28] text-[#20354b]">{item.nombre}</h3>
 								{/if}
@@ -486,7 +483,7 @@
 				{#if summary.tematicas.length > 0}
 					<div class="grid gap-2">
 						{#each summary.tematicas as item}
-							<article class="border-b border-[rgba(0,51,167,0.14)] py-2 last:border-b-0" data-i18n-skip>
+							<article class="border-b border-[rgba(0,51,167,0.14)] py-2 last:border-b-0" lang="es" dir="ltr" data-i18n-skip>
 								{#if item.tema}
 									<h3 class="m-0 mb-1 text-base font-semibold leading-[1.28] text-[#20354b]">{item.tema}</h3>
 								{/if}

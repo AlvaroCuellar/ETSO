@@ -1,6 +1,10 @@
 <script lang="ts">
 	import Breadcrumbs from '$lib/components/ui/Breadcrumbs.svelte';
 	import SeoHead from '$lib/components/seo/SeoHead.svelte';
+	import { getUiTranslations } from '$lib/i18n';
+	import type { PageData } from './$types';
+
+	let { data }: { data: PageData } = $props();
 
 	const PRIVACIDAD_SEO_DESCRIPTION =
 		'Política de privacidad y tratamiento de datos personales en la web de ETSO.';
@@ -17,7 +21,7 @@
 		</h1>
 
 		<p class="m-0 max-w-[84ch] leading-[1.68] text-text-main">
-			<strong>Responsable del tratamiento:</strong> Álvaro Cuéllar y Germán Vega García-Luengos.
+			<strong>Responsable del tratamiento:</strong> <bdi data-i18n-skip>Álvaro Cuéllar</bdi> {getUiTranslations(data.locale).footer.and} <bdi data-i18n-skip>Germán Vega García-Luengos</bdi>.
 		</p>
 
 		<p class="m-0 max-w-[84ch] leading-[1.68] text-text-main">

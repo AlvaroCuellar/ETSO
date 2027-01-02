@@ -121,13 +121,13 @@
 	{/snippet}
 
 	{#if children}
-		<div data-i18n-skip>
+		<div data-i18n-skip dir="auto">
 			{@render children()}
 		</div>
 	{:else if allowHtml}
-		<p class="m-0" data-i18n-skip>{@html citation}</p>
+		<p class="m-0" data-i18n-skip dir="auto">{@html citation}</p>
 	{:else}
-		<p class="m-0" data-i18n-skip>{citation}</p>
+		<p class="m-0" data-i18n-skip dir="auto">{citation}</p>
 	{/if}
 </InfoCard>
 

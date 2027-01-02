@@ -1,4 +1,5 @@
 ﻿<script lang="ts">
+	import { translateGenre } from '$lib/i18n-genres';
 	import { corpusText } from '$lib/corpus-stats';
 	import { withInlineItalics } from '$lib/utils/inline-italics-parts';
 	import ChevronRight from 'lucide-svelte/icons/chevron-right';
@@ -16,7 +17,7 @@
 		formatDisplayWorkTitle,
 		formatPrefixedDisplayWorkTitleHtml
 	} from '$lib/utils/format-display-work-title';
-	import { translateText } from '$lib/i18n';
+	import { formatMessage, translateText } from '$lib/i18n';
 	import { buildStylometryResultParts } from '$lib/utils/stylometry-result';
 	import { renderInlineItalicsHtml, renderReportNoteHtml } from '$lib/utils/render-inline-italics-html';
 	import {
@@ -250,7 +251,7 @@
 				<dt class="m-0 text-[0.72rem] font-bold uppercase tracking-[0.06em] text-text-accent-purple">
 					Género
 				</dt>
-				<dd class="m-0 text-base leading-[1.55] text-text-main">{data.work.genre}</dd>
+				<dd class="m-0 text-base leading-[1.55] text-text-main">{translateGenre(data.locale, data.work.genre)}</dd>
 			</div>
 
 			<div class="grid min-w-0 basis-full content-start gap-1.5">
@@ -424,8 +425,8 @@
 			{/each}
 			<div id="notas-belmonte" class="grid scroll-mt-24 gap-4">
 			{#each data.belmonteSections as section}
-				<section class="grid min-w-0 gap-4" aria-label={`Apartado ${section.section}: ${section.title}`}>
-					<p class="m-0 break-words text-sm leading-relaxed text-text-main" data-i18n-skip>Como se apunta en Cuéllar, Álvaro. (2027). «Estilometría rodante y aprendizaje automático para la restitución del repertorio teatral de Luis de Belmonte Bermúdez». <i>Arte Nuevo. Revista de Estudios Áureos</i>. En prensa. Pasaje: apartado {section.section}.</p>
+				<section class="grid min-w-0 gap-4" aria-label={formatMessage(data.locale, 'Apartado {n}: {title}', { n: section.section, title: section.title })}>
+					<p class="m-0 break-words text-sm leading-relaxed text-text-main" >{t('Como se apunta en')} <span data-i18n-skip>Cuéllar, Álvaro. (2027). «Estilometría rodante y aprendizaje automático para la restitución del repertorio teatral de Luis de Belmonte Bermúdez». <i>Arte Nuevo. Revista de Estudios Áureos</i>. En prensa.</span> {formatMessage(data.locale, 'Pasaje: apartado {n}.', { n: section.section })}</p>
 					<blockquote class="relative mx-3 my-1 grid gap-4 px-7 py-5 sm:mx-6 sm:px-10">
 						<span aria-hidden="true" class="pointer-events-none absolute -left-2 -top-3 font-serif text-[5.5rem] leading-none text-brand-blue-dark opacity-15">“</span>
 					{#each section.content as item}
@@ -434,7 +435,7 @@
 						{:else}
 							<figure class="mx-auto my-2 grid w-full min-w-0 max-w-[680px] gap-2">
 									<img src={item.src} width={item.width} height={item.height} loading="lazy" class="mx-auto h-auto w-full object-contain" alt={item.alt} />
-								<figcaption class="text-center text-xs leading-relaxed text-text-muted">Estilometría rodante</figcaption>
+								<figcaption class="text-center text-xs leading-relaxed text-text-muted">{t('Estilometría rodante')}</figcaption>
 							</figure>
 						{/if}
 					{/each}
@@ -448,13 +449,13 @@
 	{#if data.thesisGraphics.length > 0}
 		<article id="graficas-tesis" class="grid scroll-mt-24 gap-5 rounded-[8px] border border-border-accent-blue bg-white px-5 py-5 max-md:px-4">
 			{#if !noteParagraphs.length}<h3 class="m-0 text-[1.05rem] font-semibold text-brand-blue-dark">{t('Notas')}</h3>{/if}
-			<p class="m-0 text-sm leading-relaxed">Cuéllar, Álvaro. (2022). <i>Propuestas de autoría y datación en el teatro de Lope de Vega a la luz de la Inteligencia Artificial</i>. Tesis doctoral, University of Kentucky. <a href="https://doi.org/10.13023/etd.2022.428" class="text-primary underline underline-offset-4">https://doi.org/10.13023/etd.2022.428</a>. Pasaje: {data.thesisPages.length === 1 ? 'p.' : 'pp.'} {data.thesisPages.join(', ')}; metodología: pp. 82–86.</p>
+			<p class="m-0 text-sm leading-relaxed"><span data-i18n-skip>Cuéllar, Álvaro. (2022). <i>Propuestas de autoría y datación en el teatro de Lope de Vega a la luz de la Inteligencia Artificial</i>. Tesis doctoral, University of Kentucky. <a href="https://doi.org/10.13023/etd.2022.428" class="text-primary underline underline-offset-4">https://doi.org/10.13023/etd.2022.428</a>.</span> {formatMessage(data.locale, data.thesisPages.length === 1 ? 'Pasaje: p. {pages}. Metodología: pp. 82–86.' : 'Pasaje: pp. {pages}. Metodología: pp. 82–86.', { pages: data.thesisPages.join(', ') })}</p>
 			{#each data.thesisCommentary as paragraph}<p class="m-0 text-base leading-[1.72] text-text-main" data-i18n-skip>{paragraph}</p>{/each}
 			<div class="grid items-start gap-6 lg:grid-cols-2">
 			{#each data.thesisGraphics as figure}
 				<figure class="m-0 grid gap-3 rounded-lg bg-slate-50/60 p-4">
-					<a href={figure.src} target="_blank" rel="noopener" aria-label={`Ampliar gráfica de ${figure.kind === 'authorship' ? 'autoría' : 'datación'}`}><img src={figure.src} width={figure.width} height={figure.height} loading="lazy" class="mx-auto h-auto max-h-[280px] w-full object-contain" alt={`Gráfica de ${figure.kind === 'authorship' ? 'autoría' : 'datación'} de la obra en la tesis de Álvaro Cuéllar (2022)`} /></a>
-					<figcaption class="text-center text-sm text-text-main">{figure.kind === 'authorship' ? 'Autoría' : 'Datación'} · p. {figure.page}</figcaption>
+					<a href={figure.src} target="_blank" rel="noopener" aria-label={t(figure.kind === 'authorship' ? 'Ampliar gráfica de autoría' : 'Ampliar gráfica de datación')}><img src={figure.src} width={figure.width} height={figure.height} loading="lazy" class="mx-auto h-auto max-h-[280px] w-full object-contain" alt={t(figure.kind === 'authorship' ? 'Gráfica de autoría de la obra en la tesis de Álvaro Cuéllar (2022)' : 'Gráfica de datación de la obra en la tesis de Álvaro Cuéllar (2022)')} /></a>
+					<figcaption class="text-center text-sm text-text-main">{t(figure.kind === 'authorship' ? 'Autoría' : 'Datación')} · {formatMessage(data.locale, 'p. {page}', { page: figure.page })}</figcaption>
 				</figure>
 			{/each}
 			</div>
@@ -484,7 +485,7 @@
 						emptyCitationMessage="No hay cita disponible."
 						copyErrorMessage="No se pudo copiar automáticamente."
 					>
-						<p class="m-0 text-[0.95rem] leading-[1.52] text-text-main">
+						<p class="m-0 text-[0.95rem] leading-[1.52] text-text-main" data-i18n-skip>
 							{#each citationEntry.parts as part}
 								{#if part.kind === 'link'}
 									<a

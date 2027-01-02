@@ -38,7 +38,7 @@
 		aria-expanded={isOpen}
 		onclick={toggleHint}
 	>
-		<code>{symbol}</code>
+		<code translate="no" dir="ltr">{symbol}</code>
 	</button>
 	<span class="hint-popover" id={id} role="tooltip">{text}</span>
 </span>
@@ -93,7 +93,7 @@
 		font-size: 12px;
 		font-weight: 400;
 		line-height: 1.4;
-		text-align: left;
+		text-align: start;
 		white-space: normal;
 		box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1);
 	}

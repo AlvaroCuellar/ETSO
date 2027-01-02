@@ -10,6 +10,8 @@
 
  const description = 'Corpus, frecuencias léxicas, datos métricos y modelos de transcripción para comprobar, reproducir y ampliar la investigación de ETSO sobre el Siglo de Oro.';
  const locale = $derived(page.data.locale ?? DEFAULT_LOCALE);
+ const number = $derived(new Intl.NumberFormat(locale, { useGrouping: 'always' }));
+ const published = $derived(new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date('2026-12-30T00:00:00Z')));
  const corpora = [
   {
    title: 'Corpus rítmico de cien comedias',
@@ -65,20 +67,20 @@
      <span class="inline-flex items-center gap-2 uppercase tracking-[0.06em] text-text-accent-purple"><Database class="h-4 w-4" aria-hidden="true" />Corpus de frecuencias</span>
      <span class="rounded-full border border-border-accent-purple bg-white/70 px-2.5 py-1 text-text-accent-purple">Publicado · Versión 2.0</span>
     </div>
-    <h2 id="cofre-title" class="m-0 text-[clamp(1.5rem,2.5vw,2rem)] font-bold leading-tight text-brand-blue-dark">COFRE del TEXORO</h2>
+    <h2 id="cofre-title" class="m-0 text-[clamp(1.5rem,2.5vw,2rem)] font-bold leading-tight text-brand-blue-dark" data-i18n-skip dir="ltr">COFRE del TEXORO</h2>
     <p class="m-0 text-[1.05rem] font-semibold leading-[1.5] text-text-main">Corpus de frecuencias léxicas de la literatura del Siglo de Oro</p>
     <p class="m-0 max-w-[72ch] leading-[1.75] text-text-main">Recuentos de palabras de las obras de teatro, prosa y poesía de TEXORO, con frecuencias por obra y para el corpus completo. Incluye un catálogo con atribuciones, procedencias, estado de los textos y enlaces de consulta, junto con tablas TSV y una guía de uso en español e inglés.</p>
     <dl class="m-0 grid grid-cols-1 gap-4 border-y border-border-accent-purple py-4 font-ui sm:grid-cols-3">
-     <div><dt class="text-[0.76rem] text-text-soft">Obras y colecciones</dt><dd class="m-0 mt-1 text-[1.25rem] font-bold text-brand-blue-dark">7.796</dd></div>
-     <div><dt class="text-[0.76rem] text-text-soft">Apariciones de palabras</dt><dd class="m-0 mt-1 text-[1.25rem] font-bold text-brand-blue-dark">201.110.802</dd></div>
-     <div><dt class="text-[0.76rem] text-text-soft">Formas distintas</dt><dd class="m-0 mt-1 text-[1.25rem] font-bold text-brand-blue-dark">1.438.235</dd></div>
+     <div><dt class="text-[0.76rem] text-text-soft">Obras y colecciones</dt><dd class="m-0 mt-1 text-[1.25rem] font-bold text-brand-blue-dark">{number.format(7_796)}</dd></div>
+     <div><dt class="text-[0.76rem] text-text-soft">Apariciones de palabras</dt><dd class="m-0 mt-1 text-[1.25rem] font-bold text-brand-blue-dark">{number.format(201_110_802)}</dd></div>
+     <div><dt class="text-[0.76rem] text-text-soft">Formas distintas</dt><dd class="m-0 mt-1 text-[1.25rem] font-bold text-brand-blue-dark">{number.format(1_438_235)}</dd></div>
     </dl>
-    <p class="m-0 text-[0.9rem] leading-[1.6] text-text-soft">Álvaro Cuéllar · Publicado el 30 de diciembre de 2026</p>
+    <p class="m-0 text-[0.9rem] leading-[1.6] text-text-soft"><bdi data-i18n-skip>Álvaro Cuéllar</bdi> · <span>Fecha de publicación</span> · <time datetime="2026-12-30">{published}</time></p>
    </div>
    <div class="grid content-start gap-4 rounded-[9px] border border-border-accent-purple bg-white/70 p-5">
-    <div class="grid gap-1"><p class="m-0 font-ui text-[0.72rem] font-bold uppercase tracking-wide text-text-accent-purple">Depósito</p><p class="m-0 font-semibold text-brand-blue-dark">Zenodo</p></div>
-    <div class="grid gap-1"><p class="m-0 font-ui text-[0.72rem] font-bold uppercase tracking-wide text-text-accent-purple">Licencia</p><a class={linkClass} href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC 4.0<ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" /></a></div>
-    <div class="grid gap-1"><p class="m-0 font-ui text-[0.72rem] font-bold uppercase tracking-wide text-text-accent-purple">DOI · Todas las versiones</p><a class="break-all text-[0.85rem] font-semibold text-brand-blue-dark underline" href="https://doi.org/10.5281/zenodo.23771582" target="_blank" rel="noopener noreferrer" data-i18n-skip>10.5281/zenodo.23771582</a></div>
+    <div class="grid gap-1"><p class="m-0 font-ui text-[0.72rem] font-bold uppercase tracking-wide text-text-accent-purple">Depósito</p><p class="m-0 font-semibold text-brand-blue-dark" data-i18n-skip dir="ltr">Zenodo</p></div>
+    <div class="grid gap-1"><p class="m-0 font-ui text-[0.72rem] font-bold uppercase tracking-wide text-text-accent-purple">Licencia</p><a class={linkClass} href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer" data-i18n-skip dir="ltr">CC BY-NC 4.0<ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" /></a></div>
+    <div class="grid gap-1"><p class="m-0 font-ui text-[0.72rem] font-bold uppercase tracking-wide text-text-accent-purple">DOI · Todas las versiones</p><a class="break-all text-[0.85rem] font-semibold text-brand-blue-dark underline" href="https://doi.org/10.5281/zenodo.23771582" target="_blank" rel="noopener noreferrer" data-i18n-skip dir="ltr">10.5281/zenodo.23771582</a></div>
     <a class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-blue px-4 py-3 font-ui text-[0.9rem] font-semibold text-white no-underline transition hover:bg-brand-blue-dark hover:text-white hover:no-underline" href="https://doi.org/10.5281/zenodo.23771582" target="_blank" rel="noopener noreferrer">Acceder al COFRE<ArrowUpRight class="h-4 w-4" aria-hidden="true" /></a>
     <a class={linkClass} href="https://zenodo.org/records/23771583" target="_blank" rel="noopener noreferrer">Consultar la versión 1.0<ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" /></a>
     <p class="m-0 border-t border-border-accent-purple pt-4 text-[0.8rem] leading-[1.6] text-text-soft">Los datos y la documentación propia se ofrecen bajo CC BY-NC 4.0. Las fuentes y los materiales de terceros conservan sus condiciones.</p>
@@ -91,12 +93,12 @@
   <div class="grid gap-4 lg:grid-cols-3">
    {#each corpora as resource}
     <article class="flex min-w-0 flex-col gap-4 rounded-[10px] border border-border bg-white p-5 sm:p-6">
-     <p class="m-0 font-ui text-[0.73rem] font-bold uppercase tracking-[0.06em] text-text-accent-purple">{resource.platform}</p>
+     <p class="m-0 font-ui text-[0.73rem] font-bold uppercase tracking-[0.06em] text-text-accent-purple" data-i18n-skip dir="ltr">{resource.platform}</p>
      <h3 class="m-0 text-[1.12rem] font-bold leading-[1.4] text-brand-blue-dark">{resource.title}</h3>
-     <p class="m-0 text-[0.85rem] italic leading-[1.5] text-text-soft" data-i18n-skip>{resource.original}</p>
+     <p class="m-0 text-[0.85rem] italic leading-[1.5] text-text-soft" data-i18n-skip dir="ltr">{resource.original}</p>
      <p class="m-0 flex-1 leading-[1.7] text-text-main">{resource.description}</p>
      <p class="m-0 font-ui text-[0.78rem] text-text-soft">{resource.detail}</p>
-     {#if resource.doi}<p class="m-0 break-all text-[0.77rem] text-text-soft" data-i18n-skip>DOI: {resource.doi}</p>{/if}
+     {#if resource.doi}<p class="m-0 break-all text-[0.77rem] text-text-soft" data-i18n-skip dir="ltr">DOI: {resource.doi}</p>{/if}
      <a class={linkClass} href={resource.href} target="_blank" rel="noopener noreferrer">{resource.platform === 'Zenodo' ? 'Consultar el depósito' : 'Ver el repositorio'}<ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" /></a>
     </article>
    {/each}
@@ -108,7 +110,7 @@
   <div class="grid gap-4 lg:grid-cols-3">
    {#each tools as resource}
     <article class="flex min-w-0 flex-col gap-3 rounded-[10px] border border-border-accent-blue bg-surface-accent-blue p-5 sm:p-6">
-     <h3 class="m-0 text-[1.2rem] font-bold text-brand-blue-dark">{resource.title}</h3>
+     <h3 class="m-0 text-[1.2rem] font-bold text-brand-blue-dark" data-i18n-skip={resource.href !== '/api' || undefined}>{resource.title}</h3>
      <p class="m-0 text-[0.9rem] font-semibold leading-[1.5] text-text-main">{resource.subtitle}</p>
      <p class="m-0 flex-1 leading-[1.7] text-text-main">{resource.description}</p>
      <a class={linkClass} href={localizePath(resource.href, locale)}>{resource.label}<ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" /></a>
@@ -122,8 +124,8 @@
   <div class="grid gap-4 md:grid-cols-2">
    {#each models as resource}
     <article class="flex min-w-0 flex-col gap-3 rounded-[10px] border border-border bg-white p-5 sm:p-6">
-     <p class="m-0 font-ui text-[0.73rem] font-bold uppercase tracking-[0.06em] text-text-accent-purple">Transkribus</p>
-     <h3 class="m-0 break-words text-[1.03rem] font-bold leading-[1.5] text-brand-blue-dark" data-i18n-skip>{resource.title}</h3>
+     <p class="m-0 font-ui text-[0.73rem] font-bold uppercase tracking-[0.06em] text-text-accent-purple" data-i18n-skip dir="ltr">Transkribus</p>
+     <h3 class="m-0 break-words text-[1.03rem] font-bold leading-[1.5] text-brand-blue-dark" data-i18n-skip dir="ltr">{resource.title}</h3>
      <p class="m-0 flex-1 leading-[1.7] text-text-main">{resource.description}</p>
      <a class={linkClass} href={resource.href} target="_blank" rel="noopener noreferrer">Ver el modelo<ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" /></a>
     </article>

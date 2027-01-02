@@ -1,5 +1,8 @@
 ﻿<script lang="ts">
+	import { translateGenre } from '$lib/i18n-genres';
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { DEFAULT_LOCALE, formatMessage, translateText } from '$lib/i18n';
 	import { isPersonAuthor } from '$lib/domain/catalog';
 	import Plus from 'lucide-svelte/icons/plus';
 	import X from 'lucide-svelte/icons/x';
@@ -62,14 +65,26 @@
 	const listboxId = $derived(`${inputId}-options`);
 	const optionId = (index: number): string => `${listboxId}-${index}`;
 	const selectedSet = $derived.by(() => new Set(selectedIds));
-	const optionMap = $derived.by(() => new Map(options.map((option) => [option.id, option.label] as const)));
+	const locale = $derived(page.data.locale ?? DEFAULT_LOCALE);
+	// Titles and people are source data. Only localize categories and analysis statuses.
+	const optionMap = $derived.by(() => {
+		const translate = name === 'genero' || name === 'texoro-genero' ? translateGenre : translateText;
+		return new Map(options.map(({ id, label }) => [
+			id, preserveOptions && isPersonAuthor(id) ? label : translate(locale, label)
+		] as const));
+	});
 	const normalizedQuery = $derived.by(() => normalizeForSearch(query));
 	const showAddHint = $derived.by(() => selectedIds.length > 0 && query.trim() === '' && !disabled);
 	const filteredOptions = $derived.by(() => {
 		const baseOptions = options.filter((option) => !selectedSet.has(option.id));
 		if (!normalizedQuery) return baseOptions.slice(0, 80);
 		return baseOptions
-			.filter((option) => normalizeForSearch(option.searchText ?? option.label).includes(normalizedQuery))
+			.filter((option) => {
+				const source = option.searchText ?? option.label;
+				if (normalizeForSearch(source).includes(normalizedQuery)) return true;
+				const displayed = optionMap.get(option.id);
+				return displayed !== undefined && displayed !== source && normalizeForSearch(displayed).includes(normalizedQuery);
+			})
 			.slice(0, 80);
 	});
 	const showListbox = $derived(isOpen && filteredOptions.length > 0);
@@ -226,13 +241,14 @@
 		role="presentation"
 	>
 		<div class="author-chips">
-			{#each selectedIds as selectedId}
+			{#each selectedIds as selectedId (selectedId)}
+				{@const selectedLabel = optionMap.get(selectedId) ?? selectedId}
 				<span class="author-chip">
-					<span class="author-chip-label"><span data-i18n-skip={(preserveOptions && isPersonAuthor(selectedId)) || undefined}>{optionMap.get(selectedId) ?? selectedId}</span>{selectedLabelSuffix}</span>
+					<span class="author-chip-label"><bdi data-i18n-skip>{selectedLabel}</bdi>{selectedLabelSuffix}</span>
 					<button
 						type="button"
 						class="author-chip-remove"
-						aria-label="Quitar opción"
+						aria-label={formatMessage(locale, 'Quitar opción: {option}', { option: selectedLabel })}
 						disabled={disabled}
 						onclick={(e) => {
 							e.stopPropagation();
@@ -295,7 +311,6 @@
 						tabindex="-1"
 						aria-selected={index === activeIndex}
 						class="autocomplete-item"
-						data-i18n-skip={(preserveOptions && isPersonAuthor(option.id)) || undefined}
 						class:active={index === activeIndex}
 						onmouseenter={() => {
 							activeIndex = index;
@@ -306,7 +321,7 @@
 							addOption(option);
 						}}
 					>
-						{option.label}
+						<bdi data-i18n-skip>{optionMap.get(option.id) ?? option.label}</bdi>
 					</button>
 				{/each}
 			</div>
@@ -502,7 +517,7 @@
 		border: 0;
 		border-bottom: 1px solid #f0f0f0;
 		font-size: 14px;
-		text-align: left;
+		text-align: start;
 		overflow-wrap: anywhere;
 		background: var(--color-surface);
 	}

@@ -3,7 +3,7 @@
 	import humanitalisLogo from '$lib/assets/logos/humanitalis-lockup.svg';
 	import logoEtso from '$lib/assets/logos/etso-logo-light.svg';
 	import thaliaLogo from '$lib/assets/logos/thalia.webp';
-	import { getUiTranslations, localizePath, type Locale } from '$lib/i18n';
+	import { getUiTranslations, localizePath, translateText, type Locale } from '$lib/i18n';
 
 	interface Props {
 		locale?: Locale;
@@ -22,7 +22,7 @@
 				<a href={humanitalisUrl} target="_blank" rel="noopener noreferrer" class="inline-flex text-white no-underline transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
 					<img src={humanitalisLogo} alt="HUMANITALIS" width="1052" height="232" class="h-auto w-44 max-w-full brightness-0 invert" />
 				</a>
-				<span>{locale === 'es' ? 'a cargo de' : 'led by'} <a class="text-white underline underline-offset-4 transition hover:opacity-80" href="https://davidmerinorecalde.com/" target="_blank" rel="noopener noreferrer">David Merino Recalde</a></span>
+				<span>{translateText(locale, 'a cargo de')} <a data-i18n-skip dir="ltr" class="text-white underline underline-offset-4 transition hover:opacity-80" href="https://davidmerinorecalde.com/" target="_blank" rel="noopener noreferrer">David Merino Recalde</a></span>
 			</p>
 		</div>
 		<div class="grid gap-10">
@@ -80,6 +80,7 @@
 						/>
 					</a>
 					<a
+						lang="es" dir="ltr" data-i18n-skip
 						href="https://webs.uab.cat/thal-ia/"
 						class="w-fit font-reading text-[1rem] leading-[1.4] text-white no-underline hover:underline xl:whitespace-nowrap"
 						target="_blank"
@@ -89,7 +90,7 @@
 					</a>
 					<p class="m-0">
 						<span class="font-semibold text-border-accent-blue">{translations.footer.direction}</span>
-						<span class="ml-1 text-white/78">Sònia Boadas</span>
+						<span data-i18n-skip dir="ltr" class="ms-1 text-white/78">Sònia Boadas</span>
 					</p>
 				</div>
 
@@ -98,6 +99,7 @@
 					<div class="grid gap-4">
 						<div class="grid gap-1">
 							<a
+								lang="es" dir="ltr" data-i18n-skip
 								href="https://prolope.uab.cat/"
 								class="w-fit font-reading text-[1rem] leading-[1.4] text-white no-underline hover:underline"
 								target="_blank"
@@ -107,12 +109,13 @@
 							</a>
 							<p class="m-0">
 								<span class="font-semibold text-border-accent-blue">{translations.footer.direction}</span>
-								<span class="ml-1 text-white/78">Sònia Boadas {translations.footer.and} Gonzalo Pontón</span>
+								<span class="ms-1 text-white/78"><bdi data-i18n-skip>Sònia Boadas</bdi> {translations.footer.and} <bdi data-i18n-skip>Gonzalo Pontón</bdi></span>
 							</p>
 						</div>
 
 						<div class="grid gap-1">
 							<a
+								lang="es" dir="ltr" data-i18n-skip
 								href="https://istae.uv.es/"
 								class="w-fit font-reading text-[1rem] leading-[1.4] text-white no-underline hover:underline"
 								target="_blank"
@@ -122,7 +125,7 @@
 							</a>
 							<p class="m-0">
 								<span class="font-semibold text-border-accent-blue">{translations.footer.direction}</span>
-								<span class="ml-1 text-white/78">Alejandra Ulla Lorenzo</span>
+								<span data-i18n-skip dir="ltr" class="ms-1 text-white/78">Alejandra Ulla Lorenzo</span>
 							</p>
 						</div>
 					</div>

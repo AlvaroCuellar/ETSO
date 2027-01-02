@@ -163,27 +163,27 @@
 	const introParagraph = $derived(introParagraphByLocale[data.locale] ?? introParagraphByLocale.es);
 	const resultTextByLocale = {
 		es: {
-			count: (total: string, range: string) => `${total} resultados · Mostrando ${range}`,
+			count: (total: string, range: string) => `Resultados: ${range} de ${total}`,
 			page: (page: string, total: string) => `Página ${page} de ${total}`
 		},
 		en: {
-			count: (total: string, range: string) => `${total} results · Showing ${range}`,
+			count: (total: string, range: string) => `Results: ${range} of ${total}`,
 			page: (page: string, total: string) => `Page ${page} of ${total}`
 		},
 		fr: {
-			count: (total: string, range: string) => `${total} résultats · Affichage de ${range}`,
+			count: (total: string, range: string) => `Résultats : ${range} sur ${total}`,
 			page: (page: string, total: string) => `Page ${page} sur ${total}`
 		},
 		pt: {
-			count: (total: string, range: string) => `${total} resultados · Mostrando ${range}`,
+			count: (total: string, range: string) => `Resultados: ${range} de ${total}`,
 			page: (page: string, total: string) => `Página ${page} de ${total}`
 		},
 		it: {
-			count: (total: string, range: string) => `${total} risultati · Mostrando ${range}`,
+			count: (total: string, range: string) => `Risultati ${range} su ${total}`,
 			page: (page: string, total: string) => `Pagina ${page} di ${total}`
 		},
 		de: {
-			count: (total: string, range: string) => `${total} Ergebnisse · ${range} angezeigt`,
+			count: (total: string, range: string) => `Ergebnisse: ${range} von ${total}`,
 			page: (page: string, total: string) => `Seite ${page} von ${total}`
 		},
 		zh: {
@@ -199,11 +199,11 @@
 			page: (page: string, total: string) => `${page} / ${total}페이지`
 		},
 		ru: {
-			count: (total: string, range: string) => `${total} результатов · Показано ${range}`,
+			count: (total: string, range: string) => `Результаты: ${range} из ${total}`,
 			page: (page: string, total: string) => `Страница ${page} из ${total}`
 		},
 		ar: {
-			count: (total: string, range: string) => `${total} نتائج · يُعرض ${range}`,
+			count: (total: string, range: string) => `النتائج: ${range} من ${total}`,
 			page: (page: string, total: string) => `الصفحة ${page} من ${total}`
 		}
 	} as const;
@@ -422,7 +422,7 @@
 	const dateRangeError = $derived.by(() => {
 		if (!dateFrom || !dateTo) return '';
 		if (dateFrom <= dateTo) return '';
-		return 'La fecha "hasta" debe ser mayor o igual que la fecha "desde".';
+		return t('La fecha "hasta" debe ser mayor o igual que la fecha "desde".');
 	});
 
 	const tableRows = $derived.by<ObraTableRow[]>(() =>
@@ -481,7 +481,7 @@
 
 		const request = (async () => {
 			const response = await fetch(url);
-			if (!response.ok) throw new Error(`No se pudieron cargar los resultados (${response.status}).`);
+			if (!response.ok) throw new Error(t('No se pudieron cargar los resultados'), { cause: response.status });
 			const payload = (await response.json()) as ExamenWorksPayload;
 			worksPayloadCache.set(url, payload);
 			return payload;
@@ -546,7 +546,8 @@
 			applyResultsPayload(payload);
 		} catch (cause) {
 			if (requestId !== resultsRequestId) return;
-			resultsError = cause instanceof Error ? cause.message : 'No se pudieron cargar los resultados.';
+			const status = cause instanceof Error && typeof cause.cause === 'number' ? ` (${cause.cause})` : '';
+			resultsError = t('No se pudieron cargar los resultados') + status;
 			if (clearBeforeLoad) works = [];
 			resultsPage = 1;
 			pageSize = data.pageSize;
@@ -728,7 +729,7 @@
 									name="titulo"
 									type="text"
 									class="box-border h-[46px] w-full rounded-[10px] border border-border bg-white px-3 text-[15px] text-text-main transition focus:border-brand-blue/35 focus:shadow-[0_0_0_3px_rgba(13,63,145,0.1)] focus:outline-none"
-									placeholder="Ej: cada paso peligro, verdades amor..."
+									placeholder="Ejemplos: «cada paso peligro» o «verdades amor»"
 									bind:value={title}
 								/>
 							</div>
@@ -775,7 +776,7 @@
 						<button
 							type="button"
 							class="flex w-full items-center justify-between gap-3 cursor-pointer border-0 bg-transparent px-4 py-[0.9rem] text-left font-['Roboto',sans-serif] text-[0.92rem] font-semibold text-brand-blue-dark transition hover:rounded-[10px] hover:bg-surface-accent-blue"
-							data-target="advanced-content"
+							aria-controls="advanced-content"
 							aria-expanded={advancedOpen ? 'true' : 'false'}
 							onclick={() => {
 								const nextOpen = !advancedOpen;
@@ -791,6 +792,7 @@
 
 						<div
 							id="advanced-content"
+							inert={!advancedOpen}
 							class={`border-t px-4 transition-[max-height,padding,opacity] duration-300 ease-out ${
 								advancedOpen
 									? 'max-h-[1200px] overflow-visible border-border-accent-blue py-[0.9rem] opacity-100'
@@ -986,7 +988,7 @@
 						>
 							{#if isSearching}
 								<LoaderCircle class="h-4.5 w-4.5 animate-spin" />
-								Buscando...
+								{t('Buscando')}…
 							{:else}
 								Buscar
 							{/if}
@@ -1013,7 +1015,9 @@
 						<p class="m-0 text-[0.88rem] font-normal text-text-main max-md:w-full">
 							{resultText.count(
 								pageNumberFormatter.format(totalResults),
-								`${pageNumberFormatter.format((resultsPage - 1) * pageSize + 1)}-${pageNumberFormatter.format((resultsPage - 1) * pageSize + works.length)}`
+								works.length === 1
+									? pageNumberFormatter.format((resultsPage - 1) * pageSize + 1)
+									: `${pageNumberFormatter.format((resultsPage - 1) * pageSize + 1)}–${pageNumberFormatter.format((resultsPage - 1) * pageSize + works.length)}`
 							)}
 						</p>
 						{#if totalPages > 1}

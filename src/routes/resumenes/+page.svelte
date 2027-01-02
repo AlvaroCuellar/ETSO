@@ -1,8 +1,9 @@
 ﻿<script lang="ts">
+	import { translateGenre } from '$lib/i18n-genres';
 	import { browser } from '$app/environment';
 	import Breadcrumbs from '$lib/components/ui/Breadcrumbs.svelte';
 	import SeoHead from '$lib/components/seo/SeoHead.svelte';
-	import { translateText } from '$lib/i18n';
+	import { formatMessage, translateText } from '$lib/i18n';
 	import { normalizePlainText } from '$lib/search/normalize';
 	import {
 		buildWorkTitleSearchText,
@@ -75,9 +76,9 @@
 		},
 		it: {
 			activeTerms: (count: number) => `${count} ${count === 1 ? 'termine attivo' : 'termini attivi'}`,
-			summariesFound: (shown: number, total: number) => `${shown} riassunti trovati su ${total}`,
-			visibleWorks: (shown: number, total: number) => `${shown} opere visualizzate su ${total}`,
-			showMore: (count: number) => `Vedi altro (${count} altri)`
+			summariesFound: (shown: number, total: number) => `Riassunti visualizzati: ${shown} su ${total}`,
+			visibleWorks: (shown: number, total: number) => `Opere visualizzate: ${shown} su ${total}`,
+			showMore: (count: number) => `Mostra altro (+${count})`
 		},
 		de: {
 			activeTerms: (count: number) => `${count} ${count === 1 ? 'aktiver Begriff' : 'aktive Begriffe'}`,
@@ -204,6 +205,8 @@
 		return snippets;
 	};
 
+	class SummaryIndexError extends Error {}
+
 	const loadSummarySearchIndex = async (): Promise<SummarySearchIndexEntry[]> => {
 		if (summarySearchIndex) return summarySearchIndex;
 		if (summarySearchIndexPromise) return summarySearchIndexPromise;
@@ -211,11 +214,11 @@
 		summarySearchIndexPromise = fetch(data.summarySearchIndexUrl)
 			.then(async (response) => {
 				if (!response.ok) {
-					throw new Error(`No se pudo cargar el índice de resúmenes (${response.status}).`);
+					throw new SummaryIndexError(formatMessage(data.locale, 'No se pudo cargar el índice de resúmenes ({status}).', { status: response.status }));
 				}
 				const payload = (await response.json()) as SummarySearchIndexPayload;
 				if (!Array.isArray(payload.entries)) {
-					throw new Error('El índice de resúmenes no tiene el formato esperado.');
+					throw new SummaryIndexError(t('El índice de resúmenes no tiene el formato esperado.'));
 				}
 				summarySearchIndex = payload.entries.sort((a, b) =>
 					a.title.localeCompare(b.title, 'es', { sensitivity: 'base', ignorePunctuation: true })
@@ -315,7 +318,7 @@
 				summarySearchTotal = 0;
 			}
 			summarySearchHasMore = false;
-			summarySearchError = cause instanceof Error ? cause.message : 'No se pudo buscar en los resúmenes.';
+			summarySearchError = cause instanceof SummaryIndexError ? cause.message : t('No se pudo buscar en los resúmenes.');
 		} finally {
 			if (requestId === summarySearchRequestId) {
 				summarySearchLoading = false;
@@ -430,9 +433,9 @@
 						type="button"
 						class="inline-flex items-center gap-2 rounded-full border border-border-accent-blue bg-surface-accent-blue px-3 py-1.5 font-ui text-[0.9rem] font-semibold text-brand-blue-dark transition hover:bg-white"
 						onclick={() => removeSummarySearchTerm(term)}
-						aria-label={`Quitar ${term} de la búsqueda`}
+						aria-label={formatMessage(data.locale, 'Quitar {term} de la búsqueda', { term })}
 					>
-						<span>{term}</span>
+						<span data-i18n-skip>{term}</span>
 						<span aria-hidden="true" class="text-[1.05rem] leading-none text-text-accent-purple">×</span>
 					</button>
 				{/each}
@@ -466,7 +469,7 @@
 								<span class="mx-1.5 text-text-soft/70">·</span>
 								<span data-i18n-skip class="font-normal text-text-main">{displayTraditional(result.slug, result.traditional)}</span>
 								<span class="mx-1.5 text-text-soft/70">·</span>
-								<span class="font-normal text-text-soft">{result.genre}</span>
+								<span class="font-normal text-text-soft">{translateGenre(data.locale, result.genre)}</span>
 							</p>
 							<div class="grid gap-1.5">
 								{#each getResultSnippets(result) as snippet}
@@ -521,7 +524,7 @@
 								<span class="mx-1.5 text-text-soft/70">·</span>
 								<span class="font-normal text-text-main" data-i18n-skip>{displayTraditional(work.slug, work.traditional)}</span>
 								<span class="mx-1.5 text-text-soft/70">·</span>
-								<span class="font-normal text-text-soft">{formatGenre(work.genre)}</span>
+								<span class="font-normal text-text-soft">{translateGenre(data.locale, formatGenre(work.genre))}</span>
 							</p>
 							{#if work.titleVariants.length > 0}
 								<p class="m-0 text-[0.92rem] leading-[1.5] text-text-soft">

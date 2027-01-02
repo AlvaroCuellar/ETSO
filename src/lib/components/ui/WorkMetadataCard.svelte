@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { translateGenre } from '$lib/i18n-genres';
 	import { withInlineItalics } from '$lib/utils/inline-italics-parts';
 	import { page } from '$app/state';
 	import { DEFAULT_LOCALE, translateText } from '$lib/i18n';
@@ -27,10 +28,7 @@
 
 	const t = (value: string): string => translateText(page.data.locale ?? DEFAULT_LOCALE, value);
 
-	const resultAndLabel = (): string => {
-		const labels: Record<string, string> = { es: 'y', en: 'and', fr: 'et', pt: 'e', it: 'e', de: 'und', zh: '和', ja: 'および', ko: '및', ru: 'и', ar: 'و' };
-		return labels[page.data.locale ?? DEFAULT_LOCALE] ?? labels.es;
-	};
+	const resultAndLabel = (): string => t('y');
 	const resultParts = $derived.by(() => work.inAuthorshipExam
 		? buildStylometryResultParts({ ...work, result2: undefined }, { translate: t, andLabel: resultAndLabel() }, resultAuthors)
 		: []);
@@ -99,7 +97,7 @@
 			<dt class="m-0 font-ui text-[0.72rem] font-bold uppercase tracking-[0.05em] text-text-soft">
 				{work.inAuthorshipExam ? 'Género' : 'Subgénero'}
 			</dt>
-			<dd class="m-0 font-ui text-[0.97rem] leading-[1.65] text-text-main">{work.genre}</dd>
+			<dd class="m-0 font-ui text-[0.97rem] leading-[1.65] text-text-main">{translateGenre(page.data.locale ?? DEFAULT_LOCALE, work.genre)}</dd>
 		</div>
 
 		<div class="grid content-start gap-1.5">
@@ -115,8 +113,12 @@
 			<dt class="m-0 font-ui text-[0.72rem] font-bold uppercase tracking-[0.05em] text-text-soft">
 				Procedencia
 			</dt>
-			<dd class="m-0 font-ui text-[0.97rem] leading-[1.65] text-text-main" data-i18n-skip={procedeValue !== 'No disponible.' || undefined}>
-				{@html renderInlineItalicsHtml(procedeValue)}
+			<dd class="m-0 font-ui text-[0.97rem] leading-[1.65] text-text-main" data-i18n-skip>
+				{#if procedeValue === 'No disponible.'}
+					{t('No disponible.')}
+				{:else}
+					{@html renderInlineItalicsHtml(procedeValue)}
+				{/if}
 			</dd>
 		</div>
 	</dl>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { translateGenre } from '$lib/i18n-genres';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import AlignLeft from 'lucide-svelte/icons/align-left';
@@ -11,9 +12,9 @@
 	import ExternalLink from 'lucide-svelte/icons/external-link';
 	import FolderOpen from 'lucide-svelte/icons/folder-open';
 	import {
-		UNRESOLVED_AUTHOR_ID,
 		formatAttributionConfidence,
 		isPersonAuthor,
+		type AttributionMember,
 		type AttributionSet,
 		type CatalogWork,
 		type Confidence,
@@ -275,6 +276,9 @@
 
 	const connectorLabel = (set: AttributionSet): string => (set.connector === 'and' ? logicOperators.and : logicOperators.or);
 
+	const authorLabel = ({ authorId, authorName }: AttributionMember): string =>
+		authorId === 'desconocido' || !isPersonAuthor(authorId) ? t(authorName) : authorName;
+
 	const canLinkAuthor = (authorId: string): boolean => authorId.length > 0 && isPersonAuthor(authorId);
 
 	const confidenceClass = (confidence?: Confidence): string => {
@@ -285,14 +289,20 @@
 		return `${baseClass} bg-[#fff3cd] text-[#856404]`;
 	};
 
+	const distanceFormat = $derived(new Intl.NumberFormat(locale, {
+		minimumFractionDigits: 3, maximumFractionDigits: 3, useGrouping: false
+	}));
+	const positionFormat = $derived(new Intl.NumberFormat(locale, { useGrouping: false }));
+
 	const distanceValue = (row: ObraTableRow): string => {
 		if (typeof row.distancia !== 'number' || Number.isNaN(row.distancia)) return '-';
-		return row.distancia.toFixed(3);
+		return locale === 'es' ? row.distancia.toFixed(3) : distanceFormat.format(row.distancia);
 	};
 
 	const positionValue = (row: ObraTableRow): string => {
 		if (typeof row.position !== 'number' || Number.isNaN(row.position)) return '-';
-		return `${Math.trunc(row.position)}ª`;
+		const position = Math.trunc(row.position);
+		return locale === 'es' ? `${position}ª` : positionFormat.format(position);
 	};
 
 	const hasSummaryFile = (work: CatalogWork): boolean => work.hasSummaryFile;
@@ -378,13 +388,13 @@
 								href={`/autores/${member.authorId}`}
 								class="autor-name inline font-normal text-text-main visited:text-text-main no-underline hover:underline focus:underline focus-visible:underline"
 							>
-								<span data-i18n-skip={member.authorId !== 'desconocido' || undefined} class="overflow-wrap-anywhere">{member.authorName}</span>
+								<span data-i18n-skip class="overflow-wrap-anywhere">{authorLabel(member)}</span>
 								<span class="hidden flex-none translate-y-[2px] text-text-soft max-md:inline-flex" aria-hidden="true">
 									<ExternalLink class="h-3 w-3" />
 								</span>
 							</a>
 						{:else}
-							<span data-i18n-skip={member.authorId !== 'desconocido' || undefined} class="autor-name font-normal text-text-main">{member.authorName}</span>
+							<span data-i18n-skip class="autor-name font-normal text-text-main">{authorLabel(member)}</span>
 						{/if}
 						{#if memberIndex < group.members.length - 1}
 							<span class="logic-operator mx-1 inline-block rounded-[3px] bg-surface-accent-purple px-1.5 py-[1px] align-middle text-[10px] font-semibold text-text-accent-purple uppercase">
@@ -419,17 +429,17 @@
 								href={`/autores/${member.authorId}`}
 								class="autor-name inline font-normal text-text-main visited:text-text-main no-underline hover:underline focus:underline focus-visible:underline"
 							>
-								<span data-i18n-skip={member.authorId !== 'desconocido' || undefined} class="overflow-wrap-anywhere">{member.authorName}</span>
+								<span data-i18n-skip class="overflow-wrap-anywhere">{authorLabel(member)}</span>
 								<span class="hidden flex-none translate-y-[2px] text-text-soft max-md:inline-flex" aria-hidden="true">
 									<ExternalLink class="h-3 w-3" />
 								</span>
 							</a>
 						{:else}
-							<span data-i18n-skip={member.authorId !== 'desconocido' || undefined} class="autor-name font-normal text-text-main">{member.authorName}</span>
+							<span data-i18n-skip class="autor-name font-normal text-text-main">{authorLabel(member)}</span>
 						{/if}
 						{#if member.confidence}
 							<span class={confidenceClass(member.confidence)}>
-								{formatAttributionConfidence(member)}
+								{t(formatAttributionConfidence(member))}
 							</span>
 						{/if}
 						{#if memberIndex < group.members.length - 1}
@@ -452,7 +462,7 @@
 {/snippet}
 
 {#snippet genreValue(row: ObraTableRow)}
-	{row.work.genre || '-'}
+	{row.work.genre === 'Sin genero' ? t('Sin género') : translateGenre(locale, row.work.genre || '-')}
 {/snippet}
 
 {#snippet resourceActions(row: ObraTableRow, showToggle: boolean)}
@@ -530,7 +540,7 @@
 									{/if}
 								</span>
 								<span class="textos-dropdown-body flex min-w-0 flex-col">
-									<span class="textos-dropdown-label block whitespace-normal break-words leading-[1.35]">{link.label}</span>
+									<span data-i18n-skip class="textos-dropdown-label block whitespace-normal break-words leading-[1.35]">{link.kind === 'biteso' || link.label === 'Acceso externo' ? t(link.label) : link.label}</span>
 								</span>
 								<span class="textos-dropdown-item-arrow mt-[2px] inline-flex h-3 w-3 flex-none items-center justify-center text-text-soft" aria-hidden="true">
 									<ChevronRight class="h-3 w-3 stroke-[2.1]" />
@@ -613,6 +623,7 @@
 					role="button"
 					tabindex="0"
 					aria-expanded={isRowExpanded(row.rowId) ? 'true' : 'false'}
+					aria-label={`${t(isRowExpanded(row.rowId) ? 'Ver menos' : 'Ver más')}: ${formatDisplayWorkTitle(row.work.title)}`}
 					onpointerenter={() => {
 						void prefetchShortSummary(row.work);
 					}}
@@ -634,7 +645,7 @@
 						void toggleRowExpanded(row);
 					}}
 				>
-					{isRowExpanded(row.rowId) ? 'Ver menos' : 'Ver más'}
+					{t(isRowExpanded(row.rowId) ? 'Ver menos' : 'Ver más')}
 				</span>
 				<div
 					class={`toggle-down mt-1.5 inline-flex items-center justify-center leading-none text-brand-blue-dark transition-transform ${
@@ -656,7 +667,7 @@
 				<div class="detail-section-title mb-2.5 text-[12px] font-semibold tracking-[0.5px] text-text-soft uppercase">
 					Resumen breve automático
 				</div>
-				<p data-i18n-skip class="resumen-text mb-3 text-[14px] leading-[1.7] text-text-soft">{getShortSummaryText(row.work)}</p>
+				<p data-i18n-skip lang="es" dir="auto" class="resumen-text mb-3 text-[14px] leading-[1.7] text-text-soft">{getShortSummaryText(row.work)}</p>
 			</div>
 		{:else if summaryState?.status === 'loading'}
 			<div class="detail-section detail-section--resumen mb-5 border-b border-[#dfe5ee] pb-3 last:mb-0">
@@ -680,8 +691,12 @@
 						Texto empleado
 					</span>
 					{#if row.work.origin}
-						<span class="metadata-value overflow-wrap-anywhere text-[14px] text-text-main" data-i18n-skip={row.work.origin !== 'No disponible' || undefined}>
-							{@html renderInlineItalicsHtml(row.work.origin)}
+						<span class="metadata-value overflow-wrap-anywhere text-[14px] text-text-main" data-i18n-skip>
+							{#if row.work.origin === 'No disponible' || row.work.origin === 'Sin procedencia'}
+								{t(row.work.origin)}
+							{:else}
+								{@html renderInlineItalicsHtml(row.work.origin)}
+							{/if}
 						</span>
 					{:else}
 						<span class="metadata-value not-available text-[14px] text-text-soft italic">No disponible</span>
@@ -693,7 +708,7 @@
 						Estado del texto
 					</span>
 					{#if row.work.textState}
-						<span class="metadata-value overflow-wrap-anywhere text-[14px] text-text-main">{row.work.textState}</span>
+						<span class="metadata-value overflow-wrap-anywhere text-[14px] text-text-main">{t(row.work.textState)}</span>
 					{:else}
 						<span class="metadata-value not-available text-[14px] text-text-soft italic">No disponible</span>
 					{/if}
@@ -715,7 +730,7 @@
 {/snippet}
 
 {#if rows.length === 0}
-	<div class="py-10 px-5 text-center text-[16px] text-text-soft">{emptyMessage}</div>
+	<div class="py-10 px-5 text-center text-[16px] text-text-soft">{t(emptyMessage)}</div>
 {:else}
 	<div class={resultsShellClass} data-mobile-view={mobileView}>
 		<div class="works-table-mobile-view-toggle mb-3 justify-end">
@@ -901,10 +916,10 @@
 						onclick={(event) => handleRowClick(event, row)}
 					>
 						{#if mode === 'informe'}
-							<td class={`${dataCellClass} text-center font-medium`} data-label="Posición">
+							<td class={`${dataCellClass} text-center font-medium`} data-label={t('Posición')}>
 								{positionValue(row)}
 							</td>
-							<td class={`${dataCellClass} text-right whitespace-nowrap`} data-label="Distancia">
+							<td class={`${dataCellClass} text-right whitespace-nowrap`} data-label={t('Distancia')}>
 								<span
 									class="distance-badge inline-block rounded-[12px] px-[0.55rem] py-[0.22rem] text-[0.75rem] font-medium"
 									style={`background-color: ${row.badgeColor ?? '#0D3F91'}; color: #fff;`}
@@ -914,19 +929,19 @@
 							</td>
 						{/if}
 
-						<td class={dataCellClass} data-label="Título">
+						<td class={dataCellClass} data-label={t('Título')}>
 							{@render workTitle(row, true)}
 						</td>
 
-						<td class={dataCellClass} data-label="Atribución tradicional">
+						<td class={dataCellClass} data-label={t('Atribución tradicional')}>
 							{@render traditionalAttribution(row)}
 						</td>
 
-						<td class={dataCellClass} data-label="Atribución estilométrica">
+						<td class={dataCellClass} data-label={t('Atribución estilométrica')}>
 							{@render stylometryAttribution(row)}
 						</td>
 
-						<td class={dataCellClass} data-label="Género">
+						<td class={dataCellClass} data-label={t('Género')}>
 							{@render genreValue(row)}
 						</td>
 

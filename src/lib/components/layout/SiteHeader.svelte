@@ -259,7 +259,7 @@
 									closeLanguageMenu();
 								}}
 							>
-								<span>{option.name}</span>
+								<span data-i18n-skip lang={option.locale} dir="auto">{option.name}</span>
 								<span class="text-[0.72rem] font-semibold tracking-[0.08em] opacity-70">{option.code}</span>
 							</a>
 						{/each}

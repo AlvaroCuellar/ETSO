@@ -25,7 +25,7 @@
 		}`;
 </script>
 
-<div class={`inline-flex rounded-full border border-border-accent-blue bg-surface-accent-blue p-1 ${className}`.trim()}>
+<div role="group" aria-label="Tipo de gráfico" class={`inline-flex max-w-full flex-wrap rounded-full border border-border-accent-blue bg-surface-accent-blue p-1 ${className}`.trim()}>
 	<AppButton
 		type="button"
 		variant="ghost"

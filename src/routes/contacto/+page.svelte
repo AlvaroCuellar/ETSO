@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { getLocaleFromPath, translateText } from '$lib/i18n';
 	import Breadcrumbs from '$lib/components/ui/Breadcrumbs.svelte';
 	import SeoHead from '$lib/components/seo/SeoHead.svelte';
 
@@ -18,12 +20,14 @@
 		if (!(form instanceof HTMLFormElement)) return;
 		if (!form.reportValidity()) return;
 
-		const mailSubject = subject.trim() || 'Consulta a ETSO';
+		const locale = getLocaleFromPath(page.url.pathname);
+		const label = (source: string) => translateText(locale, source);
+		const mailSubject = subject.trim() || label('Consulta a ETSO');
 		const mailBody = [
-			`Nombre: ${name.trim()}`,
-			`Correo: ${email.trim()}`,
+			`${label('Nombre:')} ${name.trim()}`,
+			`${label('Correo:')} ${email.trim()}`,
 			'',
-			'Mensaje:',
+			label('Mensaje:'),
 			message.trim()
 		].join('\n');
 

@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { translateGenre } from '$lib/i18n-genres';
 	import Breadcrumbs from '$lib/components/ui/Breadcrumbs.svelte';
 	import FeatureHeroSection from '$lib/components/ui/FeatureHeroSection.svelte';
 	import HeroStatCard from '$lib/components/ui/HeroStatCard.svelte';
 	import SeoHead from '$lib/components/seo/SeoHead.svelte';
 	import fondoLogo from '$lib/assets/fondos/fondo-logo.webp';
-	import { localizePath } from '$lib/i18n';
+	import { localizePath, translateText } from '$lib/i18n';
 	import { normalizePlainText } from '$lib/search/normalize';
 	import {
 		buildWorkTitleSearchText,
@@ -78,11 +79,11 @@
 			listHeading: 'Testi digitali ad accesso aperto',
 			listDescription:
 				'Elenco alfabetico delle opere per le quali è disponibile un testo digitale in BITESO. Usa il campo di ricerca per trovare un’opera e accedere direttamente al suo testo.',
-			listCount: (shown: number, total: number) => `${shown} testi visualizzati su ${total}`,
+			listCount: (shown: number, total: number) => `Testi visualizzati: ${shown} su ${total}`,
 			searchLabel: 'Cerca un’opera',
 			searchPlaceholder: 'Cerca un’opera',
 			empty: 'Non ci sono testi che corrispondono alla ricerca.',
-			showMore: (count: number) => `Vedi altro (${count} altri)`
+			showMore: (count: number) => count === 1 ? 'Mostra un altro testo' : `Mostra altri ${count} testi`
 		},
 		de: {
 			openAccessTexts: 'Digitale Texte im Open Access',
@@ -211,6 +212,9 @@
 	const formatGenre = (genre: string): string => genre.trim() || 'Sin género';
 	const formatTextState = (textState: string): string => textState.trim() || 'Sin estado textual';
 
+	const localizedAuthor = (author: string): string =>
+		author === 'Desconocido' ? translateText(data.locale, author) : author;
+
 	const filteredWorks = $derived.by(() => {
 		const normalizedQuery = normalizeFilterText(query);
 		if (!normalizedQuery) return data.works;
@@ -221,7 +225,10 @@
 					buildWorkTitleSearchText(work.title, work.titleVariants),
 					work.traditional,
 					formatGenre(work.genre),
-					formatTextState(work.textState)
+					formatTextState(work.textState),
+					localizedAuthor(work.traditional),
+					translateGenre(data.locale, formatGenre(work.genre)),
+					translateText(data.locale, formatTextState(work.textState))
 				].join(' ')
 			);
 			return haystack.includes(normalizedQuery);
@@ -250,7 +257,7 @@
 		title="BITESO"
 		subtitle="Biblioteca Textual Siglo de Oro"
 		backgroundImage={fondoLogo}
-		statsAriaLabel="Indicadores de BITESO"
+		statsAriaLabel={translateText(data.locale, 'Indicadores de BITESO')}
 	>
 			<div data-i18n-skip>
 				{#each bitesoIntro as paragraph, index}
@@ -276,7 +283,7 @@
 		<p class="m-0 leading-[1.65] text-text-main">
 			{labels.listDescription}
 		</p>
-		<p class="m-0 text-[0.92rem] font-medium text-text-soft">
+		<p role="status" class="m-0 text-[0.92rem] font-medium text-text-soft">
 			{labels.listCount(visibleWorks.length, filteredWorks.length)}
 		</p>
 	</section>
@@ -306,11 +313,11 @@
 							<p class="m-0 font-ui text-[0.99rem] leading-[1.45] text-brand-blue-dark" data-i18n-skip>
 								<span class="font-semibold">{formatDisplayWorkTitle(work.title)}</span>
 								<span class="mx-1.5 text-text-soft/70">·</span>
-								<span class="font-normal text-text-main">{work.traditional}</span>
+								<span class="font-normal text-text-main">{localizedAuthor(work.traditional)}</span>
 								<span class="mx-1.5 text-text-soft/70">·</span>
-								<span class="font-normal text-text-soft">{formatGenre(work.genre)}</span>
+								<span class="font-normal text-text-soft">{translateGenre(data.locale, formatGenre(work.genre))}</span>
 								<span class="mx-1.5 text-text-soft/70">·</span>
-								<span class="font-normal text-text-soft">{formatTextState(work.textState)}</span>
+								<span class="font-normal text-text-soft">{translateText(data.locale, formatTextState(work.textState))}</span>
 							</p>
 							{#if work.titleVariants.length > 0}
 								<p class="m-0 text-[0.92rem] leading-[1.5] text-text-soft" data-i18n-skip>

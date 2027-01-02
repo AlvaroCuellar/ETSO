@@ -6,7 +6,7 @@
 	import Send from 'lucide-svelte/icons/send';
 	import X from 'lucide-svelte/icons/x';
 
-	import type { Locale } from '$lib/i18n';
+	import { translateText, type Locale } from '$lib/i18n';
 
 	type SubmissionState = 'idle' | 'sending' | 'sent' | 'error';
 	const categoryKeys = ['suggestion', 'error', 'reference', 'work', 'other'] as const;
@@ -164,11 +164,11 @@
 			}
 		},
 		it: {
-			panelLabel: 'Inviare suggerimenti o errori',
+			panelLabel: 'Invia suggerimenti o segnala errori',
 			title: 'Suggerimenti ed errori',
 			description:
-				'Inviaci un suggerimento, un errore o un riferimento senza aprire la posta. Riceveremo anche la pagina esatta per ritrovarlo subito.',
-			close: 'Chiudere i suggerimenti',
+				'Inviaci un suggerimento, una segnalazione di errore o un riferimento senza aprire la posta. Riceveremo anche il link alla pagina che stai consultando.',
+			close: 'Chiudi il modulo',
 			type: 'Tipo',
 			message: 'Messaggio',
 			messagePlaceholder: "Descrivi il suggerimento, l'errore o il dato mancante...",
@@ -176,9 +176,9 @@
 			namePlaceholder: 'Facoltativo',
 			email: 'Email facoltativa',
 			emailPlaceholder: 'Se vuoi una risposta',
-			submit: 'Inviare',
-			sending: 'Invio',
-			open: 'Inviare un suggerimento o un errore',
+			submit: 'Invia',
+			sending: 'Invio in corso…',
+			open: 'Invia un suggerimento o segnala un errore',
 			tooShort: 'Scrivi qualcosa in più per poterlo verificare bene.',
 			sent: 'Inviato. Grazie.',
 			localPreview: 'Ricevuto in locale. In produzione arriverà via email.',
@@ -397,7 +397,13 @@
 			const result = await response.json().catch(() => ({}));
 
 			if (!response.ok || !result.ok) {
-				throw new Error(result.error || 'No se pudo enviar el mensaje.');
+				submissionState = 'error';
+				statusMessage = result.error === 'El mensaje es demasiado breve.'
+					? t.tooShort
+					: result.error === 'El envío directo no está configurado.'
+						? translateText(locale, result.error)
+						: t.genericError;
+				return;
 			}
 
 			submissionState = 'sent';
@@ -409,10 +415,9 @@
 			name = '';
 			email = '';
 			categoryKey = 'suggestion';
-		} catch (error) {
+		} catch {
 			submissionState = 'error';
-			statusMessage =
-				error instanceof Error ? error.message : t.genericError;
+			statusMessage = t.genericError;
 		}
 	};
 </script>
@@ -420,7 +425,7 @@
 <div class="pointer-events-none fixed inset-x-3 bottom-3 z-50 flex flex-col items-start gap-2 sm:inset-x-6 sm:bottom-6 sm:gap-3 lg:inset-x-auto lg:right-6 lg:items-end">
 	{#if isOpen}
 		<section
-			class="pointer-events-auto max-h-[calc(100dvh-5.5rem)] w-full overflow-y-auto overscroll-contain rounded-lg border border-border bg-white p-4 text-left shadow-[0_18px_45px_rgba(15,23,42,0.18)] sm:w-[390px] sm:max-w-[390px] sm:max-h-[calc(100dvh-7rem)]"
+			class="pointer-events-auto max-h-[calc(100dvh-5.5rem)] w-full overflow-y-auto overscroll-contain rounded-lg border border-border bg-white p-4 text-start shadow-[0_18px_45px_rgba(15,23,42,0.18)] sm:w-[390px] sm:max-w-[390px] sm:max-h-[calc(100dvh-7rem)]"
 			aria-label={t.panelLabel}
 		>
 			<div class="mb-3 flex items-start justify-between gap-3">
@@ -504,6 +509,7 @@
 				<div class="flex flex-col gap-3 pt-1 min-[380px]:flex-row min-[380px]:items-center min-[380px]:justify-between">
 					{#if statusMessage}
 						<p
+							role="status"
 							class="flex min-w-0 items-center gap-2 font-ui text-[13px] leading-snug"
 							class:text-green-700={submissionState === 'sent'}
 							class:text-red-700={submissionState === 'error'}

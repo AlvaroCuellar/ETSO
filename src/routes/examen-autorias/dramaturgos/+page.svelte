@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { translateGenre } from '$lib/i18n-genres';
+	import { formatMessage, translateText } from '$lib/i18n';
 	import Breadcrumbs from '$lib/components/ui/Breadcrumbs.svelte';
 	import SeoHead from '$lib/components/seo/SeoHead.svelte';
 	import { normalizePlainText } from '$lib/search/normalize';
@@ -18,7 +20,7 @@
 	const normalizeFilterText = (value: string): string =>
 		normalizePlainText(value, false).replace(/\s+/g, ' ').trim();
 
-	const formatGenre = (genre: string): string => genre.trim() || 'Sin género';
+	const formatGenre = (genre: string): string => translateGenre(data.locale, genre.trim()) || translateText(data.locale, 'Sin género');
 
 	const filteredDramaturgos = $derived.by(() => {
 		const normalizedQuery = normalizeFilterText(query);
@@ -55,7 +57,7 @@
 			Listado alfabético de los dramaturgos presentes en Examen de autorías según la atribución tradicional. Usa el buscador para localizar un nombre o una obra.
 		</p>
 		<p class="m-0 text-[0.92rem] font-medium text-text-soft">
-			{filteredDramaturgos.length} de {data.dramaturgos.length} dramaturgos visibles
+			{formatMessage(data.locale, 'Dramaturgos visibles: {count} de {total}', { count: filteredDramaturgos.length, total: data.dramaturgos.length })}
 		</p>
 	</section>
 

@@ -4,11 +4,16 @@ import test from 'node:test';
 import ts from 'typescript';
 import ExcelJS from 'exceljs';
 import { readFilterValues, readTexoroConditions, readTexoroFilters } from '../src/lib/server/texoro-request.ts';
-import { formatAttribution } from '../src/lib/domain/catalog.ts';
+import { formatAttribution, formatConfidence, isPersonAuthor } from '../src/lib/domain/catalog.ts';
 import { formatTraditionalAttributionCompact } from '../src/lib/utils/traditional-attribution-phrase.ts';
 import { buildWorkTitleSearchText, formatDisplayWorkTitle } from '../src/lib/utils/format-display-work-title.ts';
 import { normalizeResultSort, normalizeResultSortDirection, resultSortDirectionLabel, resultSortLabel, sortSearchResults } from '../src/lib/search/result-sort.ts';
 import { TEXORO_COLLECTIONS } from '../src/lib/search/collections.ts';
+
+import { loadSourceModule, projectRoot } from './source-module.mjs';
+import { resolve } from 'node:path';
+const { translateGenre } = loadSourceModule(resolve(projectRoot, 'src/lib/i18n-genres.ts'));
+const { SUPPORTED_LOCALES, translateText, formatMessage, isSupportedLocale } = loadSourceModule(resolve(projectRoot, 'src/lib/i18n.ts'));
 
 // Run the real exporter, mock only search/index access, and inspect the generated XLSX.
 const source = await readFile(new URL('../src/routes/api/texoro/export.xlsx/+server.ts', import.meta.url), 'utf8');
@@ -25,8 +30,9 @@ const makeResult = (id, inAuthorshipExam) => ({
   // Empty non-Examen data must not be presented as an unperformed analysis.
   stylometryAttribution:inAuthorshipExam ? attribution('Estilométrico') : {connector:'and',groups:[]}}
 });
-const exportWorkbook = async (results, filters, checkSearchOptions, payload = {}, onDetail) => {
+const exportWorkbook = async (results, filters, checkSearchOptions, payload = {}, onDetail, locale = null) => {
  const dependencies = {
+  translateText, translateGenre, formatMessage, isSupportedLocale, formatConfidence, isPersonAuthor,
   readFilterValues, readTexoroConditions, readTexoroFilters,
   ExcelJS, TEXORO_COLLECTIONS, formatAttribution, formatTraditionalAttributionCompact, buildWorkTitleSearchText, formatDisplayWorkTitle,
   normalizeResultSort, normalizeResultSortDirection, resultSortDirectionLabel, resultSortLabel, sortSearchResults,
@@ -47,7 +53,9 @@ const exportWorkbook = async (results, filters, checkSearchOptions, payload = {}
   }
  };
  const post = new Function(...Object.keys(dependencies),`${compiled}\nreturn POST;`)(...Object.values(dependencies));
- const response = await post({request:new Request('https://local.test/export',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:'amor',sort:'title',filters,...payload})})});
+ const url = new URL('https://local.test/export');
+ if (locale) url.searchParams.set('locale', locale);
+ const response = await post({url, request:new Request(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:'amor',sort:'title',filters,...payload})})});
  assert.equal(response.status,200);
  const workbook = new ExcelJS.Workbook();
  await workbook.xlsx.load(await response.arrayBuffer());
@@ -193,6 +201,26 @@ test('XLSX preserves labels and real zeroes for alternative terms matched in dif
  assert.deepEqual(results.map(({AMOR, VIDA}) => [AMOR,VIDA]), [[1,0],[0,1]]);
  const contexts = sheetRecords(workbook.getWorksheet('Ocurrencias')).records;
  assert.deepEqual(contexts.map(row => row['Término/condición']), ['AMOR','VIDA']);
+});
+
+test('localized workbooks preserve the original title, author, query and context', async () => {
+ for (const locale of SUPPORTED_LOCALES) {
+  const t = (source) => translateText(locale, source);
+  const workbook = await exportWorkbook([makeResult('La dama boba', false)], undefined, undefined, {}, undefined, locale);
+  const results = workbook.getWorksheet(t('Resultados'));
+  const occurrences = workbook.getWorksheet(t('Ocurrencias'));
+  const query = workbook.getWorksheet(t('Consulta'));
+  assert.ok(query, locale);
+  assert.match(query.getCell('B2').value, /1/, locale);
+  assert.equal(query.getCell('B3').value, 'amor', locale);
+  assert.match(query.getCell('B' + query.rowCount).value, /100.*2000.*200/, locale);
+  for (const sheet of [results, occurrences]) {
+   const {records} = sheetRecords(sheet);
+   assert.equal(records[0][t('Título')], 'La dama boba', locale);
+   assert.equal(records[0][t('Autoría')], 'Cervantes', locale);
+  }
+  assert.ok(occurrences.getRow(2).values.includes('contexto 1 de amor'), locale);
+ }
 });
 
 test('XLSX limits dense contexts and detail calls independently while preserving every result', async () => {

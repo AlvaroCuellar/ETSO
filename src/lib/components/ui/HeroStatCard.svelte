@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { DEFAULT_LOCALE } from '$lib/i18n';
 	import BookOpen from 'lucide-svelte/icons/book-open';
 	import Search from 'lucide-svelte/icons/search';
 	import ArrowUpRight from 'lucide-svelte/icons/arrow-up-right';
@@ -33,7 +35,8 @@
 	);
 
 	const valueId = $props.id();
-	const formatter = new Intl.NumberFormat('es-ES');
+	const locale = $derived(page.data.locale ?? DEFAULT_LOCALE);
+	const formatter = $derived(new Intl.NumberFormat(locale === 'es' ? 'es-ES' : locale));
 
 	const offsetClass = (offset: DesktopOffset): string => {
 		if (offset === 'up') return 'min-[1201px]:-translate-y-[14px]';
@@ -53,7 +56,9 @@
 	const parseNumericValue = (input: string | number): number | null => {
 		if (typeof input === 'number' && Number.isFinite(input)) return input;
 		if (typeof input !== 'string') return null;
-		const cleaned = input.replace(/[^\d]/g, '');
+		const cleaned = input
+			.replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660))
+			.replace(/[^\d]/g, '');
 		if (!cleaned) return null;
 		const parsed = Number(cleaned);
 		return Number.isFinite(parsed) ? parsed : null;

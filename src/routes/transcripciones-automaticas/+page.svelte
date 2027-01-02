@@ -41,21 +41,21 @@
 			title: 'Automatic transcriptions',
 			subtitle: 'Automatic transcription workflows.',
 			intro:
-				'BITESO contains {bitesoTexts} texts, including the following automatic transcriptions of printed books and manuscripts.',
+				'BITESO contains {bitesoTexts} texts, including the following automatic transcriptions of printed texts and manuscripts.',
 			publicModels: 'Three Transkribus models were developed to help transcribe Golden Age drama. The three models used are public, and anyone can use them through Transkribus.',
 			accuracy:
-				'These models allow us to transcribe theatrical printed books and manuscripts with a high degree of accuracy: approximately 99% accuracy for printed books and 90% for manuscripts. Our transcriptions can also automatically modernize spelling according to current standards and detect certain elements, such as italics.',
+				'These models allow us to transcribe printed and handwritten plays with a high degree of accuracy: approximately 99% accuracy for printed texts and 90% for manuscripts. Our transcriptions can also automatically modernize spelling according to current standards and detect certain elements, such as italics.',
 			contact:
-				'If you would like to learn more about the tool, apply our transcription models to your documents, or request a specific transcription of a printed book or manuscript for research, please contact Álvaro Cuéllar.',
+				'If you would like to learn more about the tool, apply our transcription models to your documents, or request a specific transcription of a printed text or manuscript for research, please contact Álvaro Cuéllar.',
 			milestones: [
-				{ value: '{prints}', label: 'automatic transcriptions of printed books in BITESO' },
+				{ value: '{prints}', label: 'automatic transcriptions of printed texts in BITESO' },
 				{ value: '{manuscripts}', label: 'automatic transcriptions of manuscripts in BITESO' },
-				{ value: '99%', label: 'approximate accuracy for printed books' },
+				{ value: '99%', label: 'approximate accuracy for printed texts' },
 				{ value: '90%', label: 'approximate accuracy for manuscripts' }
 			],
 			models: [
-				{ title: 'Spanish Golden Age Prints 1.0', description: 'Model trained for automatic transcription of Golden Age theatrical printed books.' },
-				{ title: 'Spanish Golden Age Prints (Spelling Modernization) 1.0', description: 'Version designed for automatic spelling modernization of already transcribed printed books.' },
+				{ title: 'Spanish Golden Age Prints 1.0', description: 'Model trained for automatic transcription of printed plays from the Spanish Golden Age.' },
+				{ title: 'Spanish Golden Age Prints (Spelling Modernization) 1.0', description: 'Version designed for automatic spelling modernization of already transcribed printed texts.' },
 				{ title: 'Spanish Golden Age Manuscripts (Spelling Modernization) 1.0', description: 'Model focused on theatrical manuscripts, with spelling modernization and detection of relevant features.' }
 			]
 		},
@@ -284,7 +284,7 @@
 			title: 'HTR + LLM: page-by-page reviewed transcriptions',
 			paragraphs: [
 				'Alongside our general HTR models, we are developing a new workflow for complex theatrical manuscripts. An initial automatic reading is checked page by page with language models and direct visual inspection of the facsimile.',
-				'The resulting texts are organized by acts, numbered with simple sequential pages, preserve doubts when a reading is uncertain, and are prepared in TEI format for consultation in BITESO.',
+				'To make the texts easier to read and study, we divide them into acts, number the pages, flag uncertain readings and encode the texts in TEI for publication in BITESO.',
 				'This process does not replace a critical edition, but it helps turn difficult manuscripts into navigable, reviewable digital texts linked to their images.'
 			],
 			worksTitle: 'First works produced with this workflow'
@@ -293,8 +293,8 @@
 			eyebrow: 'Nouveau flux de travail',
 			title: 'HTR + LLM : transcriptions relues page par page',
 			paragraphs: [
-				'En plus de nos modèles généraux de HTR, nous développons un nouveau processus pour les manuscrits théâtraux particulièrement complexes. Nous obtenons d’abord une lecture automatique initiale, puis nous la confrontons page par page à des modèles linguistiques et à une lecture visuelle directe du fac-similé.',
-				'L’objectif est de produire des textes plus utiles pour la lecture et la recherche : ils sont organisés par journées, numérotés simplement par pages, conservent les doutes lorsque la lecture n’est pas certaine et sont préparés en TEI pour BITESO.',
+				'En plus de nos modèles généraux de HTR, nous développons un nouveau processus pour les manuscrits théâtraux particulièrement complexes. Nous obtenons d’abord une lecture automatique initiale, puis nous la vérifions page par page à l’aide de modèles de langue et d’un examen visuel direct du fac-similé.',
+				'L’objectif est de produire des textes plus utiles pour la lecture et la recherche : nous les divisons en actes, numérotons les pages, signalons les lectures incertaines et encodons les textes en TEI pour leur consultation dans BITESO.',
 				'Ce procédé ne remplace pas une édition critique, mais il permet de transformer des manuscrits difficiles en textes numériques navigables, révisables et liés à leurs images.'
 			],
 			worksTitle: 'Premières œuvres intégrées avec ce procédé'
@@ -303,8 +303,8 @@
 			eyebrow: 'Novo fluxo de trabalho',
 			title: 'HTR + LLM: transcrições revistas página a página',
 			paragraphs: [
-				'Além dos modelos gerais de HTR, estamos desenvolvendo um novo processo para manuscritos teatrais especialmente complexos. Primeiro obtemos uma leitura automática inicial e depois a confrontamos página a página com modelos linguísticos e leitura visual direta do fac-símile.',
-				'O objetivo é produzir textos mais úteis para a leitura e a pesquisa: eles são organizados por jornadas, numerados de modo simples por páginas, mantêm as dúvidas quando a leitura não é segura e são preparados em TEI para consulta no BITESO.',
+				'Além dos modelos gerais de HTR, estamos desenvolvendo um novo processo para manuscritos teatrais especialmente complexos. Primeiro obtemos uma leitura automática inicial e depois a verificamos página a página com a ajuda de modelos de linguagem e da leitura direta do fac-símile.',
+				'O objetivo é produzir textos mais úteis para a leitura e a pesquisa: dividimos os textos em atos, numeramos as páginas, assinalamos as leituras incertas e codificamos os textos em TEI para consulta no BITESO.',
 				'Esse procedimento não substitui uma edição crítica, mas permite transformar manuscritos difíceis em textos digitais navegáveis, revisáveis e vinculados às suas imagens.'
 			],
 			worksTitle: 'Primeiras obras incorporadas com esse procedimento'
@@ -313,8 +313,8 @@
 			eyebrow: 'Nuovo flusso di lavoro',
 			title: 'HTR + LLM: trascrizioni riviste pagina per pagina',
 			paragraphs: [
-				'Oltre ai modelli generali di HTR, stiamo sviluppando un nuovo processo per manoscritti teatrali particolarmente complessi. Prima otteniamo una lettura automatica iniziale e poi la confrontiamo pagina per pagina con modelli linguistici e con la lettura visiva diretta del facsimile.',
-				'L’obiettivo è produrre testi più utili per la lettura e la ricerca: sono organizzati per giornate, numerati in modo semplice per pagine, conservano i dubbi quando la lettura non è sicura e sono preparati in formato TEI per BITESO.',
+				'Oltre ai modelli generali di HTR, stiamo sviluppando un nuovo processo per manoscritti teatrali particolarmente complessi. Verifichiamo la prima trascrizione automatica pagina per pagina con l’aiuto di modelli linguistici e attraverso la lettura diretta del facsimile.',
+				'Per facilitare la lettura e la ricerca, suddividiamo i testi in atti, numeriamo le pagine, segnaliamo le letture incerte e codifichiamo i testi in formato TEI per la consultazione in BITESO.',
 				'Questo procedimento non sostituisce un’edizione critica, ma permette di trasformare manoscritti difficili in testi digitali navigabili, rivedibili e collegati alle loro immagini.'
 			],
 			worksTitle: 'Prime opere incorporate con questo procedimento'
@@ -323,8 +323,8 @@
 			eyebrow: 'Neuer Workflow',
 			title: 'HTR + LLM: seitenweise geprüfte Transkriptionen',
 			paragraphs: [
-				'Neben unseren allgemeinen HTR-Modellen entwickeln wir einen neuen Arbeitsprozess für besonders komplexe Theaterhandschriften. Zunächst erstellen wir eine automatische Erstlesung und vergleichen sie anschließend Seite für Seite mit Sprachmodellen und direkter visueller Prüfung des Faksimiles.',
-				'Ziel ist es, Texte zu erstellen, die für Lektüre und Forschung nützlicher sind: Sie werden nach Akten geordnet, einfach nach Seiten nummeriert, behalten unsichere Lesarten sichtbar bei und werden im TEI-Format für BITESO vorbereitet.',
+				'Neben unseren allgemeinen HTR-Modellen entwickeln wir einen neuen Arbeitsprozess für besonders komplexe Theaterhandschriften. Zunächst erstellen wir eine automatische Erstlesung. Anschließend überprüfen wir sie Seite für Seite mithilfe von Sprachmodellen und durch direkte Einsicht in das Faksimile.',
+				'Um die Lektüre und die Forschung zu erleichtern, gliedern wir die Texte in Akte, nummerieren die Seiten, kennzeichnen unsichere Lesarten und kodieren die Texte für BITESO im TEI-Format.',
 				'Dieses Verfahren ersetzt keine kritische Edition, macht schwierige Handschriften aber zu navigierbaren, überprüfbaren digitalen Texten, die mit ihren Bildern verknüpft sind.'
 			],
 			worksTitle: 'Erste Werke, die mit diesem Verfahren aufgenommen wurden'
@@ -333,7 +333,7 @@
 			eyebrow: '新的工作流程',
 			title: 'HTR + LLM：逐页校阅的转录',
 			paragraphs: [
-				'除了通用的 HTR 模型外，我们正在为特别复杂的戏剧手稿开发一种新的工作流程。我们先获得初步的自动识读结果，再借助语言模型和对传真图像的直接目视检查逐页核对。',
+				'除了通用的 HTR 模型外，我们正在为特别复杂的戏剧手稿开发一种新的工作流程。我们先获得初步的自动识读结果，再借助语言模型，直接对照手稿影像逐页核对。',
 				'目标是生成更适合阅读和研究的文本：按幕次组织，使用简单的连续页码，在读法不确定时保留疑问，并以 TEI 格式准备，供 BITESO 查阅。',
 				'这一过程并不取代校勘本，但能把难以处理的手稿转化为可浏览、可复核并与图像相连的数字文本。'
 			],
@@ -343,7 +343,7 @@
 			eyebrow: '新しいワークフロー',
 			title: 'HTR + LLM：ページごとに確認した転写',
 			paragraphs: [
-				'一般的な HTR モデルに加えて、特に複雑な演劇写本のための新しい作業プロセスを開発しています。まず自動読み取りによる初期転写を作成し、その後、言語モデルとファクシミリ画像の直接的な目視確認によってページごとに照合します。',
+				'一般的な HTR モデルに加えて、特に複雑な演劇写本のための新しい作業プロセスを開発しています。まず自動読み取りによる初期転写を作成し、その後、言語モデルを活用しながら、原稿の画像と1ページずつ目視で照合します。',
 				'目的は、読解と研究により役立つテキストを作ることです。作品は幕ごとに整理し、単純な連続ページ番号を付け、不確かな読みは疑問として残し、BITESO で閲覧できるよう TEI 形式で整えます。',
 				'この手順は校訂版に代わるものではありませんが、扱いにくい写本を、閲覧・確認が可能で画像と結びついたデジタルテキストへ変換します。'
 			],
@@ -353,7 +353,7 @@
 			eyebrow: '새 작업 흐름',
 			title: 'HTR + LLM: 페이지별 검토 전사',
 			paragraphs: [
-				'일반 HTR 모델과 함께, 특히 복잡한 연극 필사본을 위한 새로운 작업 절차를 개발하고 있습니다. 먼저 자동 판독으로 초기 전사를 얻고, 이후 언어 모델과 팩시밀리 이미지의 직접 시각 검토를 통해 페이지별로 대조합니다.',
+				'일반 HTR 모델과 함께, 특히 복잡한 연극 필사본을 위한 새로운 작업 절차를 개발하고 있습니다. 먼저 자동 판독으로 초기 전사를 얻고, 이후 언어 모델의 도움을 받아 원본 이미지와 한 페이지씩 직접 대조합니다.',
 				'목표는 읽기와 연구에 더 유용한 텍스트를 만드는 것입니다. 작품은 막별로 정리하고, 단순한 연속 페이지 번호를 부여하며, 판독이 불확실한 부분은 의문으로 남기고, BITESO에서 볼 수 있도록 TEI 형식으로 준비합니다.',
 				'이 절차는 비평판을 대체하지 않지만, 어려운 필사본을 탐색 가능하고 검토 가능한 디지털 텍스트로 만들며 이미지와 연결해 줍니다.'
 			],
@@ -364,7 +364,7 @@
 			title: 'HTR + LLM: постранично проверенные транскрипции',
 			paragraphs: [
 				'Наряду с общими моделями HTR мы разрабатываем новый процесс для особенно сложных театральных рукописей. Сначала создается первоначальное автоматическое чтение, а затем оно постранично сверяется с помощью языковых моделей и прямой визуальной проверки факсимиле.',
-				'Цель состоит в том, чтобы получить тексты, более полезные для чтения и исследования: они организуются по хорнадам, получают простую сквозную нумерацию страниц, сохраняют сомнения при неуверенном чтении и готовятся в формате TEI для BITESO.',
+				'Чтобы облегчить чтение и исследование текстов, мы делим их на действия, нумеруем страницы, отмечаем сомнительные места и размечаем тексты в формате TEI для публикации в BITESO.',
 				'Этот процесс не заменяет критическое издание, но позволяет превращать сложные рукописи в навигируемые и проверяемые цифровые тексты, связанные с их изображениями.'
 			],
 			worksTitle: 'Первые произведения, подготовленные этим способом'
@@ -373,8 +373,8 @@
 			eyebrow: 'سير عمل جديد',
 			title: 'HTR + LLM: نسخ مُراجع صفحة بصفحة',
 			paragraphs: [
-				'إلى جانب نماذج HTR العامة، نطوّر عملية عمل جديدة للمخطوطات المسرحية المعقدة على نحو خاص. نحصل أولًا على قراءة آلية أولية، ثم نقارنها صفحة بصفحة بمساعدة نماذج لغوية وقراءة بصرية مباشرة للصورة الأصلية.',
-				'الهدف هو إنتاج نصوص أنفع للقراءة والبحث: تُرتب بحسب الجورنادات، وتُرقم ترقيمًا بسيطًا حسب الصفحات، وتُحفظ مواضع الشك عندما لا تكون القراءة مؤكدة، وتُعد بصيغة TEI للاطلاع عليها في BITESO.',
+				'إلى جانب نماذج HTR العامة، نطوّر طريقة عمل جديدة للمخطوطات المسرحية المعقدة على نحو خاص. نحصل أولًا على قراءة آلية أولية، ثم نقارنها صفحة بصفحة بمساعدة نماذج لغوية وقراءة بصرية مباشرة للصورة الأصلية.',
+				'الهدف هو إنتاج نصوص أنفع للقراءة والبحث: تُقسّم إلى فصول مسرحية، وتُرقم ترقيمًا بسيطًا حسب الصفحات، وتُحفظ مواضع الشك عندما لا تكون القراءة مؤكدة، وتُعد بصيغة TEI للاطلاع عليها في BITESO.',
 				'لا يحل هذا الإجراء محل الطبعة النقدية، لكنه يتيح تحويل المخطوطات الصعبة إلى نصوص رقمية قابلة للتصفح والمراجعة ومرتبطة بصورها.'
 			],
 			worksTitle: 'أولى الأعمال المدرجة بهذا الإجراء'
@@ -430,7 +430,7 @@
 		</section>
 
 	<section class="grid gap-6 lg:gap-7">
-		<blockquote class="m-0 border-l-4 border-border-accent-purple pl-5 text-[1.02rem] leading-[1.75] text-text-main lg:pl-6" data-i18n-skip>
+		<blockquote lang="es" dir="ltr" class="m-0 border-l-4 border-border-accent-purple pl-5 text-[1.02rem] leading-[1.75] text-text-main lg:pl-6" data-i18n-skip>
 			<p class="m-0">
 				<a
 					href="https://doi.org/10.13035/H.2023.11.01.08"
@@ -474,8 +474,8 @@
 									href={localizePath(work.href, data.locale)}
 									class="inline-flex w-full items-center justify-between gap-3 rounded-[8px] border border-border bg-surface px-4 py-3 font-ui text-[0.92rem] font-semibold text-brand-blue-dark no-underline transition hover:border-border-accent-blue hover:bg-surface-accent-blue hover:text-brand-blue-dark hover:no-underline"
 								>
-									<span>{work.title}</span>
-									<span aria-hidden="true">→</span>
+									<span lang="es" dir="ltr">{work.title}</span>
+									<span aria-hidden="true">{data.locale === 'ar' ? '←' : '→'}</span>
 								</a>
 							</li>
 						{/each}
@@ -515,7 +515,7 @@
 						<p class="m-0 text-[0.76rem] font-ui font-semibold uppercase tracking-[0.04em] text-text-accent-purple">
 							Transkribus, 2021
 					</p>
-					<h2 class="m-0 font-ui text-[1rem] font-semibold leading-[1.35] text-brand-blue-dark">
+					<h2 lang="en" dir="ltr" class="m-0 font-ui text-[1rem] font-semibold leading-[1.35] text-brand-blue-dark">
 						{model.title}
 					</h2>
 						<p class="m-0 text-[0.95rem] leading-[1.68] text-text-main" dir={data.locale === 'ar' ? 'rtl' : undefined}>{model.description}</p>

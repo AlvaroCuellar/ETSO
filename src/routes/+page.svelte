@@ -14,7 +14,7 @@
 	import informesImage from '$lib/assets/heros/informes.webp';
 	import librosHero from '$lib/assets/heros/libros.webp';
 	import fondoEscritura from '$lib/assets/fondos/fondo-escritura.webp';
-	import { localizePath, translateText, type Locale } from '$lib/i18n';
+	import { formatMessage, localizePath, translateText, type Locale } from '$lib/i18n';
 	import { createWebPageJsonLd, DEFAULT_SEO_DESCRIPTION, SITE_NAME } from '$lib/seo';
 
 	import type { PageData } from './$types';
@@ -121,7 +121,7 @@
 
 		if (locale === 'de') {
 			return [
-				`Das Projekt ${etso} entstand aus dem Interesse des Forschers ${alvaroWithUniversity} und des Professors ${germanWithUniversity}, neue computergestützte Werkzeuge auf die zahlreichen Fragen der Autorschaftszuschreibung im Theater des spanischen Siglo de Oro anzuwenden. Das Portal bietet Analysen, die Zuschreibungsfragen innerhalb der umfangreichen Theaterproduktion dieser Zeit erhellen können. Die Stilometrie ermöglicht es in einer ihrer wichtigsten Anwendungen, im verfügbaren Korpus diejenigen Werke zu bestimmen, deren lexikalische Häufigkeiten dem untersuchten Text am nächsten stehen. Da jeder Autor Wörter in unterschiedlichen Proportionen verwendet, nähern sich Werke häufig nach ihrer Autorschaft an. Dennoch ist stets Vorsicht geboten, denn Ähnlichkeiten können auch durch Gattung, Thema, Datierung, Herkunft, Textzustand oder andere Faktoren entstehen.`,
+				`Das Projekt ${etso} entstand aus dem Interesse des Forschers ${alvaroWithUniversity} und des Professors ${germanWithUniversity}, neue computergestützte Werkzeuge auf die zahlreichen Fragen der Autorschaftszuschreibung im Theater des spanischen Siglo de Oro anzuwenden. Das Portal bietet Analysen, die Zuschreibungsfragen innerhalb der umfangreichen Theaterproduktion dieser Zeit erhellen können. Die Stilometrie ermöglicht es in einer ihrer wichtigsten Anwendungen, im verfügbaren Korpus diejenigen Werke zu bestimmen, deren Worthäufigkeiten denen des untersuchten Textes am nächsten kommen. Da jeder Autor einzelne Wörter unterschiedlich häufig verwendet, ähneln sich Werke desselben Autors oft in ihrem Wortgebrauch. Dennoch ist stets Vorsicht geboten, denn Ähnlichkeiten können auch durch Gattung, Thema, Datierung, Herkunft, Textzustand oder andere Faktoren entstehen.`,
 				`Hier lassen sich Beispiele einsehen, in denen die Stilometrie die traditionelle Zuschreibung stützt, etwa ${worksTraditional.join(', ')}, sowie Fälle, in denen sie auf eine unerwartete und möglicherweise aufschlussreiche Zuschreibung verweist, etwa ${worksUnexpected.join(', ')}. Die hier genannten neuen Zuschreibungen sind lediglich erste Autorschaftshinweise aus einer automatischen computergestützten Verarbeitung. Jeder Fall muss daher philologisch im Detail untersucht werden, unter Berücksichtigung seiner jeweiligen Komplexität.`
 			];
 		}
@@ -306,7 +306,7 @@
 			subtitle: "Ricerche testuali nel teatro, nella prosa e nella poesia del Secolo d’Oro",
 			paragraphs: [
 				"TEXORO consente ricerche testuali in opere teatrali, in prosa e in poesia del Secolo d’Oro spagnolo, raccolte in un corpus letterario in espansione. Il corpus comprende {texoroWorks} opere di {texoroAuthors} autori e {texoroWords} parole indicizzate.",
-				'Il motore di ricerca consente di individuare parole, frasi esatte e pattern con caratteri jolly, nonché di effettuare ricerche avanzate combinando termini, condizioni di prossimità e filtri per titolo, genere, attribuzione tradizionale, attribuzione stilometrica o stato del testo. In questo modo, TEXORO facilita sia ricerche specifiche sia esplorazioni più complesse sulla presenza, distribuzione e relazione di parole o espressioni nell’intero corpus.'
+				'Puoi cercare parole e frasi esatte oppure usare i caratteri jolly. Per le ricerche avanzate puoi combinare più termini, specificarne la distanza massima e applicare filtri per titolo, genere, attribuzione tradizionale, attribuzione stilometrica o stato del testo. In questo modo, TEXORO facilita sia ricerche specifiche sia esplorazioni più complesse sulla presenza, distribuzione e relazione di parole o espressioni nell’intero corpus.'
 			]
 		},
 		de: {
@@ -473,7 +473,7 @@
 		it: {
 			title: 'Come possiamo aiutarti? Come puoi aiutarci?',
 			paragraphs: [
-				'Possiamo aiutarti a esplorare le risorse disponibili per lo studio del teatro e della letteratura del Secolo d’Oro spagnolo. In Examen de autorías si possono consultare i rapporti stilometrici delle opere incluse nel corpus, con indizi sulle loro possibili relazioni d’autore. TEXORO permette di cercare parole ed espressioni in {texoroWorks} opere di teatro, prosa e poesia. BITESO offre accesso aperto a testi digitali provenienti in larga parte da trascrizioni automatiche di antichi testi a stampa e manoscritti. I riassunti automatici offrono inoltre un primo orientamento sulla trama e sul contenuto delle opere, sempre come aiuto preliminare e non come sostituto della lettura o dell’analisi filologica.',
+				'Possiamo aiutarti a esplorare le risorse disponibili per lo studio del teatro e della letteratura del Secolo d’Oro spagnolo. Nella sezione «Examen de autorías» si possono consultare i rapporti stilometrici delle opere incluse nel corpus, con indizi sulle loro possibili relazioni d’autore. TEXORO permette di cercare parole ed espressioni in {texoroWorks} opere di teatro, prosa e poesia. BITESO offre accesso aperto a testi digitali provenienti in larga parte da trascrizioni automatiche di antichi testi a stampa e manoscritti. I riassunti automatici offrono inoltre un primo orientamento sulla trama e sul contenuto delle opere, sempre come aiuto preliminare e non come sostituto della lettura o dell’analisi filologica.',
 				'Puoi anche collaborare con noi inviando testi del Secolo d’Oro spagnolo non ancora inclusi nelle nostre risorse, informazioni bibliografiche, notizie sulle attribuzioni, dati sui testimoni testuali o qualunque materiale possa migliorare la collezione. Citare le nostre risorse in pubblicazioni, lavori accademici o attività didattiche ci aiuta inoltre a diffondere il progetto e a ottenere il sostegno necessario per mantenerlo e ampliarlo.'
 			],
 			button: 'Contattaci',
@@ -582,11 +582,11 @@
 			image: '/images/colaboradores/AlvaroCuellarSinFondo.png',
 			links: [
 				{
-					label: 'Correo de Álvaro Cuéllar',
+					label: 'Correo de {nombre}',
 					href: 'mailto:alvaro.cuellar@uab.cat'
 				},
 				{
-					label: 'Web de Álvaro Cuéllar',
+					label: 'Web de {nombre}',
 					href: 'https://www.alvarocuellar.com/'
 				}
 			]
@@ -598,7 +598,7 @@
 			image: '/images/colaboradores/GermanVegaSinFondo.png',
 			links: [
 				{
-					label: 'Correo de Germán Vega García-Luengos',
+					label: 'Correo de {nombre}',
 					href: 'mailto:german.vega@uva.es'
 				}
 			]
@@ -746,7 +746,7 @@
 								{#if slide.link}
 									<div class="mt-8">
 										<a
-											href={slide.link}
+											href={localizePath(slide.link, data.locale)}
 											class="inline-flex items-center rounded-card border border-white/60 bg-white/15 px-6 py-3 font-ui text-[0.95rem] font-semibold tracking-[0.03em] text-white no-underline transition hover:bg-white/25 hover:no-underline"
 										>
 											Acceder
@@ -786,7 +786,7 @@
 					onclick={() => {
 						goToSlide(index);
 					}}
-					aria-label={`Ir a la diapositiva ${index + 1}`}
+					aria-label={`${translateText(data.locale, 'Ir a la diapositiva')} ${index + 1}`}
 					aria-pressed={index === activeIndex ? 'true' : 'false'}
 				></button>
 			{/each}
@@ -959,7 +959,10 @@
 					image={member.image}
 					organizations={member.organizations}
 					summary={member.summary}
-					links={member.links}
+					links={member.links.map((link) => ({
+						...link,
+						label: formatMessage(data.locale, link.label, { nombre: member.title })
+					}))}
 				/>
 			{/each}
 		</div>

@@ -148,7 +148,7 @@
 		['bitesoPublishedOn', 'Fecha de publicación en BITESO; null si no consta.'],
 		['summaryPublishedOn', 'Fecha de publicación del resumen; null si no consta.'],
 		['resultado1', 'Resultado estilométrico de la obra en forma de frase.'],
-		['flags', 'Indicadores booleanos sobre informe, resumen, examen de autorías y acceso textual.'],
+		['flags', 'Indicadores booleanos sobre informe, resumen, inclusión en Examen de autorías y acceso al texto.'],
 		['traditionalAttributionText', 'Atribución tradicional lista para mostrar.'],
 		['traditionalAttributionPhrase', 'Frase de atribución tradicional con texto, Markdown, HTML y partes enlazables.'],
 		['stylometryAttributionText', 'Atribución estilométrica lista para mostrar.'],
@@ -219,7 +219,7 @@
 				['bitesoPublishedOn', 'BITESO publication date; null when unavailable.'],
 				['summaryPublishedOn', 'Summary publication date; null when unavailable.'],
 				['resultado1', 'Stylometric result for the work as a sentence.'],
-				['flags', 'Boolean indicators for report, summary, authorship exam, and text access.'],
+				['flags', 'Boolean indicators for report, summary, inclusion in Examen de autorías, and text access.'],
 				['traditionalAttributionText', 'Traditional attribution ready for display.'],
 				['traditionalAttributionPhrase', 'Traditional attribution sentence with text, Markdown, HTML, and linkable parts.'],
 				['stylometryAttributionText', 'Stylometric attribution ready for display.'],
@@ -269,7 +269,7 @@
 				['bitesoPublishedOn', 'Date de publication dans BITESO ; null si inconnue.'],
 				['summaryPublishedOn', 'Date de publication du résumé ; null si inconnue.'],
 				['resultado1', "Résultat stylométrique de l’œuvre sous forme de phrase."],
-				['flags', "Indicateurs booléens sur le rapport, le résumé, l’examen d’autorie et l’accès textuel."],
+				['flags', "Indicateurs booléens sur le rapport, le résumé, l’inclusion dans Examen de autorías et l’accès au texte."],
 				['traditionalAttributionText', "Attribution traditionnelle prête à afficher."],
 				['traditionalAttributionPhrase', "Phrase d’attribution traditionnelle avec texte, Markdown, HTML et parties liables."],
 				['stylometryAttributionText', "Attribution stylométrique prête à afficher."],
@@ -319,7 +319,7 @@
 				['bitesoPublishedOn', 'Data de publicação no BITESO; null quando desconhecida.'],
 				['summaryPublishedOn', 'Data de publicação do resumo; null quando desconhecida.'],
 				['resultado1', 'Resultado estilométrico da obra em forma de frase.'],
-				['flags', 'Indicadores booleanos sobre relatório, resumo, exame de autorias e acesso textual.'],
+				['flags', 'Indicadores booleanos sobre relatório, resumo, inclusão em Examen de autorías e acesso ao texto.'],
 				['traditionalAttributionText', 'Atribuição tradicional pronta para exibição.'],
 				['traditionalAttributionPhrase', 'Frase de atribuição tradicional com texto, Markdown, HTML e partes linkáveis.'],
 				['stylometryAttributionText', 'Atribuição estilométrica pronta para exibição.'],
@@ -369,7 +369,7 @@
 				['bitesoPublishedOn', 'Data di pubblicazione in BITESO; null se non disponibile.'],
 				['summaryPublishedOn', 'Data di pubblicazione del riassunto; null se non disponibile.'],
 				['resultado1', 'Risultato stilometrico dell’opera in forma di frase.'],
-				['flags', 'Indicatori booleani su rapporto, riassunto, esame delle autorie e accesso testuale.'],
+				['flags', 'Indicatori booleani su rapporto, riassunto, inclusione in Examen de autorías e accesso al testo.'],
 				['traditionalAttributionText', 'Attribuzione tradizionale pronta per la visualizzazione.'],
 				['traditionalAttributionPhrase', 'Frase di attribuzione tradizionale con testo, Markdown, HTML e parti collegabili.'],
 				['stylometryAttributionText', 'Attribuzione stilometrica pronta per la visualizzazione.'],
@@ -383,7 +383,7 @@
 			cacheSuffix:
 				'Per integrazioni esterne si consiglia di memorizzare localmente la risposta e di non chiamare l’API a ogni rendering.',
 			exampleHeading: 'Esempio di risposta completa',
-			exampleLead: 'Query di un’opera specifica e risposta completa:'
+			exampleLead: 'Richiesta relativa a una singola opera e risposta completa:'
 		},
 		de: {
 			seoDescription: 'Dokumentation der öffentlichen ETSO-API zum Abrufen von Werkmetadaten und stilometrischen Ergebnissen.',
@@ -419,7 +419,7 @@
 				['bitesoPublishedOn', 'Veröffentlichungsdatum in BITESO; null, wenn unbekannt.'],
 				['summaryPublishedOn', 'Veröffentlichungsdatum der Zusammenfassung; null, wenn unbekannt.'],
 				['resultado1', 'Stilometrisches Ergebnis des Werkes als Satz.'],
-				['flags', 'Boolesche Angaben zu Bericht, Zusammenfassung, Autorschaftsprüfung und Textzugang.'],
+				['flags', 'Boolesche Angaben zu Bericht, Zusammenfassung, Aufnahme in Examen de autorías und Textzugang.'],
 				['traditionalAttributionText', 'Traditionelle Zuschreibung zur direkten Anzeige.'],
 				['traditionalAttributionPhrase', 'Satz der traditionellen Zuschreibung mit Text, Markdown, HTML und verlinkbaren Teilen.'],
 				['stylometryAttributionText', 'Stilometrische Zuschreibung zur direkten Anzeige.'],
@@ -469,7 +469,7 @@
 				['bitesoPublishedOn', '在 BITESO 的发布日期；未知时为 null。'],
 				['summaryPublishedOn', '摘要的发布日期；未知时为 null。'],
 				['resultado1', '作品的文体计量结果，以句子形式提供。'],
-				['flags', '关于报告、摘要、作者归属检查和文本访问的布尔标记。'],
+				['flags', '关于报告、摘要、是否收录于 Examen de autorías 和文本访问的布尔标记。'],
 				['traditionalAttributionText', '可直接显示的传统归属。'],
 				['traditionalAttributionPhrase', '包含文本、Markdown、HTML 和可链接片段的传统归属句。'],
 				['stylometryAttributionText', '可直接显示的文体计量归属。'],
@@ -518,7 +518,7 @@
 				['bitesoPublishedOn', 'BITESO での公開日。不明な場合は null。'],
 				['summaryPublishedOn', '要約の公開日。不明な場合は null。'],
 				['resultado1', '作品の文体計量結果を文として示したもの。'],
-				['flags', '報告書、要約、作者帰属調査、テキストアクセスに関する真偽値。'],
+				['flags', '報告書、要約、「Examen de autorías」への掲載、テキストアクセスに関する真偽値。'],
 				['traditionalAttributionText', '表示用の伝統的帰属。'],
 				['traditionalAttributionPhrase', 'テキスト、Markdown、HTML、リンク可能な部分を含む伝統的帰属文。'],
 				['stylometryAttributionText', '表示用の文体計量帰属。'],
@@ -567,7 +567,7 @@
 				['bitesoPublishedOn', 'BITESO 게시 날짜이며, 알 수 없으면 null입니다.'],
 				['summaryPublishedOn', '요약 게시 날짜이며, 알 수 없으면 null입니다.'],
 				['resultado1', '작품의 문체계량 결과를 문장 형태로 제공합니다.'],
-				['flags', '보고서, 요약, 저자 귀속 조사, 텍스트 접근에 관한 불리언 표시입니다.'],
+				['flags', '보고서, 요약, Examen de autorías 수록 여부, 텍스트 접근에 관한 불리언 표시입니다.'],
 				['traditionalAttributionText', '표시용 전통적 귀속입니다.'],
 				['traditionalAttributionPhrase', '텍스트, Markdown, HTML, 링크 가능한 부분을 포함한 전통적 귀속 문장입니다.'],
 				['stylometryAttributionText', '표시용 문체계량 귀속입니다.'],
@@ -616,7 +616,7 @@
 				['bitesoPublishedOn', 'Дата публикации в BITESO; null, если неизвестна.'],
 				['summaryPublishedOn', 'Дата публикации краткого содержания; null, если неизвестна.'],
 				['resultado1', 'Стилометрический результат произведения в виде фразы.'],
-				['flags', 'Логические индикаторы отчета, резюме, проверки авторства и доступа к тексту.'],
+				['flags', 'Логические индикаторы отчета, резюме, включения в раздел «Examen de autorías» и доступа к тексту.'],
 				['traditionalAttributionText', 'Традиционная атрибуция, готовая для отображения.'],
 				['traditionalAttributionPhrase', 'Фраза традиционной атрибуции с текстом, Markdown, HTML и ссылочными частями.'],
 				['stylometryAttributionText', 'Стилометрическая атрибуция, готовая для отображения.'],
@@ -665,7 +665,7 @@
 				['bitesoPublishedOn', 'تاريخ النشر في BITESO؛ null إذا كان غير معروف.'],
 				['summaryPublishedOn', 'تاريخ نشر الملخص؛ null إذا كان غير معروف.'],
 				['resultado1', 'نتيجة القياس الأسلوبي للعمل في صيغة جملة.'],
-				['flags', 'مؤشرات منطقية حول التقرير والملخص وفحص الإسناد والوصول إلى النص.'],
+				['flags', 'مؤشرات منطقية حول التقرير والملخص والإدراج في قسم «Examen de autorías» والوصول إلى النص.'],
 				['traditionalAttributionText', 'الإسناد التقليدي جاهزًا للعرض.'],
 				['traditionalAttributionPhrase', 'جملة الإسناد التقليدي مع نص وMarkdown وHTML وأجزاء قابلة للربط.'],
 				['stylometryAttributionText', 'الإسناد الأسلوبي جاهزًا للعرض.'],
@@ -721,7 +721,7 @@
 			associationsHeading: 'Authors and related works',
 			associationParagraphs: [
 				'The numeric author id is the ETSO identifier and matches authorId in work attributions. The textual key identifies the author in ETSO URLs.',
-				'Each author includes five arrays of numeric work publicId values (number[]), matching the five categories on their profile in the authorship examination. Only works in that examination are included, using the same criteria as the website: probable or possible attributions and collaborations are included; unresolved traditional or stylometric attributions are excluded from their respective side. Inclusion does not imply certain or exclusive authorship.',
+				'Each author includes five arrays of numeric work publicId values (number[]), matching the five categories on their profile in Examen de autorías. Only works in that section are included, using the same criteria as the website: probable or possible attributions and collaborations are included; unresolved traditional or stylometric attributions are excluded from their respective side. Inclusion does not imply certain or exclusive authorship.',
 				'Each category with no works returns []. Categories are evaluated for the queried author. Each work publicId can be queried at /api/obras/{publicId} or linked as https://etso.es/obras/{publicId}, which redirects to the canonical work page.'
 			],
 			authorFields: [
@@ -729,7 +729,7 @@
 				['key', 'Textual key used in author URLs.'],
 				['name', 'Author name.'],
 				['nameVariants', 'Variants of the author’s name.'],
-				['resources', 'Author profile links: author is the path and url is the absolute URL. Both are null without a profile in the authorship examination.']
+				['resources', 'Author profile links: author is the path and url is the absolute URL. Both are null without a profile in Examen de autorías.']
 			],
 			categoriesHeading: 'Works by author',
 			associationFields: [
@@ -755,7 +755,7 @@
 			associationsHeading: 'Auteurs et œuvres associées',
 			associationParagraphs: [
 				'L’id numérique de l’auteur est l’identifiant ETSO et correspond à authorId dans les attributions des œuvres. La clé textuelle key identifie l’auteur dans les URL d’ETSO.',
-				'Chaque auteur inclut cinq tableaux de publicId numériques d’œuvres (number[]), correspondant aux cinq catégories de sa fiche dans l’examen d’autorie. Seules les œuvres de cet examen sont incluses, selon les critères du site : les attributions probables ou possibles et les collaborations sont admises ; les attributions traditionnelles ou stylométriques non résolues sont exclues de leur côté respectif. La présence d’une œuvre n’implique pas une paternité certaine ou exclusive.',
+				'Chaque auteur inclut cinq tableaux de publicId numériques d’œuvres (number[]), correspondant aux cinq catégories de sa fiche dans Examen de autorías. Seules les œuvres de cette section sont incluses, selon les critères du site : les attributions probables ou possibles et les collaborations sont admises ; les attributions traditionnelles ou stylométriques non résolues sont exclues de leur côté respectif. La présence d’une œuvre n’implique pas une paternité certaine ou exclusive.',
 				'Chaque catégorie sans œuvre renvoie []. Les catégories sont calculées pour l’auteur consulté. Chaque publicId d’œuvre permet de consulter /api/obras/{publicId} ou de créer un lien vers https://etso.es/obras/{publicId}, qui redirige vers la fiche canonique.'
 			],
 			authorFields: [
@@ -763,7 +763,7 @@
 				['key', 'Clé textuelle utilisée dans les URL de l’auteur.'],
 				['name', 'Nom de l’auteur.'],
 				['nameVariants', 'Variantes du nom de l’auteur.'],
-				['resources', 'Liens vers la fiche de l’auteur : author est le chemin et url, l’URL absolue. Les deux valent null sans fiche dans l’examen d’autorie.']
+				['resources', 'Liens vers la fiche de l’auteur : author est le chemin et url, l’URL absolue. Les deux valent null sans fiche dans Examen de autorías.']
 			],
 			categoriesHeading: 'Œuvres par auteur',
 			associationFields: [
@@ -789,7 +789,7 @@
 			associationsHeading: 'Autores e obras relacionadas',
 			associationParagraphs: [
 				'O id numérico do autor é o identificador do ETSO e corresponde a authorId nas atribuições das obras. A chave textual key identifica o autor nas URLs do ETSO.',
-				'Cada autor inclui cinco arrays de publicId numéricos de obras (number[]), correspondentes às cinco categorias da sua ficha no exame de autorias. Só são incluídas obras desse exame, com os mesmos critérios do site: admitem-se atribuições prováveis ou possíveis e colaborações; as atribuições tradicionais ou estilométricas não resolvidas são excluídas do respetivo lado. A inclusão não implica autoria certa ou exclusiva.',
+				'Cada autor inclui cinco arrays de publicId numéricos de obras (number[]), correspondentes às cinco categorias da sua ficha em Examen de autorías. Só são incluídas obras dessa seção, com os mesmos critérios do site: admitem-se atribuições prováveis ou possíveis e colaborações; as atribuições tradicionais ou estilométricas não resolvidas são excluídas do respetivo lado. A inclusão não implica autoria certa ou exclusiva.',
 				'Cada categoria sem obras devolve []. As categorias são calculadas para o autor consultado. Cada publicId de obra permite consultar /api/obras/{publicId} ou criar um link para https://etso.es/obras/{publicId}, que redireciona para a ficha canônica.'
 			],
 			authorFields: [
@@ -797,7 +797,7 @@
 				['key', 'Chave textual usada nas URLs do autor.'],
 				['name', 'Nome do autor.'],
 				['nameVariants', 'Variantes do nome do autor.'],
-				['resources', 'Ligações para a ficha do autor: author é o caminho e url é a URL absoluta. Ambos são null se não existir ficha no exame de autorias.']
+				['resources', 'Ligações para a ficha do autor: author é o caminho e url é a URL absoluta. Ambos são null se não existir ficha em Examen de autorías.']
 			],
 			categoriesHeading: 'Obras por autor',
 			associationFields: [
@@ -823,7 +823,7 @@
 			associationsHeading: 'Autori e opere collegate',
 			associationParagraphs: [
 				'L’id numerico dell’autore è l’identificatore ETSO e corrisponde ad authorId nelle attribuzioni delle opere. La chiave testuale key identifica l’autore negli URL di ETSO.',
-				'Ogni autore include cinque array di publicId numerici di opere (number[]), corrispondenti alle cinque categorie della sua scheda nell’esame delle autorie. Sono incluse solo le opere di tale esame, con gli stessi criteri del sito: sono ammesse attribuzioni probabili o possibili e collaborazioni; le attribuzioni tradizionali o stilometriche irrisolte sono escluse dal rispettivo lato. L’inclusione non implica una paternità certa o esclusiva.',
+				'Per ogni autore, cinque array contengono i publicId numerici delle opere (number[]). Ciascun array corrisponde a una categoria della scheda in Examen de autorías. Sono incluse solo le opere di questa sezione, secondo gli stessi criteri del sito. Sono ammesse le attribuzioni probabili o possibili e le collaborazioni. Le attribuzioni tradizionali o stilometriche irrisolte sono escluse dalla rispettiva categoria. L’inclusione non implica una paternità certa o esclusiva.',
 				'Ogni categoria senza opere restituisce []. Le categorie sono calcolate per l’autore consultato. Ogni publicId di un’opera permette di consultare /api/obras/{publicId} o creare un collegamento a https://etso.es/obras/{publicId}, che reindirizza alla scheda canonica.'
 			],
 			authorFields: [
@@ -831,14 +831,14 @@
 				['key', 'Chiave testuale usata negli URL dell’autore.'],
 				['name', 'Nome dell’autore.'],
 				['nameVariants', 'Varianti del nome dell’autore.'],
-				['resources', 'Collegamenti alla scheda dell’autore: author è il percorso e url è l’URL assoluto. Entrambi sono null senza una scheda nell’esame delle attribuzioni.']
+				['resources', 'Collegamenti alla scheda dell’autore: author è il percorso e url è l’URL assoluto. Entrambi valgono null se l’autore non ha una scheda in Examen de autorías.']
 			],
 			categoriesHeading: 'Opere per autore',
 			associationFields: [
 				['relatedWorkPublicIds', 'Opere collegate all’autore: attribuzione tradizionale o stilometrica.'],
-				['traditionalWorkPublicIds', 'Opere sostenute dalla tradizione.'],
-				['stylometryWorkPublicIds', 'Opere sostenute dalla stilometria.'],
-				['traditionalOnlyWorkPublicIds', 'Opere sostenute solo dalla tradizione: senza sostegno stilometrico per questo autore.'],
+				['traditionalWorkPublicIds', 'Opere attribuite all’autore dalla tradizione.'],
+				['stylometryWorkPublicIds', 'Opere attribuite all’autore in base all’analisi stilometrica.'],
+				['traditionalOnlyWorkPublicIds', 'Opere attribuite all’autore solo dalla tradizione, senza riscontro stilometrico.'],
 				['newStylometrySupportedWorkPublicIds', 'Nuove attribuzioni sostenute dalla stilometria: senza attribuzione tradizionale a questo autore.']
 			],
 			associationExampleLabels: [
@@ -851,13 +851,13 @@
 				'I quattro endpoint accettano il parametro facoltativo fields con i nomi dei campi pubblici di primo livello separati da virgole. Le tabelle seguenti descrivono i campi di ogni risorsa. Selezionare un oggetto, come resources, restituisce l’intero oggetto pubblico.',
 				'Senza fields vengono restituiti tutti i campi pubblici. La selezione conserva i contenitori authors, author, works o work e le informazioni meta applicabili. Selezioni vuote, campi sconosciuti o privati e percorsi annidati come resources.work restituiscono HTTP 400.'
 			],
-			performanceNote: 'Selezionare i campi riduce la dimensione della risposta e il trasferimento di dati. Da solo, non riduce il numero di richieste né elimina tutte le interrogazioni al database.'
+			performanceNote: 'Selezionare i campi riduce la dimensione della risposta e il trasferimento di dati. La sola selezione dei campi non riduce il numero di richieste né elimina tutte le interrogazioni al database.'
 		},
 		de: {
 			associationsHeading: 'Autoren und zugehörige Werke',
 			associationParagraphs: [
 				'Die numerische Autoren-id ist die ETSO-Kennung und entspricht authorId in den Werkzuschreibungen. Der Textschlüssel key identifiziert den Autor in ETSO-URLs.',
-				'Jeder Autor enthält fünf Arrays numerischer Werk-publicId-Werte (number[]), entsprechend den fünf Kategorien seines Profils in der Autorschaftsprüfung. Enthalten sind nur Werke dieser Prüfung, nach denselben Kriterien wie auf der Website: Wahrscheinliche oder mögliche Zuschreibungen und Gemeinschaftswerke werden berücksichtigt; ungeklärte traditionelle oder stilometrische Zuschreibungen werden auf der jeweiligen Seite ausgeschlossen. Die Aufnahme bedeutet keine sichere oder alleinige Autorschaft.',
+				'Jeder Autor enthält fünf Arrays numerischer Werk-publicId-Werte (number[]), entsprechend den fünf Kategorien seines Profils im Bereich Examen de autorías. Enthalten sind nur Werke dieses Bereichs, nach denselben Kriterien wie auf der Website: Wahrscheinliche oder mögliche Zuschreibungen und Gemeinschaftswerke werden berücksichtigt; ungeklärte traditionelle oder stilometrische Zuschreibungen werden auf der jeweiligen Seite ausgeschlossen. Die Aufnahme bedeutet keine sichere oder alleinige Autorschaft.',
 				'Jede Kategorie ohne Werke liefert []. Die Kategorien werden für den abgefragten Autor berechnet. Jede Werk-publicId kann über /api/obras/{publicId} abgefragt oder über https://etso.es/obras/{publicId} verlinkt werden; dieser Link leitet zur kanonischen Werkseite weiter.'
 			],
 			authorFields: [
@@ -865,7 +865,7 @@
 				['key', 'In Autoren-URLs verwendeter Textschlüssel.'],
 				['name', 'Name des Autors.'],
 				['nameVariants', 'Varianten des Autorennamens.'],
-				['resources', 'Links zum Autorenprofil: author ist der Pfad und url die absolute URL. Beide sind null, wenn kein Profil in der Autorschaftsprüfung existiert.']
+				['resources', 'Links zum Autorenprofil: author ist der Pfad und url die absolute URL. Beide sind null, wenn kein Profil im Bereich Examen de autorías existiert.']
 			],
 			categoriesHeading: 'Werke nach Autor',
 			associationFields: [
@@ -891,7 +891,7 @@
 			associationsHeading: '作者及相关作品',
 			associationParagraphs: [
 				'作者的数字 id 是 ETSO 标识符，与作品归属中的 authorId 一致。文本键 key 用于 ETSO 作者页面的 URL。',
-				'每个作者对象都包含五个作品数字 publicId 数组（number[]），对应作者归属审查中该作者页面的五个类别。仅收录属于该审查的作品，筛选标准与网站相同：包括很可能或可能的归属及合作创作；传统归属或文体计量学归属尚未解决时，从相应一侧排除。列入数组不代表确定或独有的作者身份。',
+				'每个作者对象都包含五个作品数字 publicId 数组（number[]），对应 Examen de autorías 中该作者页面的五个类别。仅收录该栏目的作品，筛选标准与网站相同：包括很可能或可能的归属及合作创作；传统归属或文体计量学归属尚未解决时，从相应一侧排除。列入数组不代表确定或独有的作者身份。',
 				'没有作品的类别返回 []。各类别按所查询作者分别计算。 每个作品 publicId 均可用于查询 /api/obras/{publicId}，或链接到 https://etso.es/obras/{publicId}，后者会重定向至作品的规范页面。'
 			],
 			authorFields: [
@@ -899,7 +899,7 @@
 				['key', '作者 URL 中使用的文本键。'],
 				['name', '作者姓名。'],
 				['nameVariants', '作者姓名的变体。'],
-				['resources', '作者页面的链接：author 为路径，url 为绝对 URL。如果作者没有作者归属分析页面，两者均为 null。']
+				['resources', '作者页面的链接：author 为路径，url 为绝对 URL。如果作者在 Examen de autorías 中没有个人页面，两者均为 null。']
 			],
 			categoriesHeading: '按作者分类的作品',
 			associationFields: [
@@ -925,7 +925,7 @@
 			associationsHeading: '著者と関連作品',
 			associationParagraphs: [
 				'著者の数値 id は ETSO の識別子で、作品の帰属情報にある authorId と一致します。テキストキー key は ETSO の著者 URL に使われます。',
-				'各著者には作品の数値 publicId の配列（number[]）が五つ含まれ、著者帰属の検討にある著者ページの五つのカテゴリに対応します。この検討に属する作品のみを対象とし、ウェブサイトと同じ基準で、蓋然性や可能性のある帰属および共同執筆を含めます。未解決の伝統的帰属または文体計量分析による帰属は、それぞれの側から除外します。掲載は確実な帰属や単独執筆を意味しません。',
+				'各著者には作品の数値 publicId の配列（number[]）が五つ含まれ、「Examen de autorías」の著者ページの五つのカテゴリに対応します。このセクションに掲載された作品のみを対象とし、ウェブサイトと同じ基準で、蓋然性や可能性のある帰属および共同執筆を含めます。未解決の伝統的帰属または文体計量分析による帰属は、それぞれの側から除外します。掲載は確実な帰属や単独執筆を意味しません。',
 				'作品がないカテゴリは [] を返します。各カテゴリは照会した著者ごとに計算します。 各作品の publicId は /api/obras/{publicId} の照会や https://etso.es/obras/{publicId} へのリンクに使用できます。このリンクは正規の作品ページへリダイレクトします。'
 			],
 			authorFields: [
@@ -933,7 +933,7 @@
 				['key', '著者の URL に使用されるテキストキー。'],
 				['name', '著者名。'],
 				['nameVariants', '著者名の異表記。'],
-				['resources', '著者ページへのリンク。author はパス、url は絶対 URL です。著者帰属分析のページがない場合、両方とも null です。']
+				['resources', '著者ページへのリンク。author はパス、url は絶対 URL です。「Examen de autorías」に著者ページがない場合、両方とも null です。']
 			],
 			categoriesHeading: '著者ごとの作品',
 			associationFields: [
@@ -959,7 +959,7 @@
 			associationsHeading: '저자와 관련 작품',
 			associationParagraphs: [
 				'저자의 숫자 id는 ETSO 식별자이며 작품 귀속 정보의 authorId와 일치합니다. 텍스트 키 key는 ETSO 저자 URL에서 사용됩니다.',
-				'각 저자 객체에는 저자 귀속 검토의 저자 페이지에 있는 다섯 범주에 해당하는 작품 숫자 publicId 배열(number[]) 다섯 개가 포함됩니다. 해당 검토에 속한 작품만 웹사이트와 같은 기준으로 포함합니다. 개연성이 있거나 가능한 귀속 및 공동 집필을 포함하며, 미해결된 전통적 귀속이나 문체 계량 분석에 따른 귀속은 각각 해당 측에서 제외합니다. 포함되었다는 것이 확정적인 저자 귀속이나 단독 집필을 뜻하지는 않습니다.',
+				'각 저자 객체에는 Examen de autorías의 저자 페이지에 있는 다섯 범주에 해당하는 작품 숫자 publicId 배열(number[]) 다섯 개가 포함됩니다. 해당 섹션에 수록된 작품만 웹사이트와 같은 기준으로 포함합니다. 개연성이 있거나 가능한 귀속 및 공동 집필을 포함하며, 미해결된 전통적 귀속이나 문체 계량 분석에 따른 귀속은 각각 해당 측에서 제외합니다. 포함되었다는 것이 확정적인 저자 귀속이나 단독 집필을 뜻하지는 않습니다.',
 				'작품이 없는 범주는 []를 반환합니다. 각 범주는 조회한 저자를 기준으로 계산합니다. 각 작품 publicId로 /api/obras/{publicId}를 조회하거나 https://etso.es/obras/{publicId}에 연결할 수 있습니다. 이 링크는 정식 작품 페이지로 리디렉션됩니다.'
 			],
 			authorFields: [
@@ -967,7 +967,7 @@
 				['key', '저자 URL에서 사용하는 텍스트 키입니다.'],
 				['name', '저자 이름입니다.'],
 				['nameVariants', '저자 이름의 다른 표기입니다.'],
-				['resources', '저자 페이지 링크입니다. author는 경로이며 url은 절대 URL입니다. 저자 귀속 분석 페이지가 없으면 둘 다 null입니다.']
+				['resources', '저자 페이지 링크입니다. author는 경로이며 url은 절대 URL입니다. Examen de autorías에 저자 페이지가 없으면 둘 다 null입니다.']
 			],
 			categoriesHeading: '저자별 작품',
 			associationFields: [
@@ -993,7 +993,7 @@
 			associationsHeading: 'Авторы и связанные произведения',
 			associationParagraphs: [
 				'Числовой id автора — это идентификатор ETSO, совпадающий с authorId в атрибуциях произведений. Текстовый ключ key используется в URL авторов ETSO.',
-				'Каждый автор содержит пять массивов числовых publicId произведений (number[]), соответствующих пяти категориям его профиля в разделе проверки авторства. Включаются только произведения этого раздела по тем же критериям, что и на сайте: допускаются вероятные или возможные атрибуции и соавторство; неразрешённые традиционные или стилометрические атрибуции исключаются с соответствующей стороны. Включение не означает достоверного или единоличного авторства.',
+				'Каждый автор содержит пять массивов числовых publicId произведений (number[]), соответствующих пяти категориям его профиля в разделе «Examen de autorías». Включаются только произведения этого раздела по тем же критериям, что и на сайте: допускаются вероятные или возможные атрибуции и соавторство; неразрешённые традиционные или стилометрические атрибуции исключаются с соответствующей стороны. Включение не означает достоверного или единоличного авторства.',
 				'Категория без произведений возвращает []. Категории рассчитываются для запрошенного автора. Каждый publicId произведения можно использовать для запроса /api/obras/{publicId} или ссылки https://etso.es/obras/{publicId}, которая перенаправляет на каноническую страницу произведения.'
 			],
 			authorFields: [
@@ -1001,7 +1001,7 @@
 				['key', 'Текстовый ключ, используемый в URL автора.'],
 				['name', 'Имя автора.'],
 				['nameVariants', 'Варианты имени автора.'],
-				['resources', 'Ссылки на страницу автора: author — путь, url — абсолютный URL. Оба значения равны null, если страницы в разделе проверки авторства нет.']
+				['resources', 'Ссылки на страницу автора: author — путь, url — абсолютный URL. Оба значения равны null, если страницы в разделе «Examen de autorías» нет.']
 			],
 			categoriesHeading: 'Произведения по авторам',
 			associationFields: [
@@ -1027,7 +1027,7 @@
 			associationsHeading: 'المؤلفون والأعمال المرتبطة بهم',
 			associationParagraphs: [
 				'المعرّف الرقمي id للمؤلف هو معرّف ETSO ويطابق authorId في إسنادات الأعمال. يُستخدم المفتاح النصي key لتعريف المؤلف في روابط ETSO.',
-				'يتضمن كل مؤلف خمس مصفوفات من معرّفات publicId الرقمية للأعمال (number[])، توافق الفئات الخمس في صفحته ضمن فحص الإسناد. تُدرج أعمال هذا الفحص فقط وفق معايير الموقع نفسها: تشمل الإسنادات المرجّحة أو الممكنة والأعمال المشتركة؛ وتُستبعد الإسنادات التقليدية أو الأسلوبية غير المحسومة من جانبها المعني. لا يعني الإدراج تأليفًا مؤكدًا أو منفردًا.',
+				'يتضمن كل مؤلف خمس مصفوفات من معرّفات publicId الرقمية للأعمال (number[])، توافق الفئات الخمس في صفحته ضمن قسم «Examen de autorías». تُدرج أعمال هذا القسم فقط وفق معايير الموقع نفسها: تشمل الإسنادات المرجّحة أو الممكنة والأعمال المشتركة؛ وتُستبعد الإسنادات التقليدية أو الأسلوبية غير المحسومة من جانبها المعني. لا يعني الإدراج تأليفًا مؤكدًا أو منفردًا.',
 				'تُرجع كل فئة بلا أعمال []. تُحسب الفئات بالنسبة إلى المؤلف المطلوب. يمكن استخدام publicId لكل عمل للاستعلام عبر /api/obras/{publicId} أو الربط إلى https://etso.es/obras/{publicId} الذي يعيد التوجيه إلى صفحة العمل الأساسية.'
 			],
 			authorFields: [
@@ -1035,7 +1035,7 @@
 				['key', 'المفتاح النصي المستخدم في روابط المؤلف.'],
 				['name', 'اسم المؤلف.'],
 				['nameVariants', 'الصيغ الأخرى لاسم المؤلف.'],
-				['resources', 'روابط صفحة المؤلف: author هو المسار وurl هو الرابط المطلق. كلاهما null إذا لم تكن له صفحة في فحص نسبة التأليف.']
+				['resources', 'روابط صفحة المؤلف: author هو المسار وurl هو الرابط المطلق. كلاهما null إذا لم تكن له صفحة في قسم «Examen de autorías».']
 			],
 			categoriesHeading: 'الأعمال حسب المؤلف',
 			associationFields: [
@@ -1223,8 +1223,8 @@
 			{#each text.endpoints as endpoint}
 				<article class="grid gap-2 rounded-md border border-border bg-white p-4">
 					<div class="flex flex-wrap items-center gap-2 font-ui">
-						<code class="rounded bg-surface-accent-purple px-2 py-1 text-[0.82rem] font-bold text-text-accent-purple">{endpoint.method}</code>
-						<code class="text-[0.95rem] text-brand-blue-dark">{endpoint.path}</code>
+						<code dir="ltr" translate="no" class="rounded bg-surface-accent-purple px-2 py-1 text-[0.82rem] font-bold text-text-accent-purple">{endpoint.method}</code>
+						<code dir="ltr" translate="no" class="text-[0.95rem] text-brand-blue-dark">{endpoint.path}</code>
 					</div>
 					<p class="m-0 leading-[1.62] text-text-main">{endpoint.description}</p>
 				</article>
@@ -1237,14 +1237,14 @@
 		{#each integrationText.selectionParagraphs as paragraph}
 			<p class="m-0 leading-[1.68] text-text-main">{paragraph}</p>
 		{/each}
-		<pre class="overflow-x-auto rounded-md bg-brand-blue-dark p-4 text-[0.9rem] leading-[1.55] text-white"><code>{selectedWorkRequest}</code></pre>
-		<pre class="overflow-x-auto rounded-md bg-brand-blue-dark p-4 text-[0.85rem] leading-[1.5] text-white"><code>{selectedWorkResponse}</code></pre>
+		<pre dir="ltr" translate="no" class="overflow-x-auto rounded-md bg-brand-blue-dark p-4 text-[0.9rem] leading-[1.55] text-white"><code>{selectedWorkRequest}</code></pre>
+		<pre dir="ltr" translate="no" class="overflow-x-auto rounded-md bg-brand-blue-dark p-4 text-[0.85rem] leading-[1.5] text-white"><code>{selectedWorkResponse}</code></pre>
 	</section>
 
 	<section id="api-works" class="grid gap-3">
 		<h2 class="m-0 text-[clamp(1.25rem,2vw,1.55rem)] font-semibold text-brand-blue-dark">{text.fieldsHeading}</h2>
 		<div class="overflow-x-auto rounded-md border border-border">
-			<table class="w-full min-w-[680px] border-collapse bg-white text-left text-[0.95rem]">
+			<table class="w-full min-w-[680px] border-collapse bg-white text-start text-[0.95rem]">
 				<thead class="bg-surface-soft font-ui text-brand-blue-dark">
 					<tr>
 						<th class="border-b border-border px-4 py-3 font-semibold">{text.fieldColumn}</th>
@@ -1254,12 +1254,12 @@
 				<tbody>
 					{#each text.fields as [name, description]}
 						<tr class="border-b border-border last:border-b-0">
-							<td class="px-4 py-3 align-top"><code>{name}</code></td>
+							<td class="px-4 py-3 align-top"><code dir="ltr" translate="no">{name}</code></td>
 							<td class="px-4 py-3 leading-[1.58] text-text-main">{description}</td>
 						</tr>
 						{#if name === 'id'}
 							<tr class="border-b border-border last:border-b-0">
-								<td class="px-4 py-3 align-top"><code>publicId</code></td>
+								<td class="px-4 py-3 align-top"><code dir="ltr" translate="no">publicId</code></td>
 								<td class="px-4 py-3 leading-[1.58] text-text-main">{publicIdDescription}</td>
 							</tr>
 						{/if}
@@ -1272,8 +1272,8 @@
 			<summary class="cursor-pointer px-4 py-3 font-ui font-semibold text-brand-blue-dark">{text.exampleHeading}</summary>
 			<div class="grid gap-3 px-4 pb-4">
 				<p class="m-0 leading-[1.68] text-text-main">{text.exampleLead}</p>
-				<pre class="overflow-x-auto rounded-md bg-brand-blue-dark p-4 text-[0.9rem] leading-[1.55] text-white"><code>{exampleRequest}</code></pre>
-				<pre class="overflow-x-auto rounded-md bg-brand-blue-dark p-4 text-[0.85rem] leading-[1.5] text-white"><code>{exampleResponse}</code></pre>
+				<pre dir="ltr" translate="no" class="overflow-x-auto rounded-md bg-brand-blue-dark p-4 text-[0.9rem] leading-[1.55] text-white"><code>{exampleRequest}</code></pre>
+				<pre dir="ltr" translate="no" class="overflow-x-auto rounded-md bg-brand-blue-dark p-4 text-[0.85rem] leading-[1.5] text-white"><code>{exampleResponse}</code></pre>
 			</div>
 		</details>
 	</section>
@@ -1282,7 +1282,7 @@
 		<h2 class="m-0 text-[clamp(1.25rem,2vw,1.55rem)] font-semibold text-brand-blue-dark">{integrationText.associationsHeading}</h2>
 		<p class="m-0 leading-[1.68] text-text-main">{integrationText.associationParagraphs[0]}</p>
 		<div class="overflow-x-auto rounded-md border border-border">
-			<table class="w-full min-w-[680px] border-collapse bg-white text-left text-[0.95rem]">
+			<table class="w-full min-w-[680px] border-collapse bg-white text-start text-[0.95rem]">
 				<thead class="bg-surface-soft font-ui text-brand-blue-dark">
 					<tr>
 						<th class="border-b border-border px-4 py-3 font-semibold">{text.fieldColumn}</th>
@@ -1292,7 +1292,7 @@
 				<tbody>
 					{#each integrationText.authorFields as [name, description]}
 						<tr class="border-b border-border last:border-b-0">
-							<td class="px-4 py-3 align-top"><code>{name}</code></td>
+							<td class="px-4 py-3 align-top"><code dir="ltr" translate="no">{name}</code></td>
 							<td class="px-4 py-3 leading-[1.58] text-text-main">{description}</td>
 						</tr>
 					{/each}
@@ -1304,7 +1304,7 @@
 			<p class="m-0 leading-[1.68] text-text-main">{paragraph}</p>
 		{/each}
 		<div class="overflow-x-auto rounded-md border border-border">
-			<table class="w-full min-w-[680px] border-collapse bg-white text-left text-[0.95rem]">
+			<table class="w-full min-w-[680px] border-collapse bg-white text-start text-[0.95rem]">
 				<thead class="bg-surface-soft font-ui text-brand-blue-dark">
 					<tr>
 						<th class="border-b border-border px-4 py-3 font-semibold">{text.fieldColumn}</th>
@@ -1314,7 +1314,7 @@
 				<tbody>
 					{#each integrationText.associationFields as [name, description]}
 						<tr class="border-b border-border last:border-b-0">
-							<td class="px-4 py-3 align-top"><code>{name}</code></td>
+							<td class="px-4 py-3 align-top"><code dir="ltr" translate="no">{name}</code></td>
 							<td class="px-4 py-3 leading-[1.58] text-text-main">{description}</td>
 						</tr>
 					{/each}
@@ -1324,7 +1324,7 @@
 		{#each associationRequests as request, index}
 			<div class="grid gap-2">
 				<p class="mb-0 mt-3 font-semibold text-brand-blue-dark">{integrationText.associationExampleLabels[index]}</p>
-				<pre class="overflow-x-auto rounded-md bg-brand-blue-dark p-4 text-[0.9rem] leading-[1.55] text-white"><code>{request}</code></pre>
+				<pre dir="ltr" translate="no" class="overflow-x-auto rounded-md bg-brand-blue-dark p-4 text-[0.9rem] leading-[1.55] text-white"><code>{request}</code></pre>
 			</div>
 		{/each}
 	</section>
@@ -1332,7 +1332,7 @@
 	<section id="api-usage" class="grid gap-3">
 		<h2 class="m-0 text-[clamp(1.25rem,2vw,1.55rem)] font-semibold text-brand-blue-dark">{text.recommendedUseHeading}</h2>
 		<p class="m-0 leading-[1.68] text-text-main">
-			{text.cachePrefix} <code>public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800</code>. {text.cacheSuffix}
+			{text.cachePrefix} <code dir="ltr" translate="no">public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800</code>. {text.cacheSuffix}
 		</p>
 		<p class="m-0 leading-[1.68] text-text-main">{integrationText.performanceNote}</p>
 	</section>

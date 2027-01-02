@@ -8,7 +8,7 @@ export default function drawHero(section) {
 	if (!group || motion.matches || !Element.prototype.animate) return;
 
 	const duration = 3200;
-	const format = new Intl.NumberFormat('es-ES');
+	const format = new Intl.NumberFormat(document.documentElement.lang || 'es-ES');
 	const counters = /** @type {NodeListOf<HTMLElement>} */ (section.querySelectorAll('[data-hero-count]'));
 	/** @type {Animation[]} */
 	const animations = [];

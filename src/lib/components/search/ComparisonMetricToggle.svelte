@@ -25,10 +25,11 @@
 		}`;
 </script>
 
-<div class={`inline-flex rounded-full border border-border-accent-blue bg-surface-accent-blue p-1 ${className}`.trim()}>
+<div role="group" aria-label="Métrica de comparación" class={`inline-flex max-w-full flex-wrap rounded-full border border-border-accent-blue bg-surface-accent-blue p-1 ${className}`.trim()}>
 	<AppButton
 		type="button"
 		variant="ghost"
+		title="Frecuencia por 10.000 palabras"
 		className={buttonClass(value === 'frequency10k')}
 		onclick={() => setMetric('frequency10k')}
 		disabled={disabled}
@@ -49,6 +50,7 @@
 	<AppButton
 		type="button"
 		variant="ghost"
+		title="Reparto porcentual"
 		className={buttonClass(value === 'share')}
 		onclick={() => setMetric('share')}
 		disabled={disabled}

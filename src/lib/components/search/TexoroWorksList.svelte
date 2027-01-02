@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { translateGenre } from '$lib/i18n-genres';
 	import Breadcrumbs from '$lib/components/ui/Breadcrumbs.svelte';
 	import SeoHead from '$lib/components/seo/SeoHead.svelte';
 	import InlineActionButton from '$lib/components/ui/InlineActionButton.svelte';
 	import Search from 'lucide-svelte/icons/search';
-	import { localizePath, translateText, type Locale } from '$lib/i18n';
+	import { formatMessage, localizePath, translateText, type Locale } from '$lib/i18n';
 	import { normalizePlainText } from '$lib/search/normalize';
 	import {
 		buildWorkTitleSearchText,
@@ -76,7 +77,7 @@
 		</p>
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<p class="m-0 text-[0.92rem] font-medium text-text-soft">
-				{filteredWorks.length} de {works.length} obras visibles
+				{formatMessage(locale, 'Obras visibles: {count} de {total}', { count: filteredWorks.length, total: works.length })}
 			</p>
 			{#if collection}
 				<InlineActionButton
@@ -114,9 +115,9 @@
 							<p class="m-0 font-ui text-[0.99rem] leading-[1.45] text-brand-blue-dark">
 								<span data-i18n-skip class="font-semibold">{formatDisplayWorkTitle(work.title)}</span>
 								<span class="mx-1.5 text-text-soft/70">·</span>
-								<span class="font-normal text-text-main" data-i18n-skip>{work.collectionSize && new Set(work.traditionalAttribution.groups.flatMap((group) => group.members.map((member) => member.authorId))).size > 1 ? translateText(locale, 'Varios') : formatTraditionalAttribution(work.traditionalAttribution)}</span>
+								<span class="font-normal text-text-main" data-i18n-skip>{work.collectionSize && new Set(work.traditionalAttribution.groups.flatMap((group) => group.members.map((member) => member.authorId))).size > 1 ? t('Varios autores') : formatTraditionalAttribution(work.traditionalAttribution)}</span>
 								<span class="mx-1.5 text-text-soft/70">·</span>
-								<span class="font-normal text-text-soft" data-i18n-skip>{translateText(locale, work.generalGenre || 'Teatro')} · {translateText(locale, formatGenre(work.genre))}</span>
+								<span class="font-normal text-text-soft" data-i18n-skip>{translateText(locale, work.generalGenre || 'Teatro')} · {translateGenre(locale, formatGenre(work.genre))}</span>
 							</p>
 							{#if work.titleVariants.length > 0}
 								<p class="m-0 text-[0.92rem] leading-[1.5] text-text-soft">

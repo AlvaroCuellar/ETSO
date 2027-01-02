@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatMessage } from '$lib/i18n';
 	import Download from 'lucide-svelte/icons/download';
 	import Breadcrumbs from '$lib/components/ui/Breadcrumbs.svelte';
 	import BibliographyEntryList from '$lib/components/ui/BibliographyEntryList.svelte';
@@ -111,7 +112,7 @@
 		</p>
 		{#if totalReferences > 0}
 			<p class="m-0 pt-1 text-center text-[0.92rem] font-medium text-text-soft">
-				{totalReferences} referencias seleccionadas
+				{formatMessage(data.locale, 'Referencias seleccionadas: {n}', { n: totalReferences.toLocaleString(data.locale) })}
 			</p>
 			<div class="mt-2 flex min-w-0 max-w-full justify-center">
 				<InlineActionButton

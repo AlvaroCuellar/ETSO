@@ -1,3 +1,5 @@
+import { loadSourceModule, projectRoot } from './source-module.mjs';
+import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
@@ -9,6 +11,7 @@ import { buildSummaryCorrectionText } from '../src/lib/utils/summary-correction-
 const source = await readFile(new URL('../src/routes/obras/[slug]/resumen/+page.svelte', import.meta.url), 'utf8');
 const editableFormatter = source.slice(source.indexOf('\tconst buildEditableSummaryText ='), source.indexOf('\n\tconst openSummaryCorrectionForm'));
 const handlers = source.slice(source.indexOf('\t$effect.pre(() => {'), source.indexOf('\tconst downloadSummary ='));
+const { localizeUrl } = loadSourceModule(resolve(projectRoot, 'src/lib/i18n.ts'));
 const fixture = () => {
 	const compiled = ts.transpileModule(`
 		let data, summary, displayWorkTitle, summaryAuthor, resumenBreveText;
@@ -25,7 +28,7 @@ const fixture = () => {
 		${handlers}
 		return {
 			navigate(id, title, author, text) {
-				data = {work: {id}}; displayWorkTitle = title; summaryAuthor = author;
+				data = {locale: "es", work: {id, slug: id}}; displayWorkTitle = title; summaryAuthor = author;
 				resumenBreveText = text;
 				summary = {resumenBreve:[text],resumenLargo:[text+' largo'],personajes:[],espacios:[],tematicas:[]};
 				before.forEach((fn) => fn()); after.forEach((fn) => fn());
@@ -35,7 +38,7 @@ const fixture = () => {
 			download: buildDownloadedSummaryText
 		};
 	`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
-	return new Function('buildSummaryCorrectionText', compiled)(buildSummaryCorrectionText);
+	return new Function('buildSummaryCorrectionText', 'localizeUrl', compiled)(buildSummaryCorrectionText, localizeUrl);
 };
 
 test('changing works resets an edited correction and binds download content to the new work', () => {

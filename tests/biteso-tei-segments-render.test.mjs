@@ -51,7 +51,7 @@ test('TEI shared pages have distinct anchors and logical segments claim no page 
 		}
 		assert.match($('#tei-page-17').text(), /Fin de I/);
 		assert.match($('#tei-page-17-slice-3').text(), /Inicio de II/);
-		assert.equal($('#tei-page-17-slice-3 h3').text().trim(), 'Pag. 17');
+		assert.equal($('#tei-page-17-slice-3 h3').text().trim(), 'Pág. 17');
 		assert.equal($('#tei-page-5 h3').text().trim(), 'Jornada III');
 		assert.equal($('#tei-page-6 h3').text().trim(), 'Texto');
 		assert.equal($('#tei-jornada-act_II').next('section').attr('id'), 'tei-page-17-slice-3');

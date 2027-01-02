@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { translateGenre } from '$lib/i18n-genres';
 	import { withInlineItalics } from '$lib/utils/inline-italics-parts';
 	import { getAsodatWorkUrl } from '$lib/domain/asodat';
 	import { isPersonAuthor, type AttributionSet } from '$lib/domain/catalog';
@@ -104,7 +105,7 @@
 						<div class="text-[0.78rem] text-text-soft transition-colors group-hover:text-brand-blue-dark">BITESO</div>
 					{:else}
 						<div class="text-[0.93rem] font-semibold text-text-soft transition-colors group-hover:text-brand-blue-dark">Leer texto</div>
-						<div class="text-[0.78rem] text-text-soft transition-colors group-hover:text-brand-blue-dark">{link.label}</div>
+						<div class="text-[0.78rem] text-text-soft transition-colors group-hover:text-brand-blue-dark" data-i18n-skip={link.label !== 'Acceso externo' || undefined}>{link.label}</div>
 					{/if}
 				</div>
 				<div class="text-text-soft transition-colors group-hover:text-brand-blue-dark" aria-hidden="true">
@@ -165,7 +166,7 @@
 							<div class={attributionBlockClass}>
 								<h3 class={attributionHeadingClass}>{!data.work.inAuthorshipExam ? 'Autoría' : data.work.collectionSize ? 'Autores de la colección' : 'Atribución tradicional'}</h3>
 								<div class="text-[0.97rem] leading-[1.6] text-text-main">
-									{#if !data.work.traditionalAttribution.reviewedPhrase && data.work.collectionSize && new Set(data.work.traditionalAttribution.groups.flatMap((group) => group.members.map((member) => member.authorId))).size > 1}<span>Varios</span>{:else}<p class="m-0 break-words leading-relaxed" data-i18n-skip>{#each buildTraditionalAttributionDisplayParts(data.work.traditionalAttribution, { translate: t, connectorLabels: { and: resultAndLabel(), or: t('o') } }) as part}{#if data.work.inAuthorshipExam && part.kind === 'author' && part.authorId && isPersonAuthor(part.authorId)}<a href={`/autores/${part.authorId}`} class="font-medium text-brand-blue-dark no-underline hover:text-brand-blue hover:underline">{part.value}</a>{:else}{part.value}{/if}{/each}</p>{/if}
+									{#if !data.work.traditionalAttribution.reviewedPhrase && data.work.collectionSize && new Set(data.work.traditionalAttribution.groups.flatMap((group) => group.members.map((member) => member.authorId))).size > 1}<span>Varios autores</span>{:else}<p class="m-0 break-words leading-relaxed" data-i18n-skip>{#each buildTraditionalAttributionDisplayParts(data.work.traditionalAttribution, { translate: t, connectorLabels: { and: resultAndLabel(), or: t('o') } }) as part}{#if data.work.inAuthorshipExam && part.kind === 'author' && part.authorId && isPersonAuthor(part.authorId)}<a href={`/autores/${part.authorId}`} class="font-medium text-brand-blue-dark no-underline hover:text-brand-blue hover:underline">{part.value}</a>{:else}{part.value}{/if}{/each}</p>{/if}
 								</div>
 							</div>
 						{/if}
@@ -203,7 +204,7 @@
 					{/snippet}
 
 					{#if hasShortSummary()}
-						<p data-i18n-skip>{data.work.shortSummary}</p>
+						<p lang="es" dir="ltr" data-i18n-skip>{data.work.shortSummary}</p>
 					{:else if data.work.hasSummaryFile}
 						<p class="italic text-text-soft">
 							No hay resumen breve disponible. Puedes consultar el resumen automático completo.
@@ -227,7 +228,7 @@
 							{#if !data.work.inAuthorshipExam}
 							<div class="flex flex-col gap-[0.45rem] border-b border-border py-[0.9rem] first:pt-0 last:border-b-0 last:pb-0">
 								<dt class="m-0 text-[0.72rem] font-bold tracking-[0.05em] text-text-soft uppercase">Género</dt>
-								<dd class="m-0 text-[0.96rem] text-text-main">{data.work.generalGenre || 'Teatro'}</dd>
+								<dd class="m-0 text-[0.96rem] text-text-main">{t(data.work.generalGenre || 'Teatro')}</dd>
 							</div>
 							{/if}
 							<div class="flex flex-col gap-[0.45rem] border-b border-border py-[0.9rem] first:pt-0 last:border-b-0 last:pb-0">
@@ -237,7 +238,7 @@
 									<Drama class="h-[0.82rem] w-[0.82rem] text-text-soft stroke-2" aria-hidden="true" />
 									{data.work.inAuthorshipExam ? 'Género' : 'Subgénero'}
 								</dt>
-								<dd class="m-0 text-[0.96rem] text-text-main">{data.work.genre}</dd>
+								<dd class="m-0 text-[0.96rem] text-text-main">{translateGenre(data.locale, data.work.genre === 'Sin genero' ? 'Sin género' : data.work.genre)}</dd>
 							</div>
 
 							<div class="flex flex-col gap-[0.45rem] border-b border-border py-[0.9rem] first:pt-0 last:border-b-0 last:pb-0">
@@ -247,7 +248,7 @@
 									<CircleCheck class="h-[0.82rem] w-[0.82rem] text-text-soft stroke-2" aria-hidden="true" />
 									Estado del texto
 								</dt>
-								<dd class="m-0 text-[0.96rem] text-text-main">{data.work.textState}</dd>
+								<dd class="m-0 text-[0.96rem] text-text-main">{t(data.work.textState)}</dd>
 							</div>
 
 							<div class="flex flex-col gap-[0.45rem] border-b border-border py-[0.9rem] first:pt-0 last:border-b-0 last:pb-0">
@@ -257,7 +258,7 @@
 									<Archive class="h-[0.82rem] w-[0.82rem] text-text-soft stroke-2" aria-hidden="true" />
 									Procedencia
 								</dt>
-								<dd class="m-0 text-[0.96rem] text-text-main" data-i18n-skip={data.work.origin !== 'No disponible' || undefined}>
+								<dd class="m-0 text-[0.96rem] text-text-main" data-i18n-skip={!['No disponible', 'Sin procedencia'].includes(data.work.origin) || undefined}>
 									{@html renderInlineItalicsHtml(data.work.origin)}
 								</dd>
 							</div>
@@ -288,7 +289,7 @@
 											rel="noopener noreferrer"
 											class="font-medium text-brand-blue underline hover:text-brand-blue-dark focus-visible:text-brand-blue-dark"
 										>
-										ASODAT · Consultar ficha
+										ASODAT · {t('Consultar ficha')}
 										</a>
 									{:else}
 										Estamos trabajando para vincular esta obra con
@@ -319,7 +320,7 @@
 										rel="noopener noreferrer"
 										class="font-medium text-brand-blue underline hover:text-brand-blue-dark focus-visible:text-brand-blue-dark"
 									>
-									AUTESO · Consultar ficha
+									AUTESO · {t('Consultar ficha')}
 									</a>
 								</dd>
 							</div>

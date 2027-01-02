@@ -51,19 +51,21 @@
 			type="button"
 			class="match-toggle-btn"
 			class:is-active={value === 'or'}
+			aria-pressed={value === 'or'}
 			disabled={disabled}
 			onclick={() => updateValue('or')}
 		>
-			OR
+			<span data-i18n-skip>OR</span> <span class="sr-only">Al menos uno</span>
 		</button>
 		<button
 			type="button"
 			class="match-toggle-btn"
 			class:is-active={value === 'and'}
+			aria-pressed={value === 'and'}
 			disabled={disabled}
 			onclick={() => updateValue('and')}
 		>
-			AND
+			<span data-i18n-skip>AND</span> <span class="sr-only">Todos a la vez</span>
 		</button>
 	</div>
 </fieldset>

@@ -13,7 +13,7 @@
 		<li class="min-w-0 max-w-full">
 			<p
 				class="m-0 min-w-0 max-w-full break-words pl-6 text-[0.98rem] leading-[1.58] text-text-main [-webkit-hyphens:auto] [hyphens:auto] [overflow-wrap:anywhere] [text-indent:-1.5rem]"
-				data-i18n-skip
+				data-i18n-skip dir="auto"
 			>
 				<span class="font-ui font-semibold text-text-soft" aria-hidden="true">- </span>
 				{#each entry.parts as part}

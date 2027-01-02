@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { DEFAULT_LOCALE, formatMessage, type Locale } from '$lib/i18n';
 	import Globe from 'lucide-svelte/icons/globe';
 	import Mail from 'lucide-svelte/icons/mail';
 
@@ -21,6 +23,7 @@
 		links?: TeamProfileLink[];
 	} = $props();
 
+	const locale = $derived((page.data.locale ?? DEFAULT_LOCALE) as Locale);
 	let linksVisible = $state(false);
 
 	const isExternalHref = (href: string): boolean => /^https?:\/\//i.test(href);
@@ -40,7 +43,7 @@
 		<button
 			type="button"
 			class="absolute inset-0 z-10 cursor-pointer border-0 bg-transparent p-0"
-			aria-label={`Mostrar enlaces de ${title}`}
+			aria-label={formatMessage(locale, linksVisible ? 'Ocultar enlaces de {nombre}' : 'Mostrar enlaces de {nombre}', { nombre: title })}
 			aria-expanded={linksVisible ? 'true' : 'false'}
 			onclick={toggleLinks}
 		></button>
@@ -49,7 +52,7 @@
 	<div class="relative aspect-[1.3] overflow-hidden bg-[var(--color-surface-soft,#f3f3f4)]">
 		<img
 			src={image}
-			alt={`Imagen de ${title}`}
+			alt={formatMessage(locale, 'Imagen de {nombre}', { nombre: title })}
 			class="absolute left-1/2 top-4 block h-auto max-w-none -translate-x-1/2"
 			style:width={title.startsWith('Germán') ? '65%' : '90%'}
 			loading="lazy"
@@ -85,7 +88,7 @@
 	<div class="grid gap-2 p-4">
 		<h3 class="m-0 font-ui text-[1rem] font-semibold leading-[1.3] text-brand-blue-dark" data-i18n-skip>{title}</h3>
 		{#if organizations.length > 0}
-			<p class="m-0 text-[0.92rem] leading-[1.55] text-text-soft">{organizations.join(' | ')}</p>
+			<p class="m-0 text-[0.92rem] leading-[1.55] text-text-soft" data-i18n-skip>{organizations.join(' | ')}</p>
 		{/if}
 		{#if summary}
 			<p class="m-0 text-[0.96rem] leading-[1.62] text-text-main">{summary}</p>

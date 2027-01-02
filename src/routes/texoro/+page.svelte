@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { translateGenre } from '$lib/i18n-genres';
 	import { TEXORO_SEO_TITLE, TEXORO_SEO_DESCRIPTION } from '$lib/seo';
 	import { isPersonAuthor } from '$lib/domain/catalog';
 	import { onMount, tick } from 'svelte';
@@ -25,7 +26,8 @@
 	import {
 		type AttributionSet
 	} from '$lib/domain/catalog';
-	import { translateText } from '$lib/i18n';
+	import { resultTextByLocale } from '$lib/search/result-text';
+	import { translateText, formatMessage } from '$lib/i18n';
 	import fondoLogo from '$lib/assets/fondos/fondo-logo.webp';
 	import BookOpen from 'lucide-svelte/icons/book-open';
 	import ChevronDown from 'lucide-svelte/icons/chevron-down';
@@ -82,65 +84,13 @@
 
 	let { data }: { data: PageData } = $props();
 	const t = (value: string): string => translateText(data.locale, value);
+	const genreText = (source: string) => translateGenre(data.locale, source);
+	const msg = (source: string, values: Record<string, string | number>) => formatMessage(data.locale, source, values);
 	const collectionLabelById = new Map<string, string>(TEXORO_COLLECTIONS.map(({ id, label }) => [id, label]));
-	const resultTextByLocale = {
-		es: {
-			count: (range: string, total: string) => `Mostrando ${range} de ${total} resultados`,
-			page: (page: string, total: string) => `Página ${page} de ${total}`,
-			occurrencePosition: (range: string, total: string) => `palabra ${range} de ${total}`
-		},
-		en: {
-			count: (range: string, total: string) => `Showing ${range} of ${total} results`,
-			page: (page: string, total: string) => `Page ${page} of ${total}`,
-			occurrencePosition: (range: string, total: string) => `word ${range} of ${total}`
-		},
-		fr: {
-			count: (range: string, total: string) => `Affichage de ${range} sur ${total} résultats`,
-			page: (page: string, total: string) => `Page ${page} sur ${total}`,
-			occurrencePosition: (range: string, total: string) => `mot ${range} sur ${total}`
-		},
-		pt: {
-			count: (range: string, total: string) => `Mostrando ${range} de ${total} resultados`,
-			page: (page: string, total: string) => `Página ${page} de ${total}`,
-			occurrencePosition: (range: string, total: string) => `palavra ${range} de ${total}`
-		},
-		it: {
-			count: (range: string, total: string) => `${range} risultati visualizzati su ${total}`,
-			page: (page: string, total: string) => `Pagina ${page} di ${total}`,
-			occurrencePosition: (range: string, total: string) => `parola ${range} di ${total}`
-		},
-		de: {
-			count: (range: string, total: string) => `${range} von ${total} Ergebnissen angezeigt`,
-			page: (page: string, total: string) => `Seite ${page} von ${total}`,
-			occurrencePosition: (range: string, total: string) => `Wort ${range} von ${total}`
-		},
-		zh: {
-			count: (range: string, total: string) => `显示 ${total} 个结果中的 ${range}`,
-			page: (page: string, total: string) => `第 ${page} / ${total} 页`,
-			occurrencePosition: (range: string, total: string) => `第 ${range} / ${total} 个词`
-		},
-		ja: {
-			count: (range: string, total: string) => `${total} 件中 ${range} 件を表示`,
-			page: (page: string, total: string) => `${page} / ${total}ページ`,
-			occurrencePosition: (range: string, total: string) => `${total} 語中 ${range} 語目`
-		},
-		ko: {
-			count: (range: string, total: string) => `전체 ${total}개 결과 중 ${range} 표시`,
-			page: (page: string, total: string) => `${page} / ${total}페이지`,
-			occurrencePosition: (range: string, total: string) => `전체 ${total}개 단어 중 ${range}번째`
-		},
-		ru: {
-			count: (range: string, total: string) => `Показано ${range} из ${total} результатов`,
-			page: (page: string, total: string) => `Страница ${page} из ${total}`,
-			occurrencePosition: (range: string, total: string) => `слово ${range} из ${total}`
-		},
-		ar: {
-			count: (range: string, total: string) => `تُعرض ${range} من أصل ${total} نتائج`,
-			page: (page: string, total: string) => `الصفحة ${page} من ${total}`,
-			occurrencePosition: (range: string, total: string) => `الكلمة ${range} من أصل ${total}`
-		}
-	} as const;
 	const resultText = $derived(resultTextByLocale[data.locale] ?? resultTextByLocale.es);
+	const occurrenceRules = $derived(new Intl.PluralRules(data.locale));
+	const occurrenceCountLabel = (count: number) =>
+		resultText.occurrences(numberFormatter.format(count), occurrenceRules.select(count));
 	const texoroIntroByLocale = {
 		es: [
 			'TEXORO permite realizar búsquedas textuales en obras de teatro, prosa y poesía del Siglo de Oro, reunidas en un corpus literario en expansión.',
@@ -290,7 +240,7 @@
 
 	const numberLocale = $derived(data.locale === 'es' ? 'es-ES' : data.locale);
 	const numberFormatter = $derived(new Intl.NumberFormat(numberLocale));
-	const decimalFormatter = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+	const decimalFormatter = $derived(new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 1 }));
 	const highlightPalette = [
 		{
 			chip: 'background-color:#fff6df;border-color:#f2c46d;color:#7a4f00;',
@@ -631,18 +581,23 @@
 		}
 	};
 
+	const proximityLabel = (right: string, left: string, distance: number, order: SearchProximityOrder): string =>
+		msg('{right} cerca de {left} (máx. {distance}, {order})', {
+			right, left, distance: numberFormatter.format(distance), order: t(proximityOrderLabel(order))
+		});
+
 	const formatMatchSource = (match: Pick<SearchResultMatch, 'kind' | 'source'>): string => {
 		const source = match.source.trim();
 		if (match.kind === 'proximityGroup') {
 			const group = parseProximityGroupMatchSource(source);
 			if (group) {
-				return `${group.terms.map((term) => term.value).join(', ')} junto a ${group.anchor}`;
+				return msg('{terms} junto a {anchor}', { terms: group.terms.map((term) => term.value).join(', '), anchor: group.anchor });
 			}
 		}
 		if (match.kind === 'proximity') {
 			const proximity = parseProximityMatchSource(source);
 			if (proximity) {
-				return `${proximity.right} cerca de ${proximity.left} (máx. ${proximity.distance}, ${proximityOrderLabel(proximity.order)})`;
+				return proximityLabel(proximity.right, proximity.left, proximity.distance, proximity.order);
 			}
 		}
 		if (match.kind === 'phrase' && source.startsWith('"') && source.endsWith('"')) {
@@ -669,19 +624,19 @@
 
 		const parts: MatchDisplayPart[] = [
 			{ kind: 'text', value: proximity.right },
-			{ kind: 'connector', value: 'cerca de' },
+			{ kind: 'connector', value: t('cerca de') },
 			{ kind: 'text', value: proximity.left }
 		];
 		if (options.includeProximityMeta !== false) {
 			parts.push(
-				{ kind: 'meta', value: `máx. ${proximity.distance}` },
-				{ kind: 'meta', value: proximityOrderLabel(proximity.order) }
+				{ kind: 'meta', value: msg('máx. {distance}', { distance: numberFormatter.format(proximity.distance) }) },
+				{ kind: 'meta', value: t(proximityOrderLabel(proximity.order)) }
 			);
 		}
 		return parts;
 	};
 
-	const toChartBlock = (source: Map<string, number>, limit: number): ChartBlock => {
+	const toChartBlock = (source: Map<string, number>, limit: number, localize = false): ChartBlock => {
 		const sorted = Array.from(source.entries())
 			.filter((entry) => entry[1] > 0)
 			.sort((a, b) => b[1] - a[1]);
@@ -690,7 +645,7 @@
 		if (sorted.length > limit) {
 			const others = sorted.slice(limit).reduce((sum, entry) => sum + entry[1], 0);
 			if (others > 0) {
-				top.push({ label: 'Otros', value: others });
+				top.push({ label: t('Otros'), value: others });
 			}
 		}
 
@@ -699,7 +654,7 @@
 		return {
 			total,
 			rows: top.map((row, index) => ({
-				label: row.label,
+				label: localize ? genreText(row.label) : row.label,
 				value: row.value,
 				percentage: total > 0 ? (row.value / total) * 100 : 0,
 				color: chartPalette[index % chartPalette.length]
@@ -804,7 +759,7 @@
 
 	const filteredResults = $derived.by(() => {
 		if (!searchExecution) return [] as SearchResult[];
-		return sortSearchResults(searchExecution.allResults, resultSort, resultSortDirection, 'es');
+		return sortSearchResults(searchExecution.allResults, resultSort, resultSortDirection, numberLocale, genreText);
 	});
 
 	const resultPageCount = $derived.by(() =>
@@ -851,14 +806,14 @@
 			const occurrences = sumResultOccurrences(result);
 			if (occurrences <= 0) continue;
 
-			const genre = result.meta?.genre?.trim() || 'Sin género';
+			const genre = result.meta?.genre?.trim() || t('Sin género');
 			byGenre.set(genre, (byGenre.get(genre) ?? 0) + occurrences);
 
 			const authors = collectStylometryAuthors(result);
 			if (authors.length === 0) {
 				byAuthor.set(
-					'Sin atribución estilométrica',
-					(byAuthor.get('Sin atribución estilométrica') ?? 0) + occurrences
+					t('Sin atribución estilométrica'),
+					(byAuthor.get(t('Sin atribución estilométrica')) ?? 0) + occurrences
 				);
 				continue;
 			}
@@ -871,19 +826,19 @@
 
 		return {
 			author: toChartBlock(byAuthor, 10),
-			genre: toChartBlock(byGenre, 8)
+			genre: toChartBlock(byGenre, 8, true)
 		};
 	});
 
-	const chartTitles: Record<ChartKey, string> = {
-		author: 'Ocurrencias por autor',
-		genre: 'Ocurrencias por subgénero'
-	};
+	const chartTitles: Record<ChartKey, string> = $derived({
+		author: t('Ocurrencias por autor'),
+		genre: t('Ocurrencias por subgénero')
+	});
 
-	const chartEmptyMessages: Record<ChartKey, string> = {
-		author: 'No hay datos de autoría estilométrica para graficar.',
-		genre: 'No hay datos de subgénero para graficar.'
-	};
+	const chartEmptyMessages: Record<ChartKey, string> = $derived({
+		author: t('No hay datos de autoría estilométrica para graficar.'),
+		genre: t('No hay datos de subgénero para graficar.')
+	});
 
 	const modePillButtonClass =
 		'relative z-10 min-w-0 rounded-full border-0 [border-width:0px] bg-transparent px-3 py-1.5 text-[0.78rem] font-semibold outline-none ring-0 transition-colors focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 max-sm:w-full max-sm:text-left';
@@ -895,7 +850,7 @@
 		'inline-flex max-w-full items-center rounded-full bg-surface-accent-purple px-2.5 py-1 font-semibold leading-none text-text-accent-purple align-middle';
 	const queryClauseCount = $derived.by(() => submittedTerms.length);
 
-	const queryLabelNoun = $derived.by(() => (queryClauseCount === 1 ? 'Término' : 'Términos'));
+	const queryLabelNoun = $derived.by(() => (queryClauseCount === 1 ? t('Término') : t('Términos')));
 
 	const queryTermsLabel = $derived.by(() => {
 		if (submittedTerms.length === 0) return '';
@@ -971,7 +926,8 @@
 	const toComparisonChartBlock = (
 		source: Map<string, ComparisonAccumulator>,
 		terms: ComparisonTerm[],
-		limit: number
+		limit: number,
+		localize = false
 	): ComparisonChartBlock => {
 		const sorted = Array.from(source.values())
 			.filter((entry) => entry.totalOccurrences > 0)
@@ -980,7 +936,7 @@
 		const top = sorted.slice(0, limit);
 		if (sorted.length > limit) {
 			const others: ComparisonAccumulator = {
-				label: 'Otros',
+				label: t('Otros'),
 				occurrencesByTerm: new Map<string, number>(),
 				totalTokens: 0,
 				totalOccurrences: 0
@@ -997,7 +953,7 @@
 		return {
 			series: terms,
 			rows: top.map((row) => ({
-				label: row.label,
+				label: localize ? genreText(row.label) : row.label,
 				occurrences: terms.map((term) => row.occurrencesByTerm.get(term.key) ?? 0),
 				frequency10k: terms.map((term) =>
 					row.totalTokens > 0 ? ((row.occurrencesByTerm.get(term.key) ?? 0) * 10_000) / row.totalTokens : 0
@@ -1020,11 +976,11 @@
 			);
 
 			const tokenCount = Math.max(0, result.docTokenCount || 0);
-			const genre = result.meta?.genre?.trim() || 'Sin género';
+			const genre = result.meta?.genre?.trim() || t('Sin género');
 			const genreAcc = ensureComparisonAccumulator(byGenre, genre);
 
 			const authors = collectStylometryAuthors(result);
-			const authorLabels = authors.length > 0 ? authors : ['Sin atribución estilométrica'];
+			const authorLabels = authors.length > 0 ? authors : [t('Sin atribución estilométrica')];
 			const authorShare = 1 / authorLabels.length;
 			const authorAccs = authorLabels.map((label) => ensureComparisonAccumulator(byAuthor, label));
 
@@ -1044,14 +1000,14 @@
 
 		return {
 			author: toComparisonChartBlock(byAuthor, comparisonTerms, 10),
-			genre: toComparisonChartBlock(byGenre, comparisonTerms, 8)
+			genre: toComparisonChartBlock(byGenre, comparisonTerms, 8, true)
 		};
 	});
 
 	const comparisonMetricLabel = $derived.by(() => {
-		if (comparisonMetric === 'occurrences') return 'Ocurrencias';
-		if (comparisonMetric === 'share') return 'Reparto porcentual';
-		return 'Frecuencia por 10.000 palabras';
+		if (comparisonMetric === 'occurrences') return t('Ocurrencias');
+		if (comparisonMetric === 'share') return t('Reparto porcentual');
+		return t('Frecuencia por 10.000 palabras');
 	});
 
 	const chartTitleWithQuery = (chartKey: ChartKey): string => {
@@ -1072,7 +1028,7 @@
 		if (!meta) return t('Sin metadatos');
 		const traditional = meta.collectionSize && new Set(meta.traditionalAttribution.groups.flatMap((group) => group.members.map((member) => member.authorId))).size > 1 ? t('Varios') : formatCompactAttribution(meta.traditionalAttribution);
 		const stylometry = formatCompactAttribution(meta.stylometryAttribution, 'No analizada');
-		const genre = t(meta.genre.trim() || 'Sin género');
+		const genre = genreText(meta.genre.trim() || 'Sin género');
 		const stylometryLabel = meta.inAuthorshipExam ? ` · ${t('Atribución estilométrica')} ${stylometry}` : '';
 		return `${t(resultAuthorshipLabel(meta))} ${traditional}${stylometryLabel} · ${t('Género')} ${t(meta.generalGenre || 'Teatro')} · ${t('Subgénero')} ${genre}`;
 	};
@@ -1209,7 +1165,7 @@
 		main: string,
 		term: Pick<ProximityQueryTerm, 'value' | 'distance' | 'order'>
 	): string =>
-		`${formatFormulaValue(term.value)} cerca de ${formatFormulaValue(main)} (máx. ${term.distance}, ${proximityOrderLabel(term.order)})`;
+		proximityLabel(formatFormulaValue(term.value), formatFormulaValue(main), term.distance, term.order);
 
 	const uniqueSearchValues = (values: string[]): string[] => {
 		const seen = new Set<string>();
@@ -1414,8 +1370,8 @@
 
 		parts.push(textPart('Limitar a obras '));
 		let hasPrevious = false;
-		const pushJoin = (prefix = 'y ') => {
-			if (hasPrevious) parts.push(textPart(`${prefix}`));
+		const pushJoin = () => {
+			if (hasPrevious) parts.push(textPart('y '));
 			hasPrevious = true;
 		};
 
@@ -1453,12 +1409,12 @@
 			parts.push(textPart(' '));
 		}
 		if (filters.traditionalAuthors.length > 0) {
-			pushJoin('y con ');
+			pushJoin();
 			parts.push(
 				textPart(
 					filters.traditionalMatch === 'and'
-						? 'atribución tradicional conjunta a '
-						: 'atribución tradicional a '
+						? 'con atribución tradicional conjunta a '
+						: 'con atribución tradicional a '
 				)
 			);
 			appendHumanTermList(
@@ -1469,12 +1425,12 @@
 			parts.push(textPart(' '));
 		}
 		if (filters.stylometryAuthors.length > 0) {
-			pushJoin('y con ');
+			pushJoin();
 			parts.push(
 				textPart(
 					filters.stylometryMatch === 'and'
-						? 'atribución estilométrica conjunta a '
-						: 'atribución estilométrica a '
+						? 'con atribución estilométrica conjunta a '
+						: 'con atribución estilométrica a '
 				)
 			);
 			appendHumanTermList(
@@ -1602,7 +1558,7 @@
 			titles: resolveFilterLabels(selectedTitleIds, titleLabelById),
 			generalGenres: resolveFilterLabels(selectedGeneralGenres, generalGenreLabelById).map(t),
 			collectionLabel: collectionLabel ? t(collectionLabel) : undefined,
-			genres: resolveFilterLabels(selectedGenres, genreLabelById).map(t),
+			genres: resolveFilterLabels(selectedGenres, genreLabelById).map(genreText),
 			traditionalAuthors: resolveFilterLabels(selectedTradAuthors, authorLabelById),
 			traditionalMatch: tradMatch,
 			stylometryAuthors: resolveFilterLabels(selectedEstoAuthors, authorLabelById).map((label) =>
@@ -1618,9 +1574,9 @@
 
 	const validateSearchTerm = (value: string, label: string): string => {
 		const trimmed = value.trim();
-		if (!normalizeSearchValue(trimmed)) return `${label}: introduce un término.`;
+		if (!normalizeSearchValue(trimmed)) return msg('{label}: introduce un término.', { label });
 		if (!QUERY_ALLOWED_PATTERN.test(trimmed)) {
-			return `${label}: solo se permiten palabras, espacios, guiones, comas, apóstrofos, comillas curvas o angulares y los comodines * y ?.`;
+			return msg('{label}: caracteres no admitidos. {allowed}', { label, allowed: t('Se admiten letras, números, espacios, guiones, comas, apóstrofos, comillas curvas o angulares y los comodines * y ?.') });
 		}
 		return '';
 	};
@@ -1700,7 +1656,7 @@
 					resolve(blob);
 					return;
 				}
-				reject(new Error('No se pudo generar el PNG'));
+				reject(new Error(t('No se pudo generar el PNG')));
 			}, 'image/png');
 		});
 
@@ -1708,7 +1664,7 @@
 		new Promise((resolve, reject) => {
 			const image = new Image();
 			image.onload = () => resolve(image);
-			image.onerror = () => reject(new Error('No se pudo renderizar la imagen del gráfico'));
+			image.onerror = () => reject(new Error(t('No se pudo renderizar la imagen del gráfico')));
 			image.src = dataUrl;
 		});
 
@@ -1721,16 +1677,16 @@
 
 		try {
 			const chartRef = getChartRefByKey(chartKey);
-			if (!chartRef) throw new Error('El gráfico aún no está listo');
+			if (!chartRef) throw new Error(t('El gráfico aún no está listo'));
 			const chartDataUrl = chartRef.getPngDataUrl(5);
-			if (!chartDataUrl) throw new Error('No se pudo generar el gráfico para exportación');
+			if (!chartDataUrl) throw new Error(t('No se pudo generar el gráfico para exportación'));
 			const chartImage = await loadImageFromDataUrl(chartDataUrl);
 
 			const canvas = document.createElement('canvas');
 			canvas.width = 1680;
 			canvas.height = 1220;
 			const ctx = canvas.getContext('2d');
-			if (!ctx) throw new Error('Canvas no disponible');
+			if (!ctx) throw new Error(t('Canvas no disponible'));
 
 			ctx.fillStyle = '#ffffff';
 			ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1738,19 +1694,20 @@
 			ctx.fillStyle = exportSurface;
 			ctx.fillRect(56, 176, 1568, 760);
 
-			const exportTitle = chartTitleWithQuery(chartKey);
+			const titleWithQuery = chartTitleWithQuery(chartKey);
 			ctx.fillStyle = exportTitle;
 			ctx.font = '700 44px Roboto, sans-serif';
-			const subtitleTop = drawWrappedText(ctx, exportTitle, 64, 84, 1554, 50) + 4;
+			const subtitleTop = drawWrappedText(ctx, titleWithQuery, 64, 84, 1554, 50) + 4;
 
 			const summaryTop = subtitleTop + 6;
 
 			ctx.fillStyle = exportTextStrong;
 			ctx.font = '600 22px Roboto, sans-serif';
 			ctx.fillText(
-				`Total de ocurrencias en gráfico: ${decimalFormatter.format(chart.total)} · Modo: ${
-					chartMode === 'bars' ? 'Barras' : 'Circular %'
-				}`,
+				msg('Total de ocurrencias en gráfico: {total} · Modo: {mode}', {
+					total: decimalFormatter.format(chart.total),
+					mode: chartMode === 'bars' ? t('Barras') : t('Circular %')
+				}),
 				64,
 				summaryTop
 			);
@@ -1769,14 +1726,16 @@
 			ctx.drawImage(chartImage, drawX, drawY, drawWidth, drawHeight);
 
 			const now = new Date();
-			const dateText = now.toLocaleString('es-ES');
+			const dateText = now.toLocaleString(numberLocale);
 			const sourceUrl = typeof window !== 'undefined' ? `${window.location.origin}/texoro` : '/texoro';
-			const citation =
-				`Cita sugerida: ETSO, TEXORO. "${exportTitle}". ` +
-				`Consulta: "${queryTermsLabel}". ` +
-				`Generado el ${dateText}. ` +
-				`Resultados: ${filteredTextsWithOccurrences} textos, ${decimalFormatter.format(filteredTotalOccurrences)} ocurrencias. ` +
-				`Índice: ${indexVersion}. Fuente: ${sourceUrl}.`;
+			const citation = msg(
+				'Cita sugerida: ETSO, TEXORO. "{title}". Consulta: "{query}". Generado el {date}. Textos: {texts}. Ocurrencias: {count}. Índice: {index}. Fuente: {url}.',
+				{
+					title: titleWithQuery, query: queryTermsLabel, date: dateText,
+					texts: decimalFormatter.format(filteredTextsWithOccurrences),
+					count: decimalFormatter.format(filteredTotalOccurrences), index: indexVersion, url: sourceUrl
+				}
+			);
 
 			ctx.fillStyle = exportText;
 			ctx.font = '500 18px Roboto, sans-serif';
@@ -1950,16 +1909,52 @@
 		};
 	};
 
-	async function requestError(response: Response): Promise<Error> {
-		const text = await response.text().catch(() => '');
-		const fallback = `No se pudo completar la solicitud (HTTP ${response.status}). Inténtalo de nuevo.`;
-		if (response.status >= 500) return new Error(fallback);
-		try {
-			const message = JSON.parse(text)?.message;
-			return new Error(typeof message === 'string' && message.trim() ? message : fallback);
-		} catch {
-			return new Error(text && !text.trimStart().startsWith('<') ? text : fallback);
+	class TexoroRequestError extends Error {}
+
+	const requestErrorText = (cause: unknown, fallback: string): string =>
+		cause instanceof TexoroRequestError ? cause.message : t(fallback);
+
+	const localizedRequestError = (url: string, status: number, detail: string): string => {
+		if (status === 400) {
+			const terms = /^La consulta admite un máximo de (\d+) términos en total\.$/.exec(detail);
+			if (terms) return msg('La consulta admite un máximo de {n} términos en total.', { n: terms[1] });
+			const values = /^Cada filtro admite un máximo de (\d+) valores distintos\.$/.exec(detail);
+			if (values) return msg('Cada filtro admite un máximo de {n} valores distintos.', { n: values[1] });
+			switch (detail) {
+				case 'Consulta vacia':
+					return msg('{label}: introduce un término.', { label: t('Búsqueda principal') });
+				case 'Consulta estructurada no válida':
+				case 'Condiciones de búsqueda no válidas':
+				case 'Selección de filtro no válida':
+				case 'Colección no válida':
+					return t(detail);
+				case 'Parametros de previews invalidos':
+				case 'Parametros de ocurrencias invalidos':
+					return t('Parámetros de las ocurrencias no válidos');
+			}
 		}
+		const message = url === '/api/texoro/search-ui'
+			? t('Error ejecutando la búsqueda')
+			: t('No se pudieron cargar las ocurrencias');
+		return `${message} (HTTP ${status})`;
+	};
+
+
+	async function requestError(response: Response, url: string): Promise<Error> {
+		const text = await response.text().catch(() => '');
+		let detail = '';
+		if (response.status < 500) {
+			try {
+				const message = JSON.parse(text)?.message;
+				if (typeof message === 'string') detail = message.trim();
+			} catch {
+				if (!text.trimStart().startsWith('<')) detail = text.trim();
+			}
+		}
+		if (url.startsWith('/api/texoro/export.xlsx')) {
+			return new TexoroRequestError(detail || t('No se pudo exportar la búsqueda'));
+		}
+		return new TexoroRequestError(localizedRequestError(url, response.status, detail));
 	}
 
 	async function postJson<T>(url: string, body: unknown): Promise<T> {
@@ -1971,7 +1966,7 @@
 			body: JSON.stringify(body)
 		});
 		if (!response.ok) {
-			throw await requestError(response);
+			throw await requestError(response, url);
 		}
 		return (await response.json()) as T;
 	}
@@ -1986,7 +1981,7 @@
 			body: JSON.stringify(body)
 		});
 		if (!response.ok) {
-			throw await requestError(response);
+			throw await requestError(response, url);
 		}
 		return await response.blob();
 	}
@@ -2210,7 +2205,7 @@
 				previews.set(result.docId, {
 					loading: false,
 					items: [],
-					error: cause instanceof Error ? cause.message : 'No se pudieron cargar las ocurrencias'
+					error: requestErrorText(cause, 'No se pudieron cargar las ocurrencias')
 				});
 			}
 		}
@@ -2475,7 +2470,7 @@
 		const end = Math.max(occurrence.tokenEndIndex ?? occurrence.tokenIndex, ...highlightIndexes);
 		const total = numberFormatter.format(occurrence.tokenCount);
 		const range = start === end ? numberFormatter.format(start) : `${numberFormatter.format(start)}-${numberFormatter.format(end)}`;
-		return resultText.occurrencePosition(range, total);
+		return resultText.occurrencePosition(range, total, start !== end);
 	};
 
 	const closeOccurrenceModal = (): void => {
@@ -2596,7 +2591,7 @@
 				details: null
 			};
 			occurrenceError =
-				cause instanceof Error ? cause.message : 'No se pudieron cargar las ocurrencias';
+				requestErrorText(cause, 'No se pudieron cargar las ocurrencias');
 		} finally {
 			if (requestVersion === occurrenceDetailsVersion && openingOccurrenceKey === key) {
 				openingOccurrenceKey = null;
@@ -2730,7 +2725,7 @@
 		const controller = new AbortController();
 		exportController = controller;
 		try {
-			const blob = await postBlob('/api/texoro/export.xlsx', {
+			const blob = await postBlob(`/api/texoro/export.xlsx?locale=${data.locale}`, {
 				query: lastSubmittedSearch.query,
 				structuredQuery: lastSubmittedSearch.structuredQuery,
 				terms: lastSubmittedSearch.terms,
@@ -2743,14 +2738,14 @@
 			const anchor = document.createElement('a');
 			const stamp = formatDownloadStamp(new Date());
 			anchor.href = downloadUrl;
-			anchor.download = `texoro-resultados-${stamp}.xlsx`;
+			anchor.download = `texoro-${t('Resultados').toLocaleLowerCase(data.locale)}-${stamp}.xlsx`;
 			document.body.append(anchor);
 			anchor.click();
 			anchor.remove();
 			URL.revokeObjectURL(downloadUrl);
 		} catch (cause) {
 			if (controller.signal.aborted) return;
-			exportError = cause instanceof Error ? cause.message : 'No se pudo exportar la búsqueda';
+			exportError = requestErrorText(cause, 'No se pudo exportar la búsqueda');
 		} finally {
 			if (exportController === controller) exportController = null;
 		}
@@ -2886,7 +2881,7 @@
 		openingOccurrenceKey = null;
 		previewRequestVersion += 1;
 		chartCopyPending = { author: false, genre: false };
-		const mainValidationError = validateSearchTerm(mainQuery, 'Búsqueda principal');
+		const mainValidationError = validateSearchTerm(mainQuery, t('Búsqueda principal'));
 		if (mainValidationError) {
 			searchError = mainValidationError;
 			return;
@@ -2897,7 +2892,7 @@
 			const term = additionalTerms[index];
 			if (!term.value.trim()) continue;
 			nonEmptyAdvancedTerms += 1;
-			const validationError = validateSearchTerm(term.value, `Término adicional ${index + 1}`);
+			const validationError = validateSearchTerm(term.value, msg('Término adicional {n}', { n: index + 1 }));
 			if (validationError) {
 				searchError = validationError;
 				return;
@@ -2907,7 +2902,7 @@
 			const term = proximityTerms[index];
 			if (!term.value.trim()) continue;
 			nonEmptyAdvancedTerms += 1;
-			const validationError = validateSearchTerm(term.value, `Proximidad ${index + 1}`);
+			const validationError = validateSearchTerm(term.value, msg('Proximidad {n}', { n: index + 1 }));
 			if (validationError) {
 				searchError = validationError;
 				return;
@@ -2915,7 +2910,7 @@
 		}
 
 		if (1 + nonEmptyAdvancedTerms > MAX_QUERY_TERMS) {
-			searchError = `La consulta admite un máximo de ${MAX_QUERY_TERMS} términos en total.`;
+			searchError = msg('La consulta admite un máximo de {n} términos en total.', { n: MAX_QUERY_TERMS });
 			return;
 		}
 
@@ -2941,7 +2936,7 @@
 			if (requestId !== searchRequestId) return;
 			submittedTerms = [];
 			lastSubmittedSearch = null;
-			searchError = cause instanceof Error ? cause.message : 'Error ejecutando la búsqueda';
+			searchError = requestErrorText(cause, 'Error ejecutando la búsqueda');
 		} finally {
 			if (requestId === searchRequestId) {
 				isSearching = false;
@@ -2978,14 +2973,14 @@
 		{/if}
 		<div class="grid min-w-0 max-w-full content-start">
 			<p class="m-0 text-[0.68rem] leading-[1.2] font-semibold uppercase text-text-accent-purple">Género</p>
-			<p class="m-0 text-[0.86rem] leading-[1.2] text-text-main">{meta.generalGenre || 'Teatro'}</p>
+			<p class="m-0 text-[0.86rem] leading-[1.2] text-text-main">{t(meta.generalGenre || 'Teatro')}</p>
 		</div>
 		<div class="grid min-w-0 max-w-full content-start">
 			<p class="m-0 text-[0.68rem] leading-[1.2] font-semibold uppercase text-text-accent-purple">
 				Subgénero
 			</p>
 			<p class="m-0 text-[0.86rem] leading-[1.2] text-text-main">
-				{meta.genre.trim() || 'Sin género'}
+				{genreText(meta.genre.trim() || 'Sin género')}
 			</p>
 		</div>
 		<div class="grid min-w-0 max-w-full content-start">
@@ -2993,7 +2988,7 @@
 				Estado del texto
 			</p>
 			<p class="m-0 text-[0.86rem] leading-[1.2] text-text-main">
-				{meta.textState.trim() || 'Sin estado'}
+				{t(meta.textState.trim() || 'Sin estado')}
 			</p>
 		</div>
 	</div>
@@ -3081,11 +3076,11 @@
 				{/if}
 			</dl>
 			<p class="m-0 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 font-['Roboto',sans-serif] text-[0.75rem] leading-snug text-text-soft">
-				<span title="Género">{meta.generalGenre || 'Teatro'}</span>
+				<span title="Género">{t(meta.generalGenre || 'Teatro')}</span>
 				<span aria-hidden="true" class="opacity-40">·</span>
-				<span title="Subgénero">{meta.genre.trim() || 'Sin género'}</span>
+				<span title="Subgénero">{genreText(meta.genre.trim() || 'Sin género')}</span>
 				<span aria-hidden="true" class="opacity-40">·</span>
-				<span title="Estado del texto">{meta.textState.trim() || 'Sin estado'}</span>
+				<span title="Estado del texto">{t(meta.textState.trim() || 'Sin estado')}</span>
 			</p>
 		{:else}
 			<p class="m-0 text-[0.8rem] leading-[1.35] text-text-soft">{metadataLine}</p>
@@ -3190,8 +3185,9 @@
 			<div class="grid gap-4">
 				<div class="relative">
 					<input
-						type="search"
+						type="search" dir="auto"
 						bind:value={mainQuery}
+						aria-label={t('Buscar en TEXORO')}
 						placeholder="Ejemplos: amor | amor constante | am*"
 						class="h-[46px] w-full appearance-none rounded-[10px] border border-border bg-white py-2 pr-12 pl-11 text-[15px] text-text-main outline-none shadow-none transition focus:border-brand-blue/35 focus:shadow-none focus:outline-none focus-visible:border-brand-blue/35 focus-visible:outline-none"
 					/>
@@ -3272,7 +3268,7 @@
 						{t('condiciones contando la búsqueda principal.')}
 					</p>
 					<p class="mt-1 mb-0 text-[0.82rem] text-text-soft" aria-live="polite">
-						Filas utilizadas: {searchRowCount}/{MAX_QUERY_TERMS} · Condiciones activas: {activeSearchTermCount}
+						{msg('Filas utilizadas: {used}/{max} · Condiciones activas: {active}', { used: searchRowCount, max: MAX_QUERY_TERMS, active: activeSearchTermCount })}
 					</p>
 
 					<div class="mt-5 grid gap-6">
@@ -3299,6 +3295,7 @@
 									<button
 										type="button"
 										bind:this={additionalModeAllButton}
+										aria-pressed={additionalMode === 'all'}
 										class={`${modePillButtonClass} ${additionalMode === 'all' ? 'text-brand-blue-dark max-sm:bg-white max-sm:shadow-soft' : 'text-text-soft hover:text-brand-blue-dark'}`}
 										onclick={(event) => setAdditionalMode(event, 'all')}
 									>
@@ -3307,6 +3304,7 @@
 									<button
 										type="button"
 										bind:this={additionalModeAnyButton}
+										aria-pressed={additionalMode === 'any'}
 										class={`${modePillButtonClass} ${additionalMode === 'any' ? 'text-brand-blue-dark max-sm:bg-white max-sm:shadow-soft' : 'text-text-soft hover:text-brand-blue-dark'}`}
 										onclick={(event) => setAdditionalMode(event, 'any')}
 									>
@@ -3315,6 +3313,7 @@
 									<button
 										type="button"
 										bind:this={additionalModeGlobalAnyButton}
+										aria-pressed={additionalMode === 'globalAny'}
 										class={`${modePillButtonClass} ${additionalMode === 'globalAny' ? 'text-brand-blue-dark max-sm:bg-white max-sm:shadow-soft' : 'text-text-soft hover:text-brand-blue-dark'}`}
 										onclick={(event) => setAdditionalMode(event, 'globalAny')}
 									>
@@ -3337,7 +3336,7 @@
 									<div class="grid gap-2 rounded-[10px] bg-surface-soft p-2 md:bg-transparent md:p-0 md:grid-cols-[minmax(0,1fr)_auto]">
 										<div class="flex items-center justify-between gap-2 md:hidden">
 											<span class="font-['Roboto',sans-serif] text-[0.76rem] font-semibold text-text-soft">
-												Término adicional {index + 1}
+												{msg('Término adicional {n}', { n: index + 1 })}
 											</span>
 											<button
 												type="button"
@@ -3347,10 +3346,10 @@
 												Eliminar
 											</button>
 										</div>
-										<label class="sr-only" for={`additional-query-${term.id}`}>Término adicional</label>
+										<label class="sr-only" for={`additional-query-${term.id}`}>{msg('Término adicional {n}', { n: index + 1 })}</label>
 										<input
 											id={`additional-query-${term.id}`}
-											type="search"
+											type="search" dir="auto"
 											value={term.value}
 											placeholder="Ej: honra | honra constante | desdich?"
 											class="h-[42px] rounded-[10px] border border-border bg-white px-3 text-[15px] text-text-main outline-none transition focus:border-brand-blue/35"
@@ -3403,6 +3402,7 @@
 									<button
 										type="button"
 										bind:this={proximityModeAllButton}
+										aria-pressed={proximityMode === 'all'}
 										class={`${modePillButtonClass} ${proximityMode === 'all' ? 'text-brand-blue-dark max-sm:bg-white max-sm:shadow-soft' : 'text-text-soft hover:text-brand-blue-dark'}`}
 										onclick={(event) => setProximityMode(event, 'all')}
 									>
@@ -3411,6 +3411,7 @@
 									<button
 										type="button"
 										bind:this={proximityModeAnyButton}
+										aria-pressed={proximityMode === 'any'}
 										class={`${modePillButtonClass} ${proximityMode === 'any' ? 'text-brand-blue-dark max-sm:bg-white max-sm:shadow-soft' : 'text-text-soft hover:text-brand-blue-dark'}`}
 										onclick={(event) => setProximityMode(event, 'any')}
 									>
@@ -3433,7 +3434,7 @@
 									<div class="grid gap-2 rounded-[10px] bg-surface-soft p-2 md:bg-transparent md:p-0 md:grid-cols-[minmax(0,1fr)_112px_150px_auto]">
 										<div class="flex items-center justify-between gap-2 md:hidden">
 											<span class="font-['Roboto',sans-serif] text-[0.76rem] font-semibold text-text-soft">
-												Proximidad {index + 1}
+												{msg('Proximidad {n}', { n: index + 1 })}
 											</span>
 											<button
 												type="button"
@@ -3446,7 +3447,7 @@
 										<label class="sr-only" for={`proximity-query-${term.id}`}>Término cercano</label>
 										<input
 											id={`proximity-query-${term.id}`}
-											type="search"
+											type="search" dir="auto"
 											value={term.value}
 											placeholder="Término cercano"
 											class="h-[42px] rounded-[10px] border border-border bg-white px-3 text-[15px] text-text-main outline-none transition focus:border-brand-blue/35"
@@ -3660,11 +3661,11 @@
 
 			{#if interpretedQuery}
 				<div class="rounded-[10px] bg-surface-soft px-4 py-3">
-					<p class="m-0 font-['Roboto',sans-serif] text-[0.84rem] font-semibold text-brand-blue-dark">Consulta interpretada</p>
+					<p class="m-0 font-['Roboto',sans-serif] text-[0.84rem] font-semibold text-brand-blue-dark">{t('Consulta interpretada')}</p>
 					<p class="mt-1 mb-0 text-[0.9rem] leading-[1.75] text-text-main">
 						{#each interpretedQuery.summaryParts as part}
 							{#if part.kind === 'term'}
-								<span data-i18n-skip class={interpretedQueryTermClass} title={part.value}>{part.value}</span>
+								<span data-i18n-skip dir="auto" class={interpretedQueryTermClass} title={part.value}>{part.value}</span>
 							{:else}
 								<span data-i18n-skip>{part.value}</span>
 							{/if}
@@ -3693,7 +3694,7 @@
 				>
 					{#if isSearching || isPreparingResults}
 						<LoaderCircle class="h-4.5 w-4.5 animate-spin" />
-						Buscando...
+						{t('Buscando')}...
 					{:else}
 						Buscar
 					{/if}
@@ -3715,7 +3716,7 @@
 			>
 				<LoaderCircle class="h-5 w-5 animate-spin" aria-hidden="true" />
 				<p class="m-0 font-['Roboto',sans-serif] text-[0.95rem] font-semibold">
-					{isPreparingResults ? 'Preparando resultados y contextos...' : 'Buscando en TEXORO...'}
+					{isPreparingResults ? t('Preparando resultados y contextos...') : t('Buscando en TEXORO...')}
 				</p>
 			</div>
 		{/if}
@@ -3745,16 +3746,16 @@
 					>
 						{#if isExporting}
 							<LoaderCircle class="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-							Exportando...
+							{t('Exportando...')}
 						{:else}
 							<Download class="mr-2 h-4 w-4" aria-hidden="true" />
-							Exportar resultados
+							{t('Exportar resultados')}
 						{/if}
 					</AppButton>
 				</div>
 
 				{#if exportError}
-					<p class="m-0 rounded-[9px] border border-[#f3c0ca] bg-[#fff5f7] px-3 py-2 text-[0.92rem] text-[#8f1e36]">{exportError}</p>
+					<p class="m-0 rounded-[9px] border border-[#f3c0ca] bg-[#fff5f7] px-3 py-2 text-[0.92rem] text-[#8f1e36]">{t(exportError)}</p>
 				{/if}
 
 				<div class="grid gap-3 text-center md:grid-cols-2">
@@ -3763,7 +3764,7 @@
 							{numberFormatter.format(filteredTotalOccurrences)}
 						</p>
 						<p class="mt-2 mb-0 text-[0.9rem] font-semibold tracking-[0.03em] text-text-soft uppercase">
-							Ocurrencias
+							{t('Ocurrencias')}
 						</p>
 					</div>
 					<div class="rounded-[12px] bg-surface-soft px-4 py-5">
@@ -3771,7 +3772,7 @@
 							{numberFormatter.format(filteredTextsWithOccurrences)}
 						</p>
 						<p class="mt-2 mb-0 text-[0.9rem] font-semibold tracking-[0.03em] text-text-soft uppercase">
-							Textos con ocurrencias
+							{t('Textos con ocurrencias')}
 						</p>
 					</div>
 				</div>
@@ -3783,8 +3784,14 @@
 				{/if}
 
 				{#if searchExecution.parsed.warnings.length > 0}
-					<p class="m-0 rounded-[9px] border border-border bg-surface px-3 py-2 text-[0.88rem] text-text-soft">
-						{searchExecution.parsed.warnings.join(' · ')}
+					<p data-i18n-skip class="m-0 rounded-[9px] border border-border bg-surface px-3 py-2 text-[0.88rem] text-text-soft">
+						{searchExecution.parsed.warnings.map((warning) => {
+							const prefix = 'No se pudo interpretar: ';
+							if (warning.startsWith(prefix)) return msg('No se pudo interpretar: {term}', { term: warning.slice(prefix.length) });
+							if (warning === 'No hay terminos validos tras normalizacion') return t('No hay términos válidos tras la normalización.');
+							if (warning === 'La proximidad necesita un termino anterior') return t('La proximidad necesita un término anterior.');
+							return t(warning);
+						}).join(' · ')}
 					</p>
 				{/if}
 
@@ -3796,8 +3803,8 @@
 									Distribución general de ocurrencias
 								</h3>
 								<p class="mt-1 mb-0 text-[0.78rem] text-text-soft">
-									{queryLabelNoun}:
-									<span class="font-['Roboto',sans-serif] font-semibold text-brand-blue">{queryTermsLabel}</span>
+									{t(queryLabelNoun)}:
+									<span data-i18n-skip class="font-['Roboto',sans-serif] font-semibold text-brand-blue">{queryTermsLabel}</span>
 								</p>
 							</div>
 							<ChartModeToggle value={chartMode} onchange={(value) => (chartMode = value)} />
@@ -3807,12 +3814,12 @@
 							<article class="rounded-[11px] border border-border-accent-blue bg-white px-4 py-3 shadow-[0_6px_16px_rgba(25,46,80,0.07)]">
 								<div>
 									<h3 class="m-0 font-['Roboto',sans-serif] text-[1rem] font-semibold text-brand-blue-dark">
-										{chartTitles.author}
+										{t(chartTitles.author)}
 									</h3>
 								</div>
 
 								{#if liveCharts.author.rows.length === 0}
-									<p class="mt-2 mb-0 text-[0.88rem] text-text-soft">{chartEmptyMessages.author}</p>
+									<p class="mt-2 mb-0 text-[0.88rem] text-text-soft">{t(chartEmptyMessages.author)}</p>
 								{:else}
 									<TexoroLiveChart
 										bind:this={authorChartRef}
@@ -3832,7 +3839,7 @@
 										disabled={chartCopyPending.author || liveCharts.author.rows.length === 0}
 										onclick={() => downloadChartPng('author', liveCharts.author)}
 									>
-										{chartCopyPending.author ? 'Generando...' : 'Descargar PNG'}
+										{chartCopyPending.author ? t('Generando...') : t('Descargar PNG')}
 									</AppButton>
 								</div>
 							</article>
@@ -3840,12 +3847,12 @@
 							<article class="rounded-[11px] border border-border-accent-blue bg-white px-4 py-3 shadow-[0_6px_16px_rgba(25,46,80,0.07)]">
 								<div>
 									<h3 class="m-0 font-['Roboto',sans-serif] text-[1rem] font-semibold text-brand-blue-dark">
-										{chartTitles.genre}
+										{t(chartTitles.genre)}
 									</h3>
 								</div>
 
 								{#if liveCharts.genre.rows.length === 0}
-									<p class="mt-2 mb-0 text-[0.88rem] text-text-soft">{chartEmptyMessages.genre}</p>
+									<p class="mt-2 mb-0 text-[0.88rem] text-text-soft">{t(chartEmptyMessages.genre)}</p>
 								{:else}
 									<TexoroLiveChart
 										bind:this={genreChartRef}
@@ -3865,7 +3872,7 @@
 										disabled={chartCopyPending.genre || liveCharts.genre.rows.length === 0}
 										onclick={() => downloadChartPng('genre', liveCharts.genre)}
 									>
-										{chartCopyPending.genre ? 'Generando...' : 'Descargar PNG'}
+										{chartCopyPending.genre ? t('Generando...') : t('Descargar PNG')}
 									</AppButton>
 								</div>
 							</article>
@@ -3881,10 +3888,10 @@
 									Comparativa por términos
 								</h3>
 								<p class="mt-1 mb-0 text-[0.78rem] text-text-soft">
-									{queryLabelNoun}:
-									<span class="font-['Roboto',sans-serif] font-semibold text-brand-blue">{queryTermsLabel}</span>
+									{t(queryLabelNoun)}:
+									<span data-i18n-skip class="font-['Roboto',sans-serif] font-semibold text-brand-blue">{queryTermsLabel}</span>
 								</p>
-								<p class="mt-1 mb-0 text-[0.78rem] text-text-accent-purple">Métrica activa: {comparisonMetricLabel}</p>
+								<p class="mt-1 mb-0 text-[0.78rem] text-text-accent-purple">Métrica activa: {t(comparisonMetricLabel)}</p>
 								{#if comparisonTermsOverflow}
 									<p class="mt-1 mb-0 text-[0.74rem] text-text-soft">Se muestran los primeros 6 términos de la consulta.</p>
 								{/if}
@@ -3940,8 +3947,8 @@
 				{#if filteredResults.length === 0}
 					<p class="m-0 text-[0.96rem] text-text-soft">
 						{submittedHasActiveFilters
-							? 'No se encontraron coincidencias con los filtros aplicados.'
-							: 'No se encontraron coincidencias.'}
+							? t('No se encontraron coincidencias con los filtros aplicados.')
+							: t('No se encontraron coincidencias.')}
 					</p>
 				{:else}
 					<div
@@ -3949,8 +3956,8 @@
 						class="flex scroll-mt-24 flex-wrap items-center justify-between gap-3 max-md:flex-col max-md:justify-center max-md:gap-2 max-md:text-center"
 					>
 						<p class="m-0 font-['Roboto',sans-serif] text-[0.88rem] font-normal text-text-main max-md:w-full">
-							{resultText.count(
-								`${numberFormatter.format(resultPageStart)}-${numberFormatter.format(resultPageEnd)}`,
+							{filteredResults.length === 1 ? resultText.singleResult(numberFormatter.format(1)) : resultText.count(
+								resultPageStart === resultPageEnd ? numberFormatter.format(resultPageStart) : `${numberFormatter.format(resultPageStart)}–${numberFormatter.format(resultPageEnd)}`,
 								numberFormatter.format(filteredResults.length)
 							)}
 						</p>
@@ -4006,7 +4013,7 @@
 									}}
 								>
 									<ChevronLeft class="h-5 w-5" aria-hidden="true" />
-									<span class="sr-only">Anterior</span>
+									<span class="sr-only">{t('Página anterior')}</span>
 									</AppButton>
 									<span class="font-['Roboto',sans-serif] text-[0.86rem] font-normal text-text-main">
 										{resultText.page(numberFormatter.format(resultsPage), numberFormatter.format(resultPageCount))}
@@ -4024,7 +4031,7 @@
 									}}
 								>
 									<ChevronRight class="h-5 w-5" aria-hidden="true" />
-									<span class="sr-only">Siguiente</span>
+									<span class="sr-only">{t('Página siguiente')}</span>
 									</AppButton>
 								</div>
 							{/if}
@@ -4055,7 +4062,7 @@
 													data-i18n-skip
 												>{formatDisplayWorkTitle(result.meta.title)}</a>
 											{:else}
-												Obra sin metadatos
+												{t('Obra sin metadatos')}
 											{/if}
 										</h3>
 										<div class="flex min-w-0 max-w-full flex-wrap items-center gap-2 md:justify-self-end">
@@ -4063,7 +4070,7 @@
 												{@render resultTextAccessControl(result.docId, textLinks)}
 											</div>
 											<span class="w-fit max-w-full rounded-full bg-surface-accent-blue px-2.5 py-1 text-center font-['Roboto',sans-serif] text-[0.8rem] font-semibold whitespace-normal text-brand-blue-dark">
-												{numberFormatter.format(resultOccurrences)} {resultOccurrences === 1 ? 'ocurrencia' : 'ocurrencias'}
+												{occurrenceCountLabel(resultOccurrences)}
 											</span>
 										</div>
 									</div>
@@ -4083,9 +4090,9 @@
 								<div class="px-4 py-3">
 									{#if preview?.error}
 										<p class="mt-3 mb-0 rounded-[9px] border border-[#f3c0ca] bg-[#fff5f7] px-3 py-2 text-[0.88rem] text-[#8f1e36]">
-											{preview.error}
+											{t(preview.error)}
 											<button type="button" class="ml-2 underline" disabled={previewLoadsByDocId.has(result.docId)}
-												onclick={() => void prefetchResultPreviews([result], true)}>Reintentar</button>
+												onclick={() => void prefetchResultPreviews([result], true)}>{t('Reintentar')}</button>
 										</p>
 									{:else if preview?.items.length}
 										<ol class="mt-3 m-0 list-none p-0 text-[0.95rem] leading-[1.55] text-text-main">
@@ -4094,10 +4101,10 @@
 												{@const itemPosition = occurrencePositionLabel(item)}
 												<li class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 border-t border-brand-blue/15 py-3 first:border-t-0 first:pt-0 last:pb-0">
 													<span class="font-['Roboto',sans-serif] text-[0.82rem] font-bold text-text-accent-purple">
-														#{index + 1}
+														<bdi dir="ltr">#{numberFormatter.format(index + 1)}</bdi>
 													</span>
 													<div class="grid min-w-0 gap-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-3">
-														<span class="texoro-occurrence-snippet block min-w-0" data-i18n-skip>
+														<span dir="auto" class="texoro-occurrence-snippet block min-w-0" data-i18n-skip>
 															{@html highlightExactOccurrenceSnippet(item.centeredSnippet, itemAssignment, item)}
 														</span>
 														<span class="font-['Roboto',sans-serif] text-[0.76rem] font-medium whitespace-nowrap text-text-accent-purple sm:text-right">
@@ -4129,7 +4136,7 @@
 												ontouchstart={() => prefetchOccurrenceDetails(result, assignment)}
 												onfocus={() => prefetchOccurrenceDetails(result, assignment)}
 												onclick={(event) => openOccurrenceModal(result, assignment, event.currentTarget)}
-												title={`Ver más ocurrencias de ${formatMatchDisplayLabel(assignment.match)}`}
+												title={`${t('Ver más ocurrencias de')} ${formatMatchDisplayLabel(assignment.match)}`}
 											>
 												<span class="texoro-more-button__label">Ver más</span>
 												<span
@@ -4139,7 +4146,7 @@
 													{#each matchDisplayParts(assignment.match, { includeProximityMeta: false }) as part}
 														<span
 															class={part.kind === 'text' ? 'texoro-more-button__term-text' : 'texoro-more-button__meta'}
-															data-i18n-skip={part.kind === 'text' || undefined}
+															dir={part.kind === 'text' ? 'auto' : undefined} data-i18n-skip={part.kind === 'text' || undefined}
 														>
 															{part.value}
 														</span>
@@ -4170,7 +4177,7 @@
 								}}
 							>
 								<ChevronLeft class="h-5 w-5" aria-hidden="true" />
-								<span class="sr-only">Anterior</span>
+								<span class="sr-only">Página anterior</span>
 							</AppButton>
 							<span class="font-['Roboto',sans-serif] text-[0.86rem] font-normal text-text-main">
 								{resultText.page(numberFormatter.format(resultsPage), numberFormatter.format(resultPageCount))}
@@ -4188,7 +4195,7 @@
 								}}
 							>
 								<ChevronRight class="h-5 w-5" aria-hidden="true" />
-								<span class="sr-only">Siguiente</span>
+								<span class="sr-only">Página siguiente</span>
 							</AppButton>
 						</div>
 					{/if}
@@ -4212,7 +4219,7 @@
 			class="relative grid max-h-[88vh] w-full max-w-[880px] grid-rows-[auto_minmax(0,1fr)] overflow-visible rounded-[12px] bg-white shadow-[0_16px_40px_rgba(4,24,56,0.33)]"
 			role="dialog"
 			aria-modal="true"
-			aria-label={`Ocurrencias de ${formatMatchDisplayLabel(occurrenceModal.assignment.match)}`}
+			aria-label={`${t('Ocurrencias de')} ${formatMatchDisplayLabel(occurrenceModal.assignment.match)}`}
 			use:accessibleDialog={{ close: closeOccurrenceModal, returnFocus: occurrenceModalOpener }}
 			tabindex="-1"
 		>
@@ -4248,8 +4255,7 @@
 				<div class="flex min-w-0 max-w-full flex-wrap items-center gap-2">
 					{#if occurrenceModal.details}
 						<span class="w-fit shrink-0 rounded-full bg-surface-accent-blue px-2.5 py-1 font-['Roboto',sans-serif] text-[0.8rem] font-semibold whitespace-nowrap text-brand-blue-dark">
-							{numberFormatter.format(occurrenceModal.details.count)}
-							{occurrenceModal.details.count === 1 ? 'ocurrencia' : 'ocurrencias'}
+							{occurrenceCountLabel(occurrenceModal.details.count)}
 						</span>
 					{/if}
 					<span
@@ -4258,7 +4264,7 @@
 					>
 						{#each matchDisplayParts(occurrenceModal.assignment.match) as part}
 							<span
-								data-i18n-skip={part.kind === 'text' || undefined}
+								dir={part.kind === 'text' ? 'auto' : undefined} data-i18n-skip={part.kind === 'text' || undefined}
 								class={`${
 									part.kind === 'text'
 										? 'min-w-0 overflow-hidden text-ellipsis'
@@ -4292,7 +4298,7 @@
 					<p class="m-0 text-[0.93rem] text-text-soft">Cargando ocurrencias...</p>
 				{:else if occurrenceError}
 					<p class="m-0 rounded-[9px] border border-[#f3c0ca] bg-[#fff5f7] px-3 py-2 text-[0.9rem] text-[#8f1e36]">
-						{occurrenceError}
+						{t(occurrenceError)}
 					</p>
 				{:else if occurrenceModal.details && occurrenceModal.details.items.length > 0}
 					<ul class="m-0 grid list-none gap-2 p-0">
@@ -4300,13 +4306,13 @@
 							{@const itemPosition = occurrencePositionLabel(item)}
 							<li class="overflow-hidden rounded-[9px] bg-white shadow-[0_4px_12px_rgba(25,46,80,0.06)]">
 								<div class="flex min-w-0 flex-nowrap items-center justify-between gap-2 bg-surface-soft px-3 py-2">
-									<p class="m-0 shrink-0 font-['Roboto',sans-serif] text-[0.79rem] font-semibold text-text-accent-purple">#{index + 1}</p>
+									<p class="m-0 shrink-0 font-['Roboto',sans-serif] text-[0.79rem] font-semibold text-text-accent-purple"><bdi dir="ltr">#{numberFormatter.format(index + 1)}</bdi></p>
 									<p class="m-0 min-w-0 shrink whitespace-nowrap text-right font-['Roboto',sans-serif] text-[0.75rem] font-medium text-text-accent-purple">
 										{itemPosition}
 									</p>
 								</div>
 								<div class="px-3 py-2">
-									<p class="texoro-occurrence-modal-snippet m-0 text-[0.93rem] leading-[1.55] text-text-main" data-i18n-skip>
+									<p dir="auto" class="texoro-occurrence-modal-snippet m-0 text-[0.93rem] leading-[1.55] text-text-main" data-i18n-skip>
 										{@html highlightExactOccurrenceSnippet(item.snippet, occurrenceModal.assignment, item)}
 									</p>
 								</div>
@@ -4316,12 +4322,13 @@
 					{#if occurrenceModal.details.truncated}
 						<div class="mt-3 grid gap-1 text-[0.84rem] text-text-soft">
 							<p class="m-0">
-								Se muestran las primeras {numberFormatter.format(occurrenceModal.details.items.length)} ocurrencias de
-								{numberFormatter.format(occurrenceModal.details.count)}.
+								{msg('Se muestran las primeras {shown} ocurrencias de {total}.', {
+									shown: numberFormatter.format(occurrenceModal.details.items.length),
+									total: numberFormatter.format(occurrenceModal.details.count)
+								})}
 							</p>
 							<p class="m-0">
-								Si necesitas acceder a todas las ocurrencias,
-								<a href="/contacto" class="font-medium">contacta con nosotros</a>.
+								<a href="/contacto" class="font-medium">{t('Contacta con nosotros para acceder a todas las ocurrencias.')}</a>
 							</p>
 						</div>
 					{/if}
@@ -4500,27 +4507,27 @@
 					<section class="rounded-[12px] bg-white px-4 py-3 shadow-[0_6px_16px_rgba(25,46,80,0.05)]">
 						<h4 class="m-0 font-['Roboto',sans-serif] text-[0.94rem] font-semibold text-text-accent-purple">{t('Búsqueda básica')}</h4>
 						<ul class="mb-0 mt-2 grid gap-2 pl-5 text-[0.92rem] leading-[1.52] text-text-main">
-							<li><b>Palabra exacta:</b> <code>amor</code>.</li>
-							<li><b>Frase exacta:</b> si escribes varias palabras, por ejemplo <code>amor constante</code>, se buscan juntas y en ese orden.</li>
-							<li><b>Caracteres permitidos:</b> letras, números, espacios, guiones, comas, apóstrofos, comillas curvas o angulares y los comodines <code>*</code> {wildcardConnector} <code>?</code>.</li>
+							<li><b>{t('Palabra exacta')}:</b> <code data-i18n-skip dir="ltr">amor</code>.</li>
+							<li><b>{t('Frase exacta')}:</b> <code data-i18n-skip dir="ltr">amor constante</code>. {t('Las palabras se buscan juntas y en ese orden.')}</li>
+							<li>{t('Se admiten letras, números, espacios, guiones, comas, apóstrofos, comillas curvas o angulares y los comodines * y ?.')}</li>
 						</ul>
 					</section>
 
 					<section class="rounded-[12px] bg-white px-4 py-3 shadow-[0_6px_16px_rgba(25,46,80,0.05)]">
-						<h4 class="m-0 font-['Roboto',sans-serif] text-[0.94rem] font-semibold text-text-accent-purple">Comodines</h4>
+						<h4 class="m-0 font-['Roboto',sans-serif] text-[0.94rem] font-semibold text-text-accent-purple">{t('Comodines')}</h4>
 						<div class="mt-2 grid gap-3 text-[0.92rem] leading-[1.52] text-text-main">
 							<div>
-								<p class="m-0 font-['Roboto',sans-serif] font-semibold text-brand-blue-dark"><code>*</code> abre una parte de la palabra</p>
+								<p class="m-0 font-['Roboto',sans-serif] font-semibold text-brand-blue-dark"><code data-i18n-skip dir="ltr">*</code> {t('sustituye cero o más caracteres')}</p>
 								<ul class="mb-0 mt-1 grid gap-1 pl-5">
-									<li><code>amor*</code> encuentra <i>amor</i>, <i>amores</i> o <i>amoroso</i>.</li>
-									<li><code>*mente</code> encuentra palabras acabadas en <i>mente</i>.</li>
-									<li><code>a*or</code> localiza palabras que empiezan por <i>a</i> y terminan en <i>or</i>.</li>
+									<li><code data-i18n-skip dir="ltr">amor*</code> → <i data-i18n-skip lang="es" dir="ltr">amor</i>, <i data-i18n-skip lang="es" dir="ltr">amores</i>, <i data-i18n-skip lang="es" dir="ltr">amoroso</i>.</li>
+									<li><code data-i18n-skip dir="ltr">*mente</code> {msg('encuentra palabras que terminan en «{suffix}».', { suffix: 'mente' })}</li>
+									<li><code data-i18n-skip dir="ltr">a*or</code> {msg('encuentra palabras que empiezan por «{prefix}» y terminan en «{suffix}».', { prefix: 'a', suffix: 'or' })}</li>
 								</ul>
 							</div>
 							<div>
-								<p class="m-0 font-['Roboto',sans-serif] font-semibold text-brand-blue-dark"><code>?</code> sustituye una sola letra</p>
+								<p class="m-0 font-['Roboto',sans-serif] font-semibold text-brand-blue-dark"><code data-i18n-skip dir="ltr">?</code> {t('sustituye exactamente un carácter')}</p>
 								<ul class="mb-0 mt-1 grid gap-1 pl-5">
-									<li><code>am?r</code> puede localizar palabras de cuatro letras como <i>amar</i> o <i>amor</i>.</li>
+									<li><code data-i18n-skip dir="ltr">am?r</code> → <i data-i18n-skip lang="es" dir="ltr">amar</i>, <i data-i18n-skip lang="es" dir="ltr">amor</i>.</li>
 								</ul>
 							</div>
 						</div>
@@ -4530,8 +4537,8 @@
 						<h4 class="m-0 font-['Roboto',sans-serif] text-[0.94rem] font-semibold text-text-accent-purple">{t('Búsqueda avanzada')}</h4>
 						<ul class="mb-0 mt-2 grid gap-2 pl-5 text-[0.92rem] leading-[1.52] text-text-main">
 							<li><b>Términos adicionales:</b> puedes exigir que aparezcan todos, al menos uno, o buscar cualquiera de los términos.</li>
-							<li><b>Proximidad:</b> añade términos que deban aparecer cerca de la búsqueda principal, con distancia máxima y orden.</li>
-							<li><b>Filtros:</b> limita por título, género, atribución tradicional, atribución estilométrica o estado del texto.</li>
+							<li><b>Proximidad:</b> {t('indica qué términos deben aparecer cerca de la búsqueda principal y especifica la distancia máxima y el orden.')}</li>
+							<li><b>{t('Filtros')}:</b> {t('filtra por título, género, atribución tradicional, atribución estilométrica o estado del texto.')}</li>
 						</ul>
 					</section>
 

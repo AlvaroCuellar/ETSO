@@ -1,7 +1,8 @@
 <script lang="ts">
+	import { translateGenre } from '$lib/i18n-genres';
 	import Breadcrumbs from '$lib/components/ui/Breadcrumbs.svelte';
 	import SeoHead from '$lib/components/seo/SeoHead.svelte';
-	import { translateText } from '$lib/i18n';
+	import { formatMessage, translateText } from '$lib/i18n';
 	import { normalizePlainText } from '$lib/search/normalize';
 	import {
 		buildWorkTitleSearchText,
@@ -25,7 +26,7 @@
 		return attribution === 'Desconocido' ? t(attribution) : attribution;
 	};
 
-	const formatGenre = (genre: string): string => genre.trim() || 'Sin género';
+	const formatGenre = (genre: string): string => translateGenre(data.locale, genre.trim()) || translateText(data.locale, 'Sin género');
 
 	const filteredWorks = $derived.by(() => {
 		const terms = getWorkTitleSearchTerms(query);
@@ -59,7 +60,7 @@
 			Listado alfabético de las obras disponibles en Examen de autorías. Usa el buscador para localizar una obra y entrar directamente en su ficha.
 		</p>
 		<p class="m-0 text-[0.92rem] font-medium text-text-soft">
-			{filteredWorks.length} de {data.works.length} obras visibles
+			{formatMessage(data.locale, 'Obras visibles: {count} de {total}', { count: filteredWorks.length, total: data.works.length })}
 		</p>
 	</section>
 

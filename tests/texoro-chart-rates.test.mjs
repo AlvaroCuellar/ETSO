@@ -12,7 +12,15 @@ const compiled = ts.transpileModule(`
 	${section('ensureComparisonAccumulator', 'comparisonMetricLabel')}
 	return multiTermComparison;
 `, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
-const compare = new Function('filteredResults', compiled);
+const compareWithLabels = new Function('filteredResults', 't', 'genreText', compiled);
+const compare = (results, translate = (value) => value) => compareWithLabels(results, translate, translate);
+
+test('localizing genres leaves author names and rates unchanged', () => {
+	const { genre, author } = compare([work('Teatro', ['Teatro'], 1000, 3, 0)], (value) => value === 'Teatro' ? 'Theatre' : value);
+	assert.equal(genre.rows[0].label, 'Theatre');
+	assert.equal(author.rows[0].label, 'Teatro');
+	assert.equal(genre.rows[0].frequency10k[0], 30);
+});
 
 function work(genre, authors, docTokenCount, amor, vida) {
 	const members = authors.map((authorName) => ({ authorId: authorName, authorName }));

@@ -12,7 +12,7 @@
 	let { items }: Props = $props();
 </script>
 
-<nav class="mb-4" aria-label="Breadcrumb">
+<nav class="mb-4" aria-label="Ruta de navegación">
 	<ol class="m-0 flex list-none flex-wrap items-center gap-2 p-0 text-[0.83rem] font-ui text-text-soft">
 		{#each items as item, index}
 			<li data-i18n-skip={item.preserveLabel || undefined}>

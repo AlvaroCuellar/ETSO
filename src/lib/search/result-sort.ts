@@ -92,9 +92,17 @@ export const sortSearchResults = <Result extends SearchUiResult>(
 	results: readonly Result[],
 	sort: ResultSort,
 	direction: ResultSortDirection,
-	locale = 'es'
+	locale = 'es',
+	translateLabel: (value: string) => string = (value) => value
 ): Result[] => {
 	const { collator, titleCollator } = getCollators(locale);
+	const categoryLabel = (result: Result): string | null => {
+		const { meta } = result;
+		if (!meta) return null;
+		const value = sort === 'generalGenre' ? meta.generalGenre || 'Teatro'
+			: sort === 'genre' ? meta.genre : meta.textState;
+		return value?.trim() ? translateLabel(value.trim()) : null;
+	};
 	return [...results].sort((left, right) => {
 		if (sort === 'occurrences') {
 			return (
@@ -121,12 +129,8 @@ export const sortSearchResults = <Result extends SearchUiResult>(
 				collator,
 				direction
 			);
-		} else if (sort === 'generalGenre') {
-			selectedComparison = compareOptionalText(left.meta ? left.meta.generalGenre || 'Teatro' : null, right.meta ? right.meta.generalGenre || 'Teatro' : null, collator, direction);
-		} else if (sort === 'genre') {
-			selectedComparison = compareOptionalText(left.meta?.genre, right.meta?.genre, collator, direction);
 		} else {
-			selectedComparison = compareOptionalText(left.meta?.textState, right.meta?.textState, collator, direction);
+			selectedComparison = compareOptionalText(categoryLabel(left), categoryLabel(right), collator, direction);
 		}
 
 		return (

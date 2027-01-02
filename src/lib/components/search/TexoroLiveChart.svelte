@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { DEFAULT_LOCALE, translateText } from '$lib/i18n';
 	import type { ECharts, EChartsOption } from 'echarts';
 
 	export interface TexoroChartRow {
@@ -30,7 +32,12 @@
 	const textSoft = '#4f5562';
 	const borderAccentBlue = '#c9d9f3';
 
-	const decimalFormatter = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+	const locale = $derived(page.data.locale ?? DEFAULT_LOCALE);
+	const decimalFormatter = $derived(new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }));
+	const percentFormatter = $derived(new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }));
+	const percent = (value: number): string => percentFormatter.format(value / 100);
+	const escapeLabel = (label: string): string =>
+		label.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 	const truncateLabel = (value: string, maxLength = 38): string =>
 		value.length > maxLength ? `${value.slice(0, maxLength - 3)}...` : value;
@@ -49,7 +56,7 @@
 			: Math.max(1, Number((Math.ceil(paddedMax * 10) / 10).toFixed(1)));
 
 		const formatAxisValue = (value: number): string => {
-			if (allIntegerValues) return `${Math.round(value)}`;
+			if (allIntegerValues) return decimalFormatter.format(Math.round(value));
 			return decimalFormatter.format(Number(value.toFixed(1)));
 		};
 
@@ -73,7 +80,7 @@
 					const dataIndex = typeof first === 'object' && first ? (first as { dataIndex?: number }).dataIndex : -1;
 					const row = typeof dataIndex === 'number' ? rows[dataIndex] : null;
 					if (!row) return '';
-					return `<span data-i18n-skip>${row.label}</span><br/>${decimalFormatter.format(row.value)} (${decimalFormatter.format(row.percentage)}%)`;
+					return `<bdi data-i18n-skip>${escapeLabel(row.label)}</bdi><br/>${decimalFormatter.format(row.value)} (${percent(row.percentage)})`;
 				}
 			},
 			xAxis: {
@@ -127,7 +134,7 @@
 									: -1;
 							const row = typeof dataIndex === 'number' ? rows[dataIndex] : null;
 							if (!row) return '';
-							return `${decimalFormatter.format(row.value)} (${decimalFormatter.format(row.percentage)}%)`;
+							return `${decimalFormatter.format(row.value)} (${percent(row.percentage)})`;
 						}
 					},
 					data: rows.map((row) => ({
@@ -148,7 +155,7 @@
 			textStyle: { color: '#f4f8ff', fontFamily: 'Roboto' },
 			formatter: (params: unknown): string => {
 				const item = params as { name?: string; value?: number; percent?: number };
-				return `<span data-i18n-skip>${item.name ?? ''}</span><br/>${decimalFormatter.format(item.value ?? 0)} (${decimalFormatter.format(item.percent ?? 0)}%)`;
+				return `<bdi data-i18n-skip>${escapeLabel(item.name ?? '')}</bdi><br/>${decimalFormatter.format(item.value ?? 0)} (${percent(item.percent ?? 0)})`;
 			}
 		},
 		legend: {
@@ -207,7 +214,7 @@
 						top: 24,
 						left: 'center',
 						style: {
-							text: 'total',
+							text: translateText(locale, 'Total'),
 							font: '500 11px Roboto',
 							fill: textSoft
 						}
@@ -250,6 +257,7 @@
 	});
 
 	$effect(() => {
+		locale;
 		mode;
 		rows;
 		total;
@@ -263,5 +271,6 @@
 	bind:this={host}
 	class={`w-full rounded-[9px] ${className}`.trim()}
 	style={`height:${height}px;`}
-	aria-label="Grafico de ocurrencias"
+	role="img"
+	aria-label={translateText(locale, 'Gráfico de ocurrencias')}
 ></div>

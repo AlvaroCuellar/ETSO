@@ -18,9 +18,9 @@
 {#if set.reviewedPhrase}
 	<p class="reviewed-phrase m-0 leading-relaxed" data-i18n-skip>{#each buildTraditionalAttributionParts(set) as part}{#if linkAuthors && part.kind === 'author' && part.authorId && isPersonAuthor(part.authorId)}<a href={`/autores/${part.authorId}`}>{part.value}</a>{:else}{part.value}{/if}{/each}</p>
 {:else if set.unresolved}
-	<p class="unresolved-copy">El analisis no apunta hacia ningun autor.</p>
+	<p class="unresolved-copy">{t('El análisis no apunta hacia ningún autor')}</p>
 {:else if !set.groups.length}
-	<p class="unresolved-copy">Sin datos de atribucion.</p>
+	<p class="unresolved-copy">{t('Sin datos de atribución')}</p>
 {:else}
 	<div class="attribution-expression">
 		{#each set.groups as group, groupIndex}
@@ -37,7 +37,7 @@
 							class:confidence-chip--probable={member.confidence === 'probable'}
 							class:confidence-chip--posible={member.confidence === 'posible'}
 							class:confidence-chip--no_concluyente={member.confidence === 'no_concluyente'}>
-							{formatAttributionConfidence(member)}
+							{t(formatAttributionConfidence(member))}
 						</span>
 					{/if}
 

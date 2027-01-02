@@ -1,3 +1,5 @@
+import { interfaceMessages } from '$lib/i18n-messages';
+import { exampleTranslations } from '$lib/i18n-examples';
 import { SITE_URL, SITE_NAME, DEFAULT_SEO_DESCRIPTION, TEXORO_SEO_TITLE, TEXORO_SEO_DESCRIPTION } from '$lib/seo';
 import { esToAr, esToDe, esToIt, esToJa, esToKo, esToPt, esToRu, esToZh } from '$lib/i18n-extra';
 import { completeCopyTranslations } from '$lib/i18n-copy';
@@ -71,15 +73,15 @@ const seoCopyByLocale: Record<Locale, { texoroTitle: string; texoroDescription: 
 		summaryLoadError: "No se pudo cargar el resumen. Inténtalo de nuevo más tarde."
 	},
 	en: {
-		texoroTitle: "TEXORO: search Golden Age theatre, prose and poetry",
-		texoroDescription: "Search words, phrases and patterns in Spanish Golden Age theatre, prose and poetry. Filter by title, genre and author in TEXORO.",
-		defaultDescription: "ETSO offers theatrical authorship analysis, searches in Spanish Golden Age theatre, prose and poetry with TEXORO, BITESO and automatic summaries.",
+		texoroTitle: "TEXORO: Search Spanish Golden Age drama, prose and poetry",
+		texoroDescription: "Search for words, phrases and patterns in Spanish Golden Age drama, prose and poetry. Filter by title, genre and author in TEXORO.",
+		defaultDescription: "ETSO offers authorship analysis for plays, TEXORO searches of Spanish Golden Age drama, prose and poetry, the BITESO library and automatically generated summaries.",
 		summaryLoadError: "The summary could not be loaded. Please try again later."
 	},
 	fr: {
 		texoroTitle: "TEXORO : recherche dans le théâtre, la prose et la poésie du Siècle d’or",
 		texoroDescription: "Recherchez des mots, expressions et motifs dans le théâtre, la prose et la poésie du Siècle d’or espagnol. Filtrez par titre, genre et auteur dans TEXORO.",
-		defaultDescription: "ETSO propose des analyses d’attribution théâtrale, des recherches dans le théâtre, la prose et la poésie du Siècle d’or, BITESO et des résumés automatiques.",
+		defaultDescription: "ETSO propose des analyses d’attribution des œuvres théâtrales, des recherches avec TEXORO dans le théâtre, la prose et la poésie du Siècle d’or, ainsi que BITESO et des résumés automatiques.",
 		summaryLoadError: "Le résumé n’a pas pu être chargé. Réessayez plus tard."
 	},
 	pt: {
@@ -91,43 +93,43 @@ const seoCopyByLocale: Record<Locale, { texoroTitle: string; texoroDescription: 
 	it: {
 		texoroTitle: "TEXORO: ricerca nel teatro, nella prosa e nella poesia del Secolo d’Oro",
 		texoroDescription: "Cerca parole, frasi e schemi nel teatro, nella prosa e nella poesia del Secolo d’Oro spagnolo. Filtra per titolo, genere e autore in TEXORO.",
-		defaultDescription: "ETSO offre analisi dell’attribuzione teatrale, ricerche nel teatro, nella prosa e nella poesia del Secolo d’Oro con TEXORO, BITESO e riassunti automatici.",
+		defaultDescription: "ETSO offre analisi per l’attribuzione delle opere teatrali, ricerche nel teatro, nella prosa e nella poesia del Secolo d’Oro con TEXORO, BITESO e riassunti automatici.",
 		summaryLoadError: "Impossibile caricare il riassunto. Riprova più tardi."
 	},
 	de: {
 		texoroTitle: "TEXORO: Textsuche in Theater, Prosa und Lyrik des Siglo de Oro",
-		texoroDescription: "Suche nach Wörtern, Phrasen und Mustern in Theater, Prosa und Lyrik des spanischen Siglo de Oro. Filtere in TEXORO nach Titel, Gattung und Autor.",
+		texoroDescription: "Suchen Sie in Theaterstücken, Prosatexten und Gedichten des Siglo de Oro nach Wörtern, Wortfolgen und Mustern. Filtern Sie in TEXORO nach Titel, Gattung und Autor.",
 		defaultDescription: "ETSO bietet Autorschaftsanalysen für Theaterstücke, Textsuche in Theater, Prosa und Lyrik des Siglo de Oro mit TEXORO, BITESO und automatische Zusammenfassungen.",
 		summaryLoadError: "Die Zusammenfassung konnte nicht geladen werden. Bitte später erneut versuchen."
 	},
 	zh: {
 		texoroTitle: "TEXORO：检索西班牙黄金时代的戏剧、散文和诗歌",
 		texoroDescription: "在 TEXORO 中搜索西班牙黄金时代戏剧、散文和诗歌中的词语、短语和模式，并按标题、体裁和作者筛选。",
-		defaultDescription: "ETSO 提供戏剧作者归属分析、通过 TEXORO 检索西班牙黄金时代的戏剧、散文和诗歌，以及 BITESO 和自动摘要。",
+		defaultDescription: "ETSO 提供戏剧作者归属分析、BITESO 和自动生成的摘要，还可通过 TEXORO 检索西班牙黄金时代的戏剧、散文和诗歌。",
 		summaryLoadError: "无法加载摘要。请稍后重试。"
 	},
 	ja: {
 		texoroTitle: "TEXORO：スペイン黄金世紀の演劇・散文・詩のテキスト検索",
-		texoroDescription: "TEXOROでスペイン黄金世紀の演劇・散文・詩の単語、フレーズ、パターンを検索し、作品名、ジャンル、著者で絞り込めます。",
-		defaultDescription: "ETSOは劇作品の著者帰属分析、TEXOROによるスペイン黄金世紀の演劇・散文・詩の検索、BITESO、自動要約を提供します。",
+		texoroDescription: "TEXOROでスペイン黄金世紀の演劇・散文・詩の単語、フレーズ、パターンを検索し、作品名、ジャンル、作者で絞り込めます。",
+		defaultDescription: "ETSOは劇作品の作者帰属分析、TEXOROによるスペイン黄金世紀の演劇・散文・詩の検索、BITESO、自動要約を提供します。",
 		summaryLoadError: "要約を読み込めませんでした。後でもう一度お試しください。"
 	},
 	ko: {
-		texoroTitle: "TEXORO: 스페인 황금세기 연극·산문·시 텍스트 검색",
-		texoroDescription: "TEXORO에서 스페인 황금세기 연극·산문·시의 단어, 구절, 패턴을 검색하고 제목, 장르, 저자로 필터링하세요.",
-		defaultDescription: "ETSO는 연극 저자 귀속 분석, TEXORO를 통한 스페인 황금세기 연극·산문·시 검색, BITESO와 자동 요약을 제공합니다.",
+		texoroTitle: "TEXORO: 스페인 황금세기 희곡·산문·시 검색",
+		texoroDescription: "TEXORO에서 스페인 황금세기 희곡·산문·시의 단어, 구절, 패턴을 검색하고 제목, 장르, 저자로 필터링하세요.",
+		defaultDescription: "ETSO는 희곡의 저자 귀속 분석, TEXORO를 통한 스페인 황금세기 희곡·산문·시 검색, BITESO와 자동 요약을 제공합니다.",
 		summaryLoadError: "요약을 불러오지 못했습니다. 나중에 다시 시도해 주세요."
 	},
 	ru: {
-		texoroTitle: "TEXORO: поиск по театру, прозе и поэзии Золотого века",
-		texoroDescription: "Ищите слова, фразы и шаблоны в театре, прозе и поэзии испанского Золотого века. Фильтруйте по названию, жанру и автору в TEXORO.",
-		defaultDescription: "ETSO предлагает анализ авторства пьес, поиск по театру, прозе и поэзии испанского Золотого века в TEXORO, BITESO и автоматические аннотации.",
-		summaryLoadError: "Не удалось загрузить аннотацию. Повторите попытку позже."
+		texoroTitle: "TEXORO: поиск по драматургии, прозе и поэзии Золотого века",
+		texoroDescription: "Ищите слова, фразы и шаблоны в драматургии, прозе и поэзии испанского Золотого века. Фильтруйте результаты в TEXORO по названию, жанру и автору.",
+		defaultDescription: "ETSO предлагает анализ авторства пьес, поиск по драматургии, прозе и поэзии испанского Золотого века в TEXORO, библиотеку BITESO и автоматически составленные краткие содержания произведений.",
+		summaryLoadError: "Не удалось загрузить краткое содержание. Повторите попытку позже."
 	},
 	ar: {
 		texoroTitle: "TEXORO: بحث في مسرح العصر الذهبي الإسباني ونثره وشعره",
 		texoroDescription: "ابحث عن كلمات وعبارات وأنماط في مسرح العصر الذهبي الإسباني ونثره وشعره، وصفِّ النتائج حسب العنوان والنوع والمؤلف في TEXORO.",
-		defaultDescription: "تتيح ETSO تحليل نسبة تأليف المسرحيات، والبحث في مسرح العصر الذهبي الإسباني ونثره وشعره عبر TEXORO، وBITESO والملخصات الآلية.",
+		defaultDescription: "يتيح مشروع ETSO تحليل نسبة المسرحيات إلى مؤلفيها والبحث في مسرح العصر الذهبي الإسباني ونثره وشعره عبر TEXORO، كما يوفّر مكتبة BITESO وملخّصات آلية.",
 		summaryLoadError: "تعذر تحميل الملخص. حاول مرة أخرى لاحقًا."
 	},
 };
@@ -206,9 +208,9 @@ export const uiTranslations: Record<Locale, UiTranslations> = {
 		footer: {
 			navigation: 'Navigation',
 			information: 'Information',
-			mainFunding: 'This website has been developed thanks to the main funding provided by:',
+			mainFunding: "Primary funding for the development of this website was provided by:",
 			complementarySupport: 'With complementary support from:',
-			direction: 'Direction:',
+			direction: "Directed by:",
 			contentLicenses: 'Content licenses',
 			privacy: 'privacy',
 			and: 'and',
@@ -224,7 +226,7 @@ export const uiTranslations: Record<Locale, UiTranslations> = {
 		nav: {
 			primaryLabel: 'Navigation principale',
 			mobileLabel: 'Navigation principale mobile',
-			moreInfo: "Plus d'information",
+			moreInfo: "Plus d’informations",
 			openMenu: 'Ouvrir le menu principal',
 			closeMenu: 'Fermer le menu principal',
 			languageSelector: 'Sélecteur de langue',
@@ -327,9 +329,9 @@ export const uiTranslations: Record<Locale, UiTranslations> = {
 			infoItems: [
 				{ href: navHrefs.team, label: 'Team' },
 				{ href: navHrefs.transcriptions, label: 'Trascrizioni automatiche' },
-				{ href: navHrefs.impact, label: 'Ripercussione' },
+				{ href: navHrefs.impact, label: "Impatto" },
 				{ href: navHrefs.api, label: 'API' },
-				{ href: navHrefs.contact, label: 'Contatto' }
+				{ href: navHrefs.contact, label: "Contatti" }
 			]
 		},
 		footer: {
@@ -370,7 +372,7 @@ export const uiTranslations: Record<Locale, UiTranslations> = {
 			infoItems: [
 				{ href: navHrefs.team, label: 'Team' },
 				{ href: navHrefs.transcriptions, label: 'Automatische Transkriptionen' },
-				{ href: navHrefs.impact, label: 'Auswirkung' },
+				{ href: navHrefs.impact, label: "Resonanz" },
 				{ href: navHrefs.api, label: 'API' },
 				{ href: navHrefs.contact, label: 'Kontakt' }
 			]
@@ -537,12 +539,12 @@ export const uiTranslations: Record<Locale, UiTranslations> = {
 				{ href: navHrefs.summaries, label: 'Аннотации' },
 				{ href: navHrefs.network, label: '3D-сеть' },
 				{ href: navHrefs.openScience, label: 'Open Science' },
-				{ href: navHrefs.citation, label: 'Как цитировать' }
+				{ href: navHrefs.citation, label: "Как нас цитировать" }
 			],
 			infoItems: [
 				{ href: navHrefs.team, label: 'Команда' },
 				{ href: navHrefs.transcriptions, label: 'Автоматические транскрипции' },
-				{ href: navHrefs.impact, label: 'Последствия' },
+				{ href: navHrefs.impact, label: "Отклики на проект" },
 				{ href: navHrefs.api, label: 'API' },
 				{ href: navHrefs.contact, label: 'Контакты' }
 			]
@@ -648,7 +650,7 @@ const esToEn: Record<string, string> = {
 	'Opciones de descarga': 'Download options',
 	'TEI completo': 'Full TEI',
 	'TXT con didascalias': 'TXT with stage directions',
-	'TXT solo con versos': 'TXT with verses only',
+	'TXT solo con versos': "TXT with lines of verse only",
 	'Descargar resumen en TXT': 'Download summary as TXT',
 	'Descargar datos del informe en XLSX': 'Download report data as XLSX',
 	'Atribución de autoría': 'Authorship attribution',
@@ -671,7 +673,7 @@ const esToEn: Record<string, string> = {
 	'Para entender los procesos aquí seguidos, puedes consultar:':
 		'To understand the processes followed here, you can consult:',
 	'Se puede obtener más información sobre cómo trabaja ETSO en las tareas de atribución de obras dramáticas del Siglo de Oro en:':
-		'More information on how ETSO works on authorship attribution for Golden Age plays is available in:',
+		"For more information on ETSO’s approach to authorship attribution for Golden Age plays, see:",
 	'Proyecto': 'Project',
 	'Algunos trabajos': 'Selected publications',
 	'Nuestros trabajos': 'Our publications',
@@ -681,7 +683,7 @@ const esToEn: Record<string, string> = {
 	'Modelos para la transcripción automática': 'Automatic transcription models',
 	'Cita sugerida': 'Suggested citation',
 	'Notas': 'Notes',
-	'Trabajos relacionados con este informe': 'Related works for this report',
+	'Trabajos relacionados con este informe': "Publications related to this report",
 	'Copiar cita': 'Copy citation',
 	'Cita copiada.': 'Citation copied.',
 	'No hay cita disponible.': 'No citation available.',
@@ -694,7 +696,7 @@ const esToEn: Record<string, string> = {
 	'Desarrollo web:': 'Web development:',
 	'Navegación': 'Navigation',
 	'Información': 'Information',
-	'Dirección:': 'Direction:',
+	'Dirección:': "Directed by:",
 	'Buscar': 'Search',
 	'Cargando...': 'Loading...',
 	'Acceder': 'Open',
@@ -715,17 +717,17 @@ const esToEn: Record<string, string> = {
 	'Uso del buscador textual y de sus opciones avanzadas.': 'How to use the text search engine and its advanced options.',
 	'Qué hace el buscador': 'What the search engine does',
 	'TEXORO busca palabras, frases exactas y patrones en el corpus. Primero localiza obras candidatas con índices de búsqueda y, cuando hace falta, verifica los textos para confirmar coincidencias y preparar contextos de lectura.':
-		'TEXORO searches for words, exact phrases, and patterns in the corpus. It first locates candidate works with search indexes and, when needed, checks the texts to confirm matches and prepare reading contexts.',
+		"TEXORO searches the corpus for words, exact phrases, and patterns. It first uses search indexes to identify candidate works and, when needed, checks the texts to confirm matches and show them in context.",
 	'Hemos generado resúmenes automáticos de las obras incluidas en la base de datos de ETSO. Estos textos ofrecen una primera orientación sobre el argumento y el contenido de cada obra, aunque deben entenderse como una ayuda inicial y no como sustituto de la lectura ni del análisis filológico.':
-		'We have generated automatic summaries of the works included in the ETSO database. These texts offer an initial orientation to the plot and contents of each work, although they should be understood as a preliminary aid and not as a substitute for reading or philological analysis.',
+		"We have automatically generated summaries of the works in the ETSO database. These summaries give an overview of each work’s plot and content. They are intended as a starting point and cannot replace reading the text or conducting a philological analysis.",
 	'Puedes acceder al resumen de cada obra desde este listado o desde la ficha individual de la obra, clicando en el acceso al resumen automático.':
-		'You can access each work summary from this list or from the individual work record by clicking the automatic summary link.',
+		"To read the summary of each work, click the automatic summary link in this list or on the work’s individual page.",
 	'Buscar en los resúmenes': 'Search the summaries',
 	'Escribe al menos dos caracteres y pulsa Enter.': 'Enter at least two characters and press Enter.',
 	'Buscando resúmenes... La primera búsqueda puede tardar un poco.':
 		'Searching summaries... The first search may take a moment.',
 	'No hay resúmenes que contengan esas palabras.': 'No summaries contain those words.',
-	'Buscar obra por título': 'Search work by title',
+	'Buscar obra por título': "Search for a work by title",
 	'No hay obras que coincidan con la búsqueda.': 'No works match the search.',
 	'Buscar por título': 'Search by title',
 	'Filtrar por género': 'Filter by genre',
@@ -739,7 +741,7 @@ const esToEn: Record<string, string> = {
 	'Texto': 'Text',
 	'Acceso al texto': 'Text access',
 	'Leer texto': 'Read text',
-	'No hay acceso al texto disponible para esta obra.': 'No text access is available for this work.',
+	'No hay acceso al texto disponible para esta obra.': "The text of this work is unavailable.",
 	'No hay información de autoría disponible.': 'No authorship information is available.',
 	'No apunta hacia ningún autor': 'Does not point to any author',
 	'El análisis no apunta hacia ningún autor': 'The analysis does not point to any author',
@@ -756,7 +758,7 @@ const esToEn: Record<string, string> = {
 	'No se encontraron obras que coincidan con los criterios de búsqueda.': 'No works matching the search criteria were found.',
 	'No hay obras que coincidan con el filtro actual.': 'No works match the current filter.',
 	'No hay distancias disponibles para este informe.': 'No distances are available for this report.',
-	'No hay obras cercanas disponibles en este ámbito.': 'No close works are available for this scope.',
+	'No hay obras cercanas disponibles en este ámbito.': "No stylistically similar works are available within this scope.",
 	'No hay referencias disponibles para este informe.': 'No references are available for this report.',
 	'Obra completa': 'Complete work',
 	'Jornada 1': 'Act 1',
@@ -774,24 +776,24 @@ const esToEn: Record<string, string> = {
 	'Ver menos': 'Show less',
 	'Posición': 'Position',
 	'Distancia': 'Distance',
-	'Resumen breve automático': 'Short automatic summary',
+	'Resumen breve automático': "Brief auto-generated summary",
 	'Personajes principales': 'Main characters',
 	'Espacios principales': 'Main settings',
 	'Temáticas principales': 'Main themes',
 	'Aviso y cita': 'Notice and citation',
 	'Obras relacionadas con el autor': 'Works related to the author',
-	'Obras respaldadas por la tradición': 'Works supported by tradition',
-	'Obras respaldadas por la estilometría': 'Works supported by stylometry',
-	'Obras respaldadas solo por la tradición': 'Works supported only by tradition',
+	'Obras respaldadas por la tradición': "Works whose attribution is supported by tradition",
+	'Obras respaldadas por la estilometría': "Works whose attribution is supported by stylometry",
+	'Obras respaldadas solo por la tradición': "Works whose attribution is supported by tradition alone",
 	'Novedades respaldadas por la estilometría': 'New attributions supported by stylometry',
 	'Escribe y selecciona géneros': 'Type and select genres',
 	'Escribe y selecciona autores': 'Type and select authors',
 	'Selecciona uno o varios niveles': 'Select one or more levels',
 	'Cualquiera': 'Any',
-	'Escribe y selecciona estados': 'Type and select states',
+	'Escribe y selecciona estados': "Type and select text statuses",
 	'Escribe y selecciona títulos': 'Type and select titles',
 	'Término cercano': 'Nearby term',
-	'Distancia máxima en palabras intermedias': 'Maximum distance in intervening words',
+	'Distancia máxima en palabras intermedias': "Maximum number of intervening words",
 	'Quitar opción': 'Remove option',
 	'Añadir opción': 'Add option',
 	'Cerrar modal': 'Close modal',
@@ -816,17 +818,17 @@ const esToEn: Record<string, string> = {
 	'Búsqueda principal': 'Main search',
 	'Términos adicionales': 'Additional terms',
 	'Cada término puede ser una palabra, frase o patrón.': 'Each term can be a word, phrase, or pattern.',
-	'Principal + adicionales': 'Main + additional',
-	'Principal + algún adicional': 'Main + any additional',
-	'Añadir términos adicionales': 'Add additional terms',
+	'Principal + adicionales': "Main term + additional terms",
+	'Principal + algún adicional': "Main term + any additional term",
+	'Añadir términos adicionales': "Add more terms",
 	'Proximidad respecto a la búsqueda principal': 'Proximity to the main search',
 	'Busca términos cercanos a la palabra o frase principal.': 'Search for terms near the main word or phrase.',
 	'Todas las condiciones': 'All conditions',
-	'Basta con una': 'One is enough',
-	'Añadir términos de distancia': 'Add distance terms',
+	'Basta con una': "Any condition",
+	'Añadir términos de distancia': "Add proximity terms",
 	'Filtros': 'Filters',
 	'Limpiar campos': 'Clear fields',
-	'Coincidencia': 'Match',
+	'Coincidencia': "Match criteria",
 	'Todos': 'All',
 	'Ayuda sobre': 'Help for',
 	'Selecciona una o varias obras para limitar la búsqueda textual a esos títulos.':
@@ -836,7 +838,7 @@ const esToEn: Record<string, string> = {
 	'Selecciona uno o varios géneros. Puedes escribir para filtrar opciones.':
 		'Select one or more genres. You can type to filter options.',
 	'Permite multiselección de autores. Este campo se desactiva si usas Atribución tradicional o atribución estilométrica en Más filtros.':
-		'Allows multiple author selection. This field is disabled if you use Traditional attribution or stylometry in More filters.',
+		"You can select multiple authors. This field is disabled if you use Traditional attribution or Stylometric attribution under More filters.",
 	'Autores propuestos por la tradición filológica.': 'Authors proposed by the philological tradition.',
 	'Autores sugeridos por el análisis estilométrico.': 'Authors suggested by the stylometric analysis.',
 	'Autores propuestos desde la tradición filológica. Puedes seleccionar varios.':
@@ -844,7 +846,7 @@ const esToEn: Record<string, string> = {
 	'Autores propuestos a partir del análisis estilométrico. Puedes seleccionar varios.':
 		'Authors proposed by the stylometric analysis. You can select several.',
 	'Filtra por el grado de certeza de la atribución resultante del análisis estilométrico.':
-		'Filter by the certainty level of the attribution resulting from the stylometric analysis.',
+		"Filter by the level of confidence in the attribution suggested by stylometric analysis.",
 	'Deja este campo en Cualquiera para mostrar obras de cualquier tipo de autoría. Puedes filtrar por obras de un solo autor (Única) o de varios autores (Colaboración).':
 		'Leave this field as Any to show works of any authorship type. You can filter by single-author works (Single) or multi-author works (Collaboration).',
 	'Selecciona uno o varios estados del texto utilizado para el análisis estilométrico.':
@@ -875,12 +877,10 @@ const esToEn: Record<string, string> = {
 	'Ver más ocurrencias de': 'View more occurrences of',
 	'Ocurrencias de': 'Occurrences of',
 	'Cargando resultados...': 'Loading results...',
-	'Ejemplos: amor | amor constante | am*': 'Examples: love | constant love | am*',
+
 	'Escribe una palabra y pulsa Enter...': 'Enter a word and press Enter...',
-	'Ej: La dama boba, Don Gil de las calzas verdes...': 'E.g.: La dama boba, Don Gil de las calzas verdes...',
-	'Ej: cada paso peligro, verdades amor...': 'E.g.: cada paso peligro, verdades amor...',
-	'Ej: La monja alférez, El castigo sin venganza...': 'E.g.: La monja alférez, El castigo sin venganza...',
-	'Sin acceso al texto': 'No text access',
+
+	'Sin acceso al texto': "No access to the text",
 	'Obras de Examen de autorías': 'Examen de autorías works',
 	'Dramaturgos de Examen de autorías': 'Examen de autorías playwrights',
 	'Biblioteca Textual Siglo de Oro': 'Golden Age Textual Library',
@@ -888,18 +888,18 @@ const esToEn: Record<string, string> = {
 		'Golden Age Textual Library: open-access digital texts for reading, consultation, and research.',
 	'acceso en abierto a textos digitales del Siglo de Oro': 'open access to Golden Age digital texts',
 	'conseguidos, en su mayoría, a partir de transcripciones automáticas de impresos y manuscritos antiguos. La colección reúne obras producidas para los análisis estilométricos de autoría y materiales incorporados gracias a la colaboración de especialistas, colegas y estudiantes.':
-		'obtained mostly from automatic transcriptions of old printed books and manuscripts. The collection brings together works produced for stylometric authorship analyses and materials incorporated through collaboration with specialists, colleagues, and students.',
+		"derived mainly from automated transcriptions of early printed texts and manuscripts. The collection brings together works prepared for stylometric authorship analysis and materials contributed by specialists, colleagues, and students.",
 	'Los textos deben': 'The texts must',
 	'entenderse como versiones de trabajo': 'be understood as working versions',
 	': no sustituyen a las ediciones críticas, pueden contener errores de transcripción y presentan una calidad desigual según la fuente y el estado de revisión. En su estado actual, se ofrecen sin nombres de personajes ni acotaciones escénicas. La colección permanece abierta a correcciones, ampliaciones y mejoras.':
 		': they do not replace critical editions, may contain transcription errors, and vary in quality depending on the source and review status. In their current state, they are offered without character names or stage directions. The collection remains open to corrections, additions, and improvements.',
 	'Listado alfabético de las obras con texto digital BITESO. Usa el buscador para localizar una obra y entrar directamente en su texto.':
 		'Alphabetical list of works with a BITESO digital text. Use the search field to find a work and go directly to its text.',
-	'Buscar obra': 'Search work',
+	'Buscar obra': "Search for a work",
 	'No hay textos que coincidan con la búsqueda.': 'No texts match the search.',
 	'textos visibles': 'visible texts',
 	'Consulta informes estilométricos y relaciones de autoría en un corpus de obras teatrales del Siglo de Oro.':
-		'Search stylometric reports and authorship relations in a corpus of Golden Age plays.',
+		"Explore stylometric reports and links between authors and works in a corpus of Golden Age plays.",
 	'Búsquedas textuales complejas en TEXORO, un corpus del Siglo de Oro con millones de palabras indexadas.':
 		'Complex textual searches in TEXORO, a Golden Age corpus with millions of indexed words.',
 	'Estilometría aplicada al teatro del Siglo de Oro: examen de autorías, TEXORO, BITESO, resúmenes automáticos y recursos digitales para la investigación.':
@@ -914,24 +914,24 @@ const esToEn: Record<string, string> = {
 	'Visualización de análisis estilométrico del proyecto ETSO': 'Visualization of ETSO stylometric analysis',
 	'Interfaz de búsqueda textual de TEXORO': 'TEXORO text-search interface',
 	'Biblioteca digital BITESO': 'BITESO digital library',
-	'Resúmenes automáticos de las obras': 'Automatic work summaries',
+	'Resúmenes automáticos de las obras': "Automatically generated summaries of the works",
 	'Red estilométrica del proyecto ETSO': 'ETSO stylometric network',
 	'Grafo de relaciones estilométricas del proyecto ETSO': 'Graph of ETSO stylometric relations',
 	'Panel de informes estilométricos de ETSO': 'ETSO stylometric reports panel',
 	'El proyecto': 'The project',
-	'surge del interés del investigador': 'arises from the interest of researcher',
+	'surge del interés del investigador': "grew out of the interest shared by researcher",
 	'(Università degli Studi di Trento) y del catedrático':
-		'(Università degli Studi di Trento) and professor',
+		"(Università degli Studi di Trento) and Professor",
 	'(Universidad de Valladolid) en aplicar las nuevas herramientas informáticas a los numerosos problemas':
 		'(University of Valladolid) in applying new computational tools to the many',
 	'de autoría que presenta el teatro del Siglo de Oro español. Este portal trata de ofrecer análisis que':
 		'authorship problems posed by Spanish Golden Age theatre. This portal aims to offer analyses that',
 	'puedan arrojar luz sobre las atribuciones de la vasta producción teatral del periodo aurisecular.':
-		'can shed light on attributions across the vast theatrical production of the Golden Age.',
+		"can shed light on the authorship of the vast body of plays written during the Golden Age.",
 	'frecuencias en léxico más cercanas a las del texto que nos interesa en el corpus del que dispongamos.':
 		'lexical frequencies closest to those of the text under study within the available corpus.',
 	'Cada autor usa las palabras en unas proporciones distintas, por lo que las obras suelen relacionarse en':
-		'Each author uses words in different proportions, so works tend to be related according to',
+		"Each author uses words in different proportions, so works tend to cluster according to",
 	'función de su autoría. Bien es cierto que debemos ser siempre precavidos por otras relaciones que pueden':
 		'their authorship. Nevertheless, we must always be cautious about other relationships that may',
 	'estarse produciendo por razón del género literario, la temática, la datación, la procedencia, el estado':
@@ -940,11 +940,11 @@ const esToEn: Record<string, string> = {
 	'Se pueden consultar aquí ejemplos en los que la estilometría ratifica la atribución tradicional, como':
 		'Here you can consult examples in which stylometry confirms the traditional attribution, such as',
 	'y también casos en los que la estilometría apunta hacia una autoría inesperada y potencialmente esclarecedora, como en':
-		'and also cases in which stylometry points to an unexpected and potentially illuminating authorship, such as',
+		"and cases in which stylometry suggests an unexpected and potentially illuminating attribution, as in",
 	'Debemos tener en cuenta que las nuevas':
 		'We must bear in mind that the new',
 	'atribuciones aquí señaladas son meros indicios de autoría arrojados por el proceso informático de forma':
-		'attributions indicated here are merely authorship clues produced automatically by the computational process.',
+		"attributions presented here are only preliminary indications of authorship generated automatically by computational analysis.",
 	'automática. Todos los casos deben ser estudiados pormenorizadamente desde la filología atendiendo a sus':
 		'All cases must be studied in detail from a philological perspective, taking into account their',
 	'complejidades particulares.': 'particular complexities.',
@@ -954,49 +954,49 @@ const esToEn: Record<string, string> = {
 	'podemos relacionar los textos por sus usos': 'we can relate texts through their',
 	'nos posibilita transcribir y modernizar': 'allows us to transcribe and modernize',
 	'impresos y manuscritos antiguos automáticamente con un alto grado de acierto.':
-		'old printed books and manuscripts automatically with a high degree of accuracy.',
+		"early printed texts and manuscripts automatically with a high degree of accuracy.",
 	'Además, empleamos otras técnicas estilométricas o de Inteligencia Artificial para tratar los textos.':
-		'We also use other stylometric and artificial-intelligence techniques to process texts.',
+		"We also use other techniques drawn from stylometry or artificial intelligence to process the texts.",
 	'TEXORO: Textos del Siglo de Oro': 'TEXORO: Golden Age Texts',
 	'Textos digitales del Siglo de Oro en acceso abierto': 'Open-access digital Golden Age texts',
 	'BITESO reúne y pone en acceso abierto una amplia colección de textos digitales del Siglo de Oro.':
 		'BITESO brings together and provides open access to a broad collection of Golden Age digital texts.',
 	'El recurso nace, en buena medida, de las transcripciones automáticas de impresos y manuscritos realizadas para los análisis estilométricos de autoría, así como de materiales revisados, facilitados o contrastados gracias a la colaboración de distintos especialistas.':
-		'The resource largely stems from automatic transcriptions of printed books and manuscripts produced for stylometric authorship analyses, together with materials reviewed, provided, or checked through collaboration with specialists.',
+		"The collection draws largely on automated transcriptions of printed texts and manuscripts made for stylometric authorship analysis, as well as on materials that specialists have helped review, supply, or verify.",
 	'Su objetivo es ofrecer a la comunidad un punto de acceso sencillo a textos que, en muchos casos, permanecían contenidos en documentos antiguos, de difícil manejo o lectura.':
-		'Its aim is to offer the community a simple access point to texts that in many cases remained inside old documents that were difficult to handle or read.',
+		"BITESO aims to give the community easy access to texts that, in many cases, were previously preserved in historical documents that were difficult to handle or read.",
 	'Los textos incorporados a BITESO no aspiran a sustituir a las ediciones críticas ni presentan siempre la misma calidad ecdótica.':
 		'The texts included in BITESO are not intended to replace critical editions and do not always have the same editorial quality.',
 	'Además, en su estado actual no incluyen los nombres de los personajes ni las acotaciones escénicas, sino únicamente los versos limpios de cada obra.':
-		'In their current state, they do not include character names or stage directions, but only the clean verse text of each work.',
+		"In their current form, the texts contain only the lines of verse, with speaker names and stage directions removed.",
 	'Sin embargo, constituyen materiales útiles para la lectura, la consulta, la docencia, la investigación filológica y la exploración computacional del patrimonio literario aurisecular.':
 		'Even so, they are useful materials for reading, consultation, teaching, philological research, and computational exploration of Golden Age literary heritage.',
 	'¿Cómo te podemos ayudar? ¿Cómo nos puedes ayudar?': 'How can we help you? How can you help us?',
 	'Podemos ayudarte a explorar los distintos recursos disponibles para el estudio del teatro y la literatura del Siglo de Oro.':
 		'We can help you explore the different resources available for the study of Golden Age theatre and literature.',
 	'En Examen de autorías se pueden consultar los informes estilométricos de las obras incorporadas al corpus, con indicios sobre sus posibles relaciones de autoría.':
-		'In Examen de autorías you can consult stylometric reports for the works included in the corpus, with clues about possible authorship relations.',
+		"In Examen de autorías, you can consult stylometric reports on the works in the corpus for clues as to which works may have been written by the same author.",
 	'Además, los resúmenes automáticos permiten obtener una primera orientación sobre el argumento y el contenido de las obras, siempre como ayuda inicial y no como sustituto de la lectura o del análisis filológico.':
-		'Automatic summaries also provide an initial orientation to the plot and contents of the works, always as a preliminary aid and not as a substitute for reading or philological analysis.',
+		"The automatically generated summaries give a preliminary overview of each work’s plot and content. They are intended as a starting point and cannot replace reading the work or conducting a philological analysis.",
 	'También puedes colaborar con nosotros enviándonos textos del Siglo de Oro que todavía no estén incorporados a nuestros recursos, información bibliográfica, noticias sobre atribuciones, datos sobre testimonios o cualquier material que pueda mejorar el conjunto.':
 		'You can also collaborate with us by sending Golden Age texts that are not yet included in our resources, bibliographic information, news about attributions, data on textual witnesses, or any material that can improve the collection.',
 	'La colaboración de investigadores, docentes y especialistas resulta fundamental para seguir ampliando, revisando y corrigiendo la información disponible.':
 		'The collaboration of researchers, teachers, and specialists is essential for continuing to expand, review, and correct the available information.',
 	'Por ello, si encuentras errores, erratas, problemas en los textos, fallos en los resúmenes automáticos o datos que puedan precisarse mejor, te agradeceremos que nos envíes tus sugerencias de corrección.':
-		'If you find errors, typos, textual problems, issues in the automatic summaries, or data that could be refined, we would be grateful if you sent us correction suggestions.',
+		"If you spot errors, typos, problems in the texts or automatically generated summaries, or details that could be made more precise, please send us your suggested corrections.",
 	'Citar nuestros recursos en publicaciones, trabajos académicos o actividades docentes también nos ayuda a difundir el proyecto y a obtener el apoyo necesario para mantenerlo y ampliarlo.':
-		'Citing our resources in publications, academic work, or teaching activities also helps us disseminate the project and obtain the support needed to maintain and expand it.',
+		"Citing our resources in publications, academic work, or teaching also helps us raise awareness of the project and secure the support needed to maintain and expand it.",
 	'Contacta con nosotros': 'Contact us',
 	'consultar de forma unificada un amplio corpus de obras del Siglo de Oro':
-		'search a large corpus of Golden Age works in a unified way',
+		"search a large corpus of Golden Age works through a single interface",
 	'El buscador permite localizar palabras, frases exactas y patrones con comodines, así como realizar consultas avanzadas mediante la combinación de términos, condiciones de proximidad y filtros por título, género, atribución tradicional, atribución estilométrica o estado del texto.':
 		'The search engine can locate words, exact phrases, and wildcard patterns, and it also supports advanced queries that combine terms, proximity conditions, and filters by title, genre, traditional attribution, stylometric attribution, or text status.',
 	'búsquedas puntuales como exploraciones más complejas':
 		'targeted searches and more complex explorations',
 	'sobre la presencia, distribución y relación de palabras o expresiones en el conjunto del corpus.':
-		'of the presence, distribution, and relationship of words or expressions across the corpus.',
+		"of how words and expressions occur, how they are distributed, and how they relate to one another across the corpus.",
 	'Esta página web ha sido desarrollada gracias a la financiación principal de:':
-		'This website has been developed thanks to the main funding provided by:',
+		"Primary funding for the development of this website was provided by:",
 	'Con el apoyo complementario de:': 'With complementary support from:',
 	'Logo de Thal-IA': 'Thal-IA logo'
 };
@@ -1004,7 +1004,7 @@ const esToEn: Record<string, string> = {
 const esToFr: Record<string, string> = {
 	'ETSO: Estilometría aplicada al Teatro del Siglo de Oro': 'ETSO : Stylométrie appliquée au théâtre du Siècle d’or',
 	'Inicio': 'Accueil',
-	'Más información': "Plus d'information",
+	'Más información': "Plus d’informations",
 	'Examen de autorías': 'Examen de autorías',
 	'Análisis estilométrico de obras teatrales del Siglo de Oro': "Analyse stylométrique de pièces du Siècle d'or",
 	'Obras': 'Œuvres',
@@ -1017,7 +1017,7 @@ const esToFr: Record<string, string> = {
 	'Resumen automático amplio': 'Résumé automatique étendu',
 	'Resúmenes automáticos': 'Résumés automatiques',
 	'Red estilométrica': 'Réseau stylométrique',
-	'Red de obras (BETA)': "Réseau d'œuvres (BETA)",
+	'Red de obras (BETA)': "Réseau d’œuvres (BÊTA)",
 	'Red 3D': 'Réseau 3D',
 	'Cómo citarnos': 'Comment nous citer',
 	'Transcripciones automáticas': 'Transcriptions automatiques',
@@ -1032,10 +1032,10 @@ const esToFr: Record<string, string> = {
 	'Informe': 'Rapport',
 	'Informe estilométrico': 'Rapport stylométrique',
 	'Descarga informe': 'Télécharger le rapport',
-	'Descargar XLSX': 'Télécharger XLSX',
-	'Descargar BibTeX': 'Télécharger BibTeX',
+	'Descargar XLSX': "Télécharger en XLSX",
+	'Descargar BibTeX': "Télécharger en BibTeX",
 	'Descargar todas las referencias en BibTeX': 'Télécharger toutes les références en BibTeX',
-	'Descargar TXT': 'Télécharger TXT',
+	'Descargar TXT': "Télécharger en TXT",
 	'Descargar texto en TXT': 'Télécharger le texte en TXT',
 	'Descargar': 'Télécharger',
 	'Opciones de descarga': 'Options de téléchargement',
@@ -1070,14 +1070,14 @@ const esToFr: Record<string, string> = {
 	'Nuestros trabajos': 'Nos travaux',
 	'Trabajos relacionados con el proyecto': 'Travaux liés au projet',
 	'Selección de trabajos de otros investigadores relacionados con ETSO, TEXORO, la estilometría, la transcripción automática y el teatro del Siglo de Oro.':
-		'Sélection de travaux d’autres chercheurs liés à ETSO, TEXORO, à la stylométrie, à la transcription automatique et au théâtre du Siècle d’or.',
+		"Sélection de travaux d’autres chercheurs portant sur ETSO, TEXORO, la stylométrie, la transcription automatique et le théâtre du Siècle d’or.",
 	'Modelos para la transcripción automática': 'Modèles pour la transcription automatique',
-	'Cita sugerida': 'Citation suggérée',
+	'Cita sugerida': "Référence bibliographique suggérée",
 	'Notas': 'Notes',
 	'Trabajos relacionados con este informe': 'Travaux liés à ce rapport',
-	'Copiar cita': 'Copier la citation',
-	'Cita copiada.': 'Citation copiée.',
-	'No hay cita disponible.': 'Aucune citation disponible.',
+	'Copiar cita': "Copier la référence",
+	'Cita copiada.': "Référence copiée.",
+	'No hay cita disponible.': "Aucune référence disponible.",
 	'No se pudo copiar.': 'Impossible de copier.',
 	'No se pudo copiar automáticamente.': 'Impossible de copier automatiquement.',
 	'Aviso': 'Avis',
@@ -1100,9 +1100,9 @@ const esToFr: Record<string, string> = {
 	'Preparando resultados': 'Préparation des résultats',
 	'Buscar en Examen de autorías': "Rechercher dans Examen de autorías",
 	'Filtra las obras del corpus por título, género, atribuciones, estado textual y fecha de incorporación.':
-		"Filtrez les œuvres du corpus par titre, genre, attributions, état textuel et date d'incorporation.",
+		"Filtrez les œuvres du corpus par titre, genre, attributions, état du texte et date d’ajout.",
 	'Para combinar varios términos o buscar cercanías, abre la búsqueda avanzada.':
-		'Pour combiner plusieurs termes ou rechercher des proximités, ouvrez la recherche avancée.',
+		"Pour combiner plusieurs termes ou effectuer une recherche de proximité, ouvrez la recherche avancée.",
 	'Búsqueda avanzada': 'Recherche avancée',
 	'Búsqueda básica': 'Recherche de base',
 	'Uso del buscador textual y de sus opciones avanzadas.': 'Utilisation du moteur de recherche textuelle et de ses options avancées.',
@@ -1112,7 +1112,7 @@ const esToFr: Record<string, string> = {
 	'Hemos generado resúmenes automáticos de las obras incluidas en la base de datos de ETSO. Estos textos ofrecen una primera orientación sobre el argumento y el contenido de cada obra, aunque deben entenderse como una ayuda inicial y no como sustituto de la lectura ni del análisis filológico.':
 		"Nous avons généré des résumés automatiques des œuvres incluses dans la base de données d'ETSO. Ces textes offrent une première orientation sur l'intrigue et le contenu de chaque œuvre, mais doivent être compris comme une aide initiale et non comme un substitut à la lecture ou à l'analyse philologique.",
 	'Puedes acceder al resumen de cada obra desde este listado o desde la ficha individual de la obra, clicando en el acceso al resumen automático.':
-		"Vous pouvez accéder au résumé de chaque œuvre depuis cette liste ou depuis la fiche individuelle de l'œuvre, en cliquant sur l'accès au résumé automatique.",
+		"Pour consulter le résumé d’une œuvre, cliquez sur le lien vers le résumé automatique dans cette liste ou sur la fiche de l’œuvre.",
 	'Buscar en los resúmenes': 'Rechercher dans les résumés',
 	'Escribe al menos dos caracteres y pulsa Enter.': 'Saisissez au moins deux caractères et appuyez sur Entrée.',
 	'Buscando resúmenes... La primera búsqueda puede tardar un poco.':
@@ -1133,15 +1133,15 @@ const esToFr: Record<string, string> = {
 	'Acceso al texto': 'Accès au texte',
 	'Leer texto': 'Lire le texte',
 	'No hay acceso al texto disponible para esta obra.': "Aucun accès au texte n'est disponible pour cette œuvre.",
-	'No hay información de autoría disponible.': "Aucune information d'attribution n'est disponible.",
-	'No apunta hacia ningún autor': 'Ne pointe vers aucun auteur',
-	'El análisis no apunta hacia ningún autor': "L'analyse ne pointe vers aucun auteur",
+	'No hay información de autoría disponible.': "Aucune information sur l’attribution de l’œuvre n’est disponible.",
+	'No apunta hacia ningún autor': "Ne fait ressortir aucun auteur",
+	'El análisis no apunta hacia ningún autor': "L’analyse ne fait ressortir aucun auteur",
 	'No concluyente': 'Non concluant',
 	'Segura': 'Certaine',
 	'Probable': 'Probable',
 	'Posible': 'Possible',
 	'Sin datos': 'Sans données',
-	'Desconocido': 'Auteur inconnu',
+	'Desconocido': "Inconnu",
 	'No disponible': 'Non disponible',
 	'No disponible.': 'Non disponible.',
 	'Cargando resumen...': 'Chargement du résumé...',
@@ -1152,11 +1152,11 @@ const esToFr: Record<string, string> = {
 	'No hay obras cercanas disponibles en este ámbito.': 'Aucune œuvre proche disponible pour ce périmètre.',
 	'No hay referencias disponibles para este informe.': 'Aucune référence disponible pour ce rapport.',
 	'Obra completa': 'Œuvre complète',
-	'Jornada 1': 'Journée 1',
-	'Jornada 2': 'Journée 2',
-	'Jornada 3': 'Journée 3',
-	'Jornada 4': 'Journée 4',
-	'Jornada 5': 'Journée 5',
+	'Jornada 1': "Acte 1",
+	'Jornada 2': "Acte 2",
+	'Jornada 3': "Acte 3",
+	'Jornada 4': "Acte 4",
+	'Jornada 5': "Acte 5",
 	'Página anterior': 'Page précédente',
 	'Página siguiente': 'Page suivante',
 	'Paginación de obras': 'Pagination des œuvres',
@@ -1171,20 +1171,20 @@ const esToFr: Record<string, string> = {
 	'Personajes principales': 'Personnages principaux',
 	'Espacios principales': 'Espaces principaux',
 	'Temáticas principales': 'Thèmes principaux',
-	'Aviso y cita': 'Avis et citation',
+	'Aviso y cita': "Avis et référence bibliographique",
 	'Obras relacionadas con el autor': "Œuvres liées à l'auteur",
-	'Obras respaldadas por la tradición': 'Œuvres appuyées par la tradition',
-	'Obras respaldadas por la estilometría': 'Œuvres appuyées par la stylométrie',
-	'Obras respaldadas solo por la tradición': 'Œuvres appuyées uniquement par la tradition',
-	'Novedades respaldadas por la estilometría': 'Nouvelles attributions appuyées par la stylométrie',
+	'Obras respaldadas por la tradición': "Œuvres dont l’attribution est étayée par la tradition",
+	'Obras respaldadas por la estilometría': "Œuvres dont l’attribution est étayée par la stylométrie",
+	'Obras respaldadas solo por la tradición': "Œuvres dont l’attribution repose uniquement sur la tradition",
+	'Novedades respaldadas por la estilometría': "Nouvelles attributions étayées par la stylométrie",
 	'Escribe y selecciona géneros': 'Saisissez et sélectionnez des genres',
 	'Escribe y selecciona autores': 'Saisissez et sélectionnez des auteurs',
 	'Selecciona uno o varios niveles': 'Sélectionnez un ou plusieurs niveaux',
 	'Cualquiera': "N'importe lequel",
 	'Escribe y selecciona estados': 'Saisissez et sélectionnez des états',
 	'Escribe y selecciona títulos': 'Saisissez et sélectionnez des titres',
-	'Término cercano': 'Terme proche',
-	'Distancia máxima en palabras intermedias': 'Distance maximale en mots intermédiaires',
+	'Término cercano': "Terme à proximité",
+	'Distancia máxima en palabras intermedias': "Nombre maximal de mots entre les termes",
 	'Quitar opción': "Retirer l'option",
 	'Añadir opción': 'Ajouter une option',
 	'Cerrar modal': 'Fermer la fenêtre',
@@ -1208,18 +1208,18 @@ const esToFr: Record<string, string> = {
 	'Tipo de autoría': "Type d'attribution",
 	'Búsqueda principal': 'Recherche principale',
 	'Términos adicionales': 'Termes additionnels',
-	'Cada término puede ser una palabra, frase o patrón.': 'Chaque terme peut être un mot, une phrase ou un motif.',
-	'Principal + adicionales': 'Principal + additionnels',
-	'Principal + algún adicional': 'Principal + un additionnel',
+	'Cada término puede ser una palabra, frase o patrón.': "Chaque terme peut être un mot, une expression ou un motif.",
+	'Principal + adicionales': "Terme principal + tous les termes additionnels",
+	'Principal + algún adicional': "Terme principal + au moins un terme additionnel",
 	'Añadir términos adicionales': 'Ajouter des termes additionnels',
 	'Proximidad respecto a la búsqueda principal': 'Proximité par rapport à la recherche principale',
-	'Busca términos cercanos a la palabra o frase principal.': 'Recherchez des termes proches du mot ou de la phrase principale.',
+	'Busca términos cercanos a la palabra o frase principal.': "Recherchez des termes à proximité du mot principal ou de l’expression principale.",
 	'Todas las condiciones': 'Toutes les conditions',
 	'Basta con una': 'Une seule suffit',
-	'Añadir términos de distancia': 'Ajouter des termes de distance',
+	'Añadir términos de distancia': "Ajouter des termes à rechercher à proximité",
 	'Filtros': 'Filtres',
 	'Limpiar campos': 'Effacer les champs',
-	'Coincidencia': 'Correspondance',
+	'Coincidencia': "Critères de correspondance",
 	'Todos': 'Tous',
 	'Ayuda sobre': 'Aide sur',
 	'Selecciona una o varias obras para limitar la búsqueda textual a esos títulos.':
@@ -1229,7 +1229,7 @@ const esToFr: Record<string, string> = {
 	'Selecciona uno o varios géneros. Puedes escribir para filtrar opciones.':
 		'Sélectionnez un ou plusieurs genres. Vous pouvez saisir du texte pour filtrer les options.',
 	'Permite multiselección de autores. Este campo se desactiva si usas Atribución tradicional o atribución estilométrica en Más filtros.':
-		"Permet la sélection multiple d'auteurs. Ce champ est désactivé si vous utilisez Attribution traditionnelle ou stylométrie dans Plus de filtres.",
+		"Vous pouvez sélectionner plusieurs auteurs. Ce champ est désactivé si vous utilisez « Attribution traditionnelle » ou « Attribution stylométrique » dans « Plus de filtres ».",
 	'Autores propuestos por la tradición filológica.': 'Auteurs proposés par la tradition philologique.',
 	'Autores sugeridos por el análisis estilométrico.': "Auteurs suggérés par l'analyse stylométrique.",
 	'Autores propuestos desde la tradición filológica. Puedes seleccionar varios.':
@@ -1239,7 +1239,7 @@ const esToFr: Record<string, string> = {
 	'Filtra por el grado de certeza de la atribución resultante del análisis estilométrico.':
 		"Filtre selon le degré de certitude de l'attribution issue de l'analyse stylométrique.",
 	'Deja este campo en Cualquiera para mostrar obras de cualquier tipo de autoría. Puedes filtrar por obras de un solo autor (Única) o de varios autores (Colaboración).':
-		"Laissez ce champ sur N'importe lequel pour afficher les œuvres de tout type d'attribution. Vous pouvez filtrer les œuvres d'un seul auteur (Unique) ou de plusieurs auteurs (Collaboration).",
+		"Laissez ce champ sur « N'importe lequel » pour afficher les œuvres quel que soit le type d’attribution. Vous pouvez limiter les résultats aux œuvres d’un seul auteur (« Unique ») ou de plusieurs auteurs (« Collaboration »).",
 	'Selecciona uno o varios estados del texto utilizado para el análisis estilométrico.':
 		"Sélectionnez un ou plusieurs états du texte utilisé pour l'analyse stylométrique.",
 	'Incluye obras añadidas o modificadas desde esta fecha.':
@@ -1249,10 +1249,10 @@ const esToFr: Record<string, string> = {
 	'Limita los resultados al estado del texto utilizado en TEXORO.':
 		"Limite les résultats à l'état du texte utilisé dans TEXORO.",
 	'Busca una palabra, frase exacta o patrón con comodines':
-		'Recherchez un mot, une phrase exacte ou un motif avec jokers',
+		"Recherchez un mot, une expression exacte ou un motif avec des caractères génériques",
 	'Si escribes varias': 'Si vous saisissez plusieurs',
 	'Si escribes varias palabras, se buscan como frase exacta.':
-		'Si vous saisissez plusieurs mots, ils sont recherchés comme une phrase exacte.',
+		"Si vous saisissez plusieurs mots, la recherche porte sur l’expression exacte.",
 	'Añade términos y condiciones de cercanía sin escribir operadores. El límite total es de':
 		'Ajoutez des termes et des conditions de proximité sans écrire d’opérateurs. La limite totale est de',
 	'condiciones contando la búsqueda principal.': 'conditions en comptant la recherche principale.',
@@ -1268,11 +1268,9 @@ const esToFr: Record<string, string> = {
 	'Ver más ocurrencias de': "Voir plus d'occurrences de",
 	'Ocurrencias de': 'Occurrences de',
 	'Cargando resultados...': 'Chargement des résultats...',
-	'Ejemplos: amor | amor constante | am*': 'Exemples : amor | amor constante | am*',
+
 	'Escribe una palabra y pulsa Enter...': 'Saisissez un mot et appuyez sur Entrée...',
-	'Ej: La dama boba, Don Gil de las calzas verdes...': 'Ex. : La dama boba, Don Gil de las calzas verdes...',
-	'Ej: cada paso peligro, verdades amor...': 'Ex. : cada paso peligro, verdades amor...',
-	'Ej: La monja alférez, El castigo sin venganza...': 'Ex. : La monja alférez, El castigo sin venganza...',
+
 	'Sin acceso al texto': 'Pas d’accès au texte',
 	'Obras de Examen de autorías': "Œuvres d’Examen de autorías",
 	'Dramaturgos de Examen de autorías': "Dramaturges d’Examen de autorías",
@@ -1292,7 +1290,7 @@ const esToFr: Record<string, string> = {
 	'No hay textos que coincidan con la búsqueda.': 'Aucun texte ne correspond à la recherche.',
 	'textos visibles': 'textes visibles',
 	'Consulta informes estilométricos y relaciones de autoría en un corpus de obras teatrales del Siglo de Oro.':
-		"Consultez des rapports stylométriques et des relations d'attribution dans un corpus de pièces du Siècle d'or.",
+		"Consultez les rapports stylométriques et découvrez à quels auteurs sont attribuées les pièces d’un corpus du Siècle d’or.",
 	'Búsquedas textuales complejas en TEXORO, un corpus del Siglo de Oro con millones de palabras indexadas.':
 		"Recherches textuelles complexes dans TEXORO, un corpus du Siècle d'or contenant des millions de mots indexés.",
 	'Estilometría aplicada al teatro del Siglo de Oro: examen de autorías, TEXORO, BITESO, resúmenes automáticos y recursos digitales para la investigación.':
@@ -1316,19 +1314,19 @@ const esToFr: Record<string, string> = {
 	'(Università degli Studi di Trento) y del catedrático':
 		'(Università degli Studi di Trento) et du professeur',
 	'(Universidad de Valladolid) en aplicar las nuevas herramientas informáticas a los numerosos problemas':
-		'(Université de Valladolid) pour appliquer les nouveaux outils informatiques aux nombreux problèmes',
+		"(Universidad de Valladolid) pour l’application des nouveaux outils informatiques aux nombreux problèmes",
 	'de autoría que presenta el teatro del Siglo de Oro español. Este portal trata de ofrecer análisis que':
 		"d'attribution que présente le théâtre espagnol du Siècle d'or. Ce portail vise à offrir des analyses qui",
 	'puedan arrojar luz sobre las atribuciones de la vasta producción teatral del periodo aurisecular.':
 		"puissent éclairer les attributions de la vaste production théâtrale du Siècle d'or.",
 	'frecuencias en léxico más cercanas a las del texto que nos interesa en el corpus del que dispongamos.':
-		"des fréquences lexicales plus proches de celles du texte qui nous intéresse dans le corpus disponible.",
+		"des fréquences lexicales aussi proches que possible de celles du texte qui nous intéresse, au sein du corpus dont nous disposons.",
 	'Cada autor usa las palabras en unas proporciones distintas, por lo que las obras suelen relacionarse en':
 		'Chaque auteur utilise les mots dans des proportions différentes, de sorte que les œuvres se rapprochent souvent en',
 	'función de su autoría. Bien es cierto que debemos ser siempre precavidos por otras relaciones que pueden':
-		"fonction de leur attribution. Il faut toutefois rester prudent face à d'autres relations qui peuvent",
+		"fonction de l’identité de leur auteur. Il faut toutefois rester prudent, car d’autres rapprochements peuvent",
 	'estarse produciendo por razón del género literario, la temática, la datación, la procedencia, el estado':
-		'se produire en raison du genre littéraire, de la thématique, de la datation, de la provenance, de l’état',
+		"s’expliquer par le genre littéraire, la thématique, la datation, la provenance, l’état",
 	'del texto, etc.': 'du texte, etc.',
 	'Se pueden consultar aquí ejemplos en los que la estilometría ratifica la atribución tradicional, como':
 		"Vous pouvez consulter ici des exemples dans lesquels la stylométrie confirme l'attribution traditionnelle, comme",
@@ -1337,17 +1335,17 @@ const esToFr: Record<string, string> = {
 	'Debemos tener en cuenta que las nuevas':
 		'Il faut tenir compte du fait que les nouvelles',
 	'atribuciones aquí señaladas son meros indicios de autoría arrojados por el proceso informático de forma':
-		"attributions indiquées ici ne sont que des indices produits automatiquement par le processus informatique.",
+		"attributions proposées ici ne reposent que sur des indices d’attribution fournis par un traitement informatique",
 	'automática. Todos los casos deben ser estudiados pormenorizadamente desde la filología atendiendo a sus':
-		'Tous les cas doivent être étudiés en détail selon une approche philologique, en tenant compte de leurs',
-	'complejidades particulares.': 'complexités particulières.',
+		"automatique. Chaque cas doit faire l’objet d’une étude philologique approfondie qui tienne compte de ses",
+	'complejidades particulares.': "particularités et de sa complexité.",
 	'Humanidades digitales': 'Humanités numériques',
 	'Estilometría, Inteligencia Artificial, Transcripción automática (HTR)...':
 		'Stylométrie, intelligence artificielle, transcription automatique (HTR)...',
 	'podemos relacionar los textos por sus usos': 'nous pouvons relier les textes par leurs usages',
-	'nos posibilita transcribir y modernizar': 'nous permet de transcrire et de moderniser',
+	'nos posibilita transcribir y modernizar': "nous permet de transcrire et de moderniser automatiquement",
 	'impresos y manuscritos antiguos automáticamente con un alto grado de acierto.':
-		'des imprimés et manuscrits anciens automatiquement avec un haut degré de précision.',
+		"des imprimés et des manuscrits anciens avec un haut degré de précision.",
 	'Además, empleamos otras técnicas estilométricas o de Inteligencia Artificial para tratar los textos.':
 		'Nous employons également d’autres techniques stylométriques ou d’intelligence artificielle pour traiter les textes.',
 	'TEXORO: Textos del Siglo de Oro': "TEXORO : textes du Siècle d'or",
@@ -1359,7 +1357,7 @@ const esToFr: Record<string, string> = {
 	'Su objetivo es ofrecer a la comunidad un punto de acceso sencillo a textos que, en muchos casos, permanecían contenidos en documentos antiguos, de difícil manejo o lectura.':
 		"Son objectif est d'offrir à la communauté un point d'accès simple à des textes qui, dans de nombreux cas, restaient contenus dans des documents anciens difficiles à manipuler ou à lire.",
 	'Los textos incorporados a BITESO no aspiran a sustituir a las ediciones críticas ni presentan siempre la misma calidad ecdótica.':
-		"Les textes intégrés à BITESO ne prétendent pas remplacer les éditions critiques et ne présentent pas toujours la même qualité éditoriale.",
+		"Les textes intégrés à BITESO ne prétendent pas se substituer aux éditions critiques et n’offrent pas toujours les mêmes garanties quant à la qualité de l’établissement du texte.",
 	'Además, en su estado actual no incluyen los nombres de los personajes ni las acotaciones escénicas, sino únicamente los versos limpios de cada obra.':
 		"En outre, dans leur état actuel, ils n'incluent ni les noms des personnages ni les didascalies, mais uniquement les vers nettoyés de chaque œuvre.",
 	'Sin embargo, constituyen materiales útiles para la lectura, la consulta, la docencia, la investigación filológica y la exploración computacional del patrimonio literario aurisecular.':
@@ -1368,26 +1366,26 @@ const esToFr: Record<string, string> = {
 	'Podemos ayudarte a explorar los distintos recursos disponibles para el estudio del teatro y la literatura del Siglo de Oro.':
 		"Nous pouvons vous aider à explorer les différentes ressources disponibles pour l'étude du théâtre et de la littérature du Siècle d'or.",
 	'En Examen de autorías se pueden consultar los informes estilométricos de las obras incorporadas al corpus, con indicios sobre sus posibles relaciones de autoría.':
-		"Dans Examen de autorías, vous pouvez consulter les rapports stylométriques des œuvres intégrées au corpus, avec des indices sur leurs possibles relations d’attribution.",
+		"Dans Examen de autorías, vous pouvez consulter les rapports stylométriques des œuvres du corpus. Ils présentent des indices permettant d’évaluer si certaines œuvres pourraient avoir été écrites par le même auteur.",
 	'Además, los resúmenes automáticos permiten obtener una primera orientación sobre el argumento y el contenido de las obras, siempre como ayuda inicial y no como sustituto de la lectura o del análisis filológico.':
-		"Les résumés automatiques permettent aussi d'obtenir une première orientation sur l'intrigue et le contenu des œuvres, toujours comme aide initiale et non comme substitut à la lecture ou à l'analyse philologique.",
+		"Les résumés automatiques permettent aussi de se faire une première idée de l’intrigue et du contenu des œuvres. Ils servent de point de départ et ne remplacent ni la lecture ni l’analyse philologique.",
 	'También puedes colaborar con nosotros enviándonos textos del Siglo de Oro que todavía no estén incorporados a nuestros recursos, información bibliográfica, noticias sobre atribuciones, datos sobre testimonios o cualquier material que pueda mejorar el conjunto.':
-		"Vous pouvez également collaborer avec nous en nous envoyant des textes du Siècle d'or non encore intégrés à nos ressources, des informations bibliographiques, des nouvelles d'attribution, des données sur les témoins ou tout matériau susceptible d'améliorer l'ensemble.",
+		"Vous pouvez également collaborer avec nous en nous envoyant des textes du Siècle d’or qui ne figurent pas encore dans nos ressources, des renseignements bibliographiques, des informations sur les attributions, des données sur les témoins textuels ou tout autre document susceptible d’enrichir l’ensemble.",
 	'La colaboración de investigadores, docentes y especialistas resulta fundamental para seguir ampliando, revisando y corrigiendo la información disponible.':
 		"La collaboration des chercheurs, enseignants et spécialistes est essentielle pour continuer à élargir, réviser et corriger l'information disponible.",
 	'Por ello, si encuentras errores, erratas, problemas en los textos, fallos en los resúmenes automáticos o datos que puedan precisarse mejor, te agradeceremos que nos envíes tus sugerencias de corrección.':
-		"Si vous trouvez des erreurs, coquilles, problèmes dans les textes, défauts dans les résumés automatiques ou données à préciser, nous vous remercierons de nous envoyer vos suggestions de correction.",
+		"Si vous relevez des erreurs, des coquilles, des problèmes dans les textes, des inexactitudes dans les résumés automatiques ou des données à préciser, nous vous serions reconnaissants de nous envoyer vos suggestions de correction.",
 	'Citar nuestros recursos en publicaciones, trabajos académicos o actividades docentes también nos ayuda a difundir el proyecto y a obtener el apoyo necesario para mantenerlo y ampliarlo.':
 		"Citer nos ressources dans des publications, travaux académiques ou activités d'enseignement nous aide aussi à diffuser le projet et à obtenir le soutien nécessaire pour le maintenir et l'élargir.",
 	'Contacta con nosotros': 'Contactez-nous',
 	'consultar de forma unificada un amplio corpus de obras del Siglo de Oro':
 		"consulter de manière unifiée un vaste corpus d'œuvres du Siècle d'or",
 	'El buscador permite localizar palabras, frases exactas y patrones con comodines, así como realizar consultas avanzadas mediante la combinación de términos, condiciones de proximidad y filtros por título, género, atribución tradicional, atribución estilométrica o estado del texto.':
-		"Le moteur de recherche permet de localiser des mots, des phrases exactes et des motifs avec jokers, ainsi que d'effectuer des requêtes avancées combinant termes, conditions de proximité et filtres par titre, genre, attribution traditionnelle, attribution stylométrique ou état du texte.",
+		"Le moteur de recherche permet de repérer des mots, des expressions exactes et des motifs comportant des caractères génériques. Il permet aussi d’effectuer des requêtes avancées en combinant des termes, des critères de proximité et des filtres par titre, genre, attribution traditionnelle, attribution stylométrique ou état du texte.",
 	'búsquedas puntuales como exploraciones más complejas':
 		'les recherches ponctuelles que les explorations plus complexes',
 	'sobre la presencia, distribución y relación de palabras o expresiones en el conjunto del corpus.':
-		'sur la présence, la distribution et les relations de mots ou expressions dans l’ensemble du corpus.',
+		"sur la présence et la répartition des mots ou des expressions dans l’ensemble du corpus, ainsi que sur les relations qu’ils entretiennent entre eux.",
 	'Esta página web ha sido desarrollada gracias a la financiación principal de:':
 		'Ce site a été développé grâce au financement principal de :',
 	'Con el apoyo complementario de:': 'Avec le soutien complémentaire de :',
@@ -1398,21 +1396,21 @@ const esToFr: Record<string, string> = {
 
 Object.assign(esToEn, {
 	'Indicadores del catálogo': 'Catalogue indicators',
-	'Ver listado de obras': 'View the works list',
-	'Ver listado de dramaturgos': 'View the playwrights list',
+	'Ver listado de obras': "View list of works",
+	'Ver listado de dramaturgos': "View list of playwrights",
 	'Examen de autorías es un espacio dedicado a la': 'Examen de autorías is a space devoted to',
-	'atribución computacional': 'computational attribution',
-	'de autoría en el teatro': 'of authorship in',
+	'atribución computacional': "large-scale computational authorship",
+	'de autoría en el teatro': "attribution in",
 	'del Siglo de Oro a gran escala. La plataforma, desarrollada por Álvaro Cuéllar y Germán Vega':
-		'Golden Age theatre at scale. The platform, developed by Álvaro Cuéllar and Germán Vega',
+		"Golden Age theatre. The platform, developed by Álvaro Cuéllar and Germán Vega",
 	'contraste de hipótesis autorales.': 'testing of authorship hypotheses.',
 	'Los textos han sido': 'The texts have been',
 	'modernizados y regularizados': 'modernized and regularized',
 	'para hacer posible su comparación, y se han depurado': 'to make comparison possible, and they have been cleaned',
 	'en lo posible para reducir interferencias (por ejemplo, acotaciones y marcas de intervención). A':
-		'as far as possible to reduce interference, such as stage directions and intervention marks. From',
+		"as far as possible to minimize interference from features such as stage directions and speaker labels. On",
 	'partir de esta base, el sitio permite confrontar atribuciones transmitidas por la tradición con':
-		'this basis, the site makes it possible to compare attributions transmitted by tradition with',
+		"this basis, the site lets users compare traditional attributions with",
 	'propuestas derivadas del análisis cuantitativo del estilo. El objetivo no es sustituir la lectura':
 		'proposals derived from quantitative analysis of style. The aim is not to replace philological reading,',
 	'filológica, sino aportar evidencia adicional, reproducible y acumulativa que ayude a orientar futuras':
@@ -1422,13 +1420,13 @@ Object.assign(esToEn, {
 	'fuentes abiertas y de aportaciones de investigadores y grupos': 'open sources and contributions from researchers and groups',
 	', e integra': ', and it also includes',
 	'también textos procedentes de transcripciones automáticas de impresos y manuscritos antiguos. Se':
-		'texts derived from automatic transcriptions of old printed books and manuscripts. We',
+		"texts derived from automatic transcriptions of early printed texts and manuscripts. We",
 	'aceptan consultas, colaboraciones y propuestas de ampliación: si dispones de una obra o conoces cómo':
 		'welcome queries, collaborations, and proposals for expansion: if you have a work or know how',
 	'acceder a ella, escríbenos y nos comprometemos a reconocer tu contribución y a compartir los resultados del análisis.':
 		'to access one, write to us and we will acknowledge your contribution and share the analysis results.',
 	'La fecha "hasta" debe ser mayor o igual que la fecha "desde".':
-		'The "to" date must be greater than or equal to the "from" date.',
+		"The \"to\" date must be on or after the \"from\" date.",
 	'No se pudieron cargar los indicadores.': 'The indicators could not be loaded.',
 	'No se pudieron cargar los filtros': 'The filters could not be loaded',
 	'No se pudieron cargar los resultados': 'The results could not be loaded',
@@ -1449,20 +1447,20 @@ Object.assign(esToEn, {
 	'letras, números, espacios y los comodines': 'letters, numbers, spaces, and the wildcards',
 	'Términos adicionales:': 'Additional terms:',
 	'puedes exigir que aparezcan todos, al menos uno, o buscar cualquiera de los términos.':
-		'you can require all of them, at least one, or search for any of the terms.',
+		"you can require all of them to appear, require at least one to appear, or search for any of the terms.",
 	'Proximidad:': 'Proximity:',
 	'añade términos que deban aparecer cerca de la búsqueda principal, con distancia máxima y orden.':
-		'add terms that must appear near the main search, with maximum distance and order.',
+		"add terms that must appear near the main search term and specify the maximum distance and the order in which the terms must appear.",
 	'limita por título, género, atribución tradicional, atribución estilométrica o estado del texto.':
 		'limit by title, genre, traditional attribution, stylometric attribution, or text status.',
 	'La consulta interpretada resume antes de buscar qué se enviará al motor.':
-		'The interpreted query summarizes what will be sent to the engine before searching.',
+		"Before you run a search, the interpreted query shows what will be sent to the search engine.",
 	'Los resultados se ordenan por relevancia y número de ocurrencias.':
 		'Results are sorted by relevance and number of occurrences.',
 	'En cada obra se cargan contextos breves de las primeras ocurrencias visibles.':
-		'Brief contexts for the first visible occurrences are loaded for each work.',
+		"For each work, short excerpts are loaded to show the context of the first visible occurrences.",
 	'El detalle de ocurrencias muestra fragmentos localizados y posición aproximada en la obra.':
-		'Occurrence details show located fragments and their approximate position in the work.',
+		"Occurrence details show the matching passages and their approximate locations in the work.",
 	'La exportación XLSX guarda consulta, filtros, resultados y ocurrencias disponibles.':
 		'The XLSX export stores the query, filters, results, and available occurrences.',
 	'Derechos, licencias y condiciones de reutilización de contenidos, datos, textos y materiales de ETSO.':
@@ -1470,11 +1468,11 @@ Object.assign(esToEn, {
 	'Salvo indicación contraria, los contenidos descriptivos elaborados por ETSO pueden consultarse, citarse y reutilizarse con fines académicos y no comerciales, siempre que se indique la procedencia (':
 		'Unless otherwise indicated, descriptive content produced by ETSO may be consulted, cited, and reused for academic and non-commercial purposes, provided that its source is acknowledged (',
 	'Los textos identificados como procedentes de BITESO se ofrecen bajo licencia Creative Commons CC BY-NC 4.0 cuando así conste expresamente en su ficha.':
-		'Texts identified as coming from BITESO are offered under a Creative Commons CC BY-NC 4.0 license when this is expressly stated in their record.',
+		"Texts identified as coming from BITESO are available under a Creative Commons CC BY-NC 4.0 license when this is expressly stated on the details page for the text.",
 	'El corpus de TEXORO se ofrece únicamente como herramienta de búsqueda textual. Los fragmentos mostrados son contextos breves de consulta y no permiten ni autorizan la reconstrucción, descarga, copia o reutilización de los textos completos. Algunos textos integrados en TEXORO proceden de investigadores, proyectos o instituciones que conservan sus derechos sobre los materiales aportados.':
-		'The TEXORO corpus is offered only as a text-search tool. The fragments shown are brief consultation contexts and do not permit or authorize reconstruction, download, copying, or reuse of the complete texts. Some texts included in TEXORO come from researchers, projects, or institutions that retain rights over the contributed materials.',
+		"The TEXORO corpus is available solely for text searches. The short excerpts displayed provide context for search results. They neither enable nor authorize users to reconstruct, download, copy, or reuse the full texts. Some texts in TEXORO come from researchers, projects, or institutions that retain the rights to the materials they supplied.",
 	'Los datos del Examen de autorías, los resúmenes y los metadatos pueden citarse de forma puntual. La extracción masiva, reproducción íntegra o reutilización sustancial de la base de datos de ETSO requiere autorización expresa.':
-		'Data from Examen de autorías, summaries, and metadata may be cited selectively. Massive extraction, full reproduction, or substantial reuse of the ETSO database requires express authorization.',
+		"Data from Examen de autorías, summaries, and metadata may be cited selectively. Bulk extraction, reproduction in full, or substantial reuse of the ETSO database requires express authorization.",
 	'Las imágenes, documentos, logotipos y materiales procedentes de terceros se rigen por las condiciones indicadas por sus respectivas fuentes o titulares.':
 		'Images, documents, logos, and materials from third parties are governed by the conditions indicated by their respective sources or rights holders.',
 	'La identidad visual y diseño de ETSO queda protegida por los derechos de autor. El código fuente y componentes técnicos están disponibles en abierto en':
@@ -1497,9 +1495,9 @@ Object.assign(esToEn, {
 	'Los datos se conservarán durante el tiempo necesario para cumplir la finalidad para la que fueron recogidos y, en su caso, para atender responsabilidades legales o administrativas.':
 		'Data will be kept for the time necessary to fulfill the purpose for which it was collected and, where applicable, to address legal or administrative responsibilities.',
 	'Las personas usuarias pueden solicitar el acceso, rectificación, supresión, limitación u oposición al tratamiento de sus datos, así como cualquier otra información relacionada con su privacidad, escribiendo al equipo del proyecto.':
-		'Users may request access, rectification, deletion, restriction, or objection to the processing of their data, as well as any other information related to their privacy, by writing to the project team.',
+		"Users may write to the project team to request access to their data, have their data corrected or erased, request restrictions on processing, object to processing, or ask for further information about their privacy.",
 	'ETSO no utiliza los datos personales para fines comerciales ni para la elaboración de perfiles publicitarios.':
-		'ETSO does not use personal data for commercial purposes or for advertising profiling.',
+		"ETSO does not use personal data for commercial purposes or to create advertising profiles.",
 	'Esta política podrá actualizarse para reflejar cambios técnicos, legales o de funcionamiento de la web.':
 		'This policy may be updated to reflect technical, legal, or operational changes to the website.',
 	'Formulario y direcciones de contacto para consultas, colaboraciones y solicitudes relacionadas con ETSO.':
@@ -1521,32 +1519,32 @@ Object.assign(esToEn, {
 	'Si lo prefieres, también puedes escribir directamente a cualquiera de estas direcciones:':
 		'If you prefer, you can also write directly to either of these addresses:',
 	'Acceso a información complementaria sobre transcripciones automáticas, equipo y contacto de ETSO.':
-		'Access to complementary information about automatic transcriptions, team, and contact for ETSO.',
+		"Learn more about automatic transcription and the ETSO team, and find out how to contact us.",
 	'Acceso a información complementaria sobre la API, transcripciones automáticas, equipo y contacto de ETSO.':
-		'Access to complementary information about the API, automatic transcriptions, team, and contact for ETSO.',
+		"Learn more about the API, automatic transcription, and the ETSO team, and find out how to contact us.",
 	'Selecciona una sección:': 'Select a section:',
 	'Modelos y procesos de transcripción automática aplicados a impresos y manuscritos teatrales del Siglo de Oro.':
 		'Automatic transcription models and processes applied to printed and manuscript Golden Age plays.',
 	'Procesamiento textual': 'Text processing',
 	'Procesos de transcripción automática.': 'Automatic transcription processes.',
 	'Recientemente hemos desarrollado procesos de transcripción automática gracias a la': 'We have recently developed automatic transcription processes thanks to the',
-	'ahora parte de CETSO y TEXORO.': 'part of CETSO and TEXORO.',
-	'impresos transcritos y modernizados automáticamente': 'printed books transcribed and modernized automatically',
+	'ahora parte de CETSO y TEXORO.': "now part of CETSO and TEXORO.",
+	'impresos transcritos y modernizados automáticamente': "printed texts automatically transcribed and modernized",
 	'manuscritos incorporados a los flujos de trabajo del proyecto': 'manuscripts incorporated into the project workflows',
-	'de acierto aproximado en impresos': 'approximate accuracy for printed books',
+	'de acierto aproximado en impresos': "approximate accuracy for printed texts",
 	'de acierto aproximado en manuscritos': 'approximate accuracy for manuscripts',
 	'Los tres modelos empleados son públicos y cualquiera puede emplearlos a través de la':
 		'The three models used are public and anyone can use them through the',
 	'Modelo entrenado para la transcripción automática de impresos teatrales del Siglo de Oro.':
 		'Model trained for the automatic transcription of printed Golden Age plays.',
 	'Versión orientada a la modernización ortográfica automática de impresos ya transcritos.':
-		'Version focused on automatic spelling modernization of already transcribed printed books.',
+		"Version designed to automatically modernize spelling in existing transcriptions of printed texts.",
 	'Modelo centrado en manuscritos teatrales, con modernización ortográfica y detección de rasgos relevantes.':
 		'Model focused on theatrical manuscripts, with spelling modernization and detection of relevant features.',
 	'Estos modelos nos permiten transcribir impresos y manuscritos teatrales con un alto grado':
-		'These models allow us to transcribe printed books and theatrical manuscripts with a high degree',
+		"These models allow us to transcribe plays in print and manuscript form with a high degree",
 	'de precisión: aproximadamente un 99 % de acierto en impresos y un 90 % en manuscritos.':
-		'of accuracy: approximately 99% accuracy for printed books and 90% for manuscripts.',
+		"of accuracy: approximately 99% for printed texts and 90% for manuscripts.",
 	'Nuestras transcripciones, además, pueden modernizar automáticamente la ortografía a las':
 		'Our transcriptions can also automatically modernize spelling according to',
 	'normas actuales y detectar ciertos elementos, como cursivas.':
@@ -1556,9 +1554,9 @@ Object.assign(esToEn, {
 	'Segundo ejemplo de transcripción automática y modernización ortográfica.':
 		'Second example of automatic transcription and spelling modernization.',
 	'Si te interesa saber más sobre la herramienta, cómo aplicar nuestros modelos de transcripción':
-		'If you are interested in learning more about the tool, how to apply our transcription models',
+		"If you would like to learn more about the tool or how to apply our transcription models",
 	'a tus documentos, o si necesitas una transcripción concreta de un impreso o manuscrito sobre':
-		'to your documents, or if you need a specific transcription of a printed book or manuscript',
+		"to your documents, or if you need a transcription of a particular printed text or manuscript",
 	'la que trabajar, por favor, contacta con Álvaro Cuéllar.':
 		'to work on, please contact Álvaro Cuéllar.',
 	'Texto digital de': 'Digital text for',
@@ -1593,8 +1591,8 @@ Object.assign(esToEn, {
 	'Metadatos de la obra': 'Work metadata',
 	'Información de la obra': 'Work information',
 	'Texto BITESO': 'BITESO text',
-	'Ficha obra': 'Work record',
-	'Sin atribución tradicional determinada': 'No traditional attribution determined',
+	'Ficha obra': "Work details",
+	'Sin atribución tradicional determinada': "Traditional attribution undetermined",
 	'No apunta hacia ningún autor de forma clara': 'Does not point clearly to any author',
 	'Análisis estilométrico:': 'Stylometric analysis:',
 	'(posible colaboración).': '(possible collaboration).',
@@ -1603,52 +1601,52 @@ Object.assign(esToEn, {
 	'Visualización experimental de relaciones estilométricas entre obras de Examen de autorías.':
 		'Experimental visualization of stylometric relationships between works in Examen de autorías.',
 	'Visualización experimental de relaciones estilométricas. Cada obra se conecta con sus tres obras más cercanas según las distancias de obra completa.':
-		'Experimental visualization of stylometric relationships. Each work is connected to its three closest works according to complete-work distances.',
+		"Experimental visualization of stylometric relationships. Each work is linked to the three works closest to it based on stylometric distances calculated using the full texts.",
 	'Título, género y atribuciones': 'Title, genre, and attributions',
 	'Busca por palabras del título, género, atribución tradicional o atribución estilométrica.':
 		'Search by words in the title, genre, traditional attribution, or stylometric attribution.',
-	'Ej: La dama boba, comedia, Lope...': 'E.g.: La dama boba, comedy, Lope...',
+
 	'Limpiar': 'Clear',
 	'Tradicional': 'Traditional',
 	'Autor': 'Author',
-	'Permite seleccionar hasta': 'Allows selecting up to',
+	'Permite seleccionar hasta': "You can select up to",
 	'autores para colorear sus obras en la red.': 'authors to color their works in the network.',
-	'Colores de autores seleccionados': 'Selected author colors',
+	'Colores de autores seleccionados': "Colors for selected authors",
 	'Obra seleccionada': 'Selected work',
 	'Centrar': 'Center',
-	'Ficha': 'Record',
+	'Ficha': "Details",
 	'Obras conectadas (se indican las 3 más próximas)': 'Connected works (the 3 closest are shown)',
-	'Calculando red de fuerzas...': 'Calculating force network...',
+	'Calculando red de fuerzas...': "Computing force-directed layout...",
 	'No se pudo cargar el grafo': 'The graph could not be loaded',
 	'La vista 3D requiere WebGL. Puedes buscar una obra y consultar sus conexiones en el listado de esta página.':
 		'The 3D view requires WebGL. You can search for a work and see its connections in the list on this page.',
 	'Listado de obras indexadas en TEXORO, con acceso a sus fichas y metadatos.':
-		'List of works indexed in TEXORO, with access to their records and metadata.',
+		"List of works indexed in TEXORO, with links to each work’s details and metadata.",
 	'Listado alfabético de las obras indexadas en TEXORO. Usa el buscador para localizar una obra y entrar directamente en su ficha.':
-		'Alphabetical list of works indexed in TEXORO. Use the search field to find a work and go directly to its record.',
+		"Alphabetical list of works indexed in TEXORO. Use the search field to find a work and go directly to its details page.",
 	'obras visibles': 'visible works',
 	'Listado de autores presentes en TEXORO, con sus obras asociadas por atribución tradicional.':
-		'List of authors present in TEXORO, with their works associated by traditional attribution.',
+		"List of authors in TEXORO and the works traditionally attributed to them.",
 	'Listado alfabético de los autores presentes en TEXORO según la atribución tradicional. Usa el buscador para localizar un nombre o una obra.':
-		'Alphabetical list of authors present in TEXORO according to traditional attribution. Use the search field to find a name or a work.',
-	'Buscar autor': 'Search author',
-	'Ej: Lope de Vega, Moreto, Ruiz de Alarcón...': 'E.g.: Lope de Vega, Moreto, Ruiz de Alarcón...',
+		"Alphabetical list of authors in TEXORO based on traditional attributions. Use the search field to find a name or a work.",
+	'Buscar autor': "Search for an author",
+
 	'No hay autores que coincidan con la búsqueda.': 'No authors match the search.',
 	'autores visibles': 'visible authors',
 	'Listado de obras disponibles en Examen de autorías, con fichas, atribuciones e informes estilométricos.':
-		'List of works available in Examen de autorías, with records, attributions, and stylometric reports.',
+		"List of works available in Examen de autorías, with details, attributions, and stylometric reports for each work.",
 	'Listado alfabético de las obras disponibles en Examen de autorías. Usa el buscador para localizar una obra y entrar directamente en su ficha.':
-		'Alphabetical list of works available in Examen de autorías. Use the search field to find a work and go directly to its record.',
+		"Alphabetical list of works available in Examen de autorías. Use the search field to find a work and go directly to its details page.",
 	'Listado de dramaturgos presentes en Examen de autorías, con acceso a sus obras y relaciones estilométricas.':
-		'List of playwrights present in Examen de autorías, with access to their works and stylometric relationships.',
+		"List of playwrights in Examen de autorías, with links to their works and the stylometric relationships between them.",
 	'Listado alfabético de los dramaturgos presentes en Examen de autorías según la atribución tradicional. Usa el buscador para localizar un nombre o una obra.':
-		'Alphabetical list of playwrights present in Examen de autorías according to traditional attribution. Use the search field to find a name or a work.',
-	'Buscar dramaturgo': 'Search playwright',
+		"Alphabetical list of playwrights in Examen de autorías based on traditional attributions. Use the search field to find a name or a work.",
+	'Buscar dramaturgo': "Search for a playwright",
 	'No hay dramaturgos que coincidan con la búsqueda.': 'No playwrights match the search.',
 	'dramaturgos visibles': 'visible playwrights',
 	'Equipo, colaboradores, estudiantes, entidades y recursos vinculados a ETSO.':
 		'Team, collaborators, students, institutions, and resources linked to ETSO.',
-	'No hay datos de equipo disponibles.': 'No team data is available.',
+	'No hay datos de equipo disponibles.': "No team information is available.",
 	'Imagen de': 'Image of',
 	'Repercusión': 'Impact',
 	'Referencias, colaboraciones, noticias y trabajos académicos relacionados con ETSO y su repercusión investigadora.':
@@ -1659,7 +1657,7 @@ Object.assign(esToEn, {
 	'Todas': 'All',
 	'Tipo': 'Type',
 	'Buscar texto': 'Search text',
-	'Ej: Lope, congreso, edición, Alarcón...': 'E.g.: Lope, conference, edition, Alarcón...',
+
 	'Relación con ETSO': 'Relationship with ETSO',
 	'No hay resultados con los filtros actuales.': 'No results match the current filters.',
 	'Artículo': 'Article',
@@ -1680,7 +1678,7 @@ Object.assign(esToEn, {
 	'Acceso temporal': 'Temporary access',
 	'Sitio en pruebas': 'Test site',
 	'Introduce la contraseña de acceso para entrar en la web mientras el proyecto sigue en revisión.':
-		'Enter the access password to enter the website while the project remains under review.',
+		"Enter the password to access the website while the project is under review.",
 	'Contraseña': 'Password',
 	'La contraseña no es correcta.': 'The password is not correct.',
 	'Entrar': 'Enter'
@@ -1691,22 +1689,22 @@ Object.assign(esToFr, {
 	'Ver listado de obras': 'Voir la liste des œuvres',
 	'Ver listado de dramaturgos': 'Voir la liste des dramaturges',
 	'Examen de autorías es un espacio dedicado a la': "Examen de autorías est un espace consacré à",
-	'atribución computacional': "l'attribution computationnelle",
-	'de autoría en el teatro': "d'auteur dans le théâtre",
+	'atribución computacional': "l’attribution par des méthodes informatiques",
+	'de autoría en el teatro': "des œuvres théâtrales",
 	'del Siglo de Oro a gran escala. La plataforma, desarrollada por Álvaro Cuéllar y Germán Vega':
 		"du Siècle d'or à grande échelle. La plateforme, développée par Álvaro Cuéllar et Germán Vega",
-	'contraste de hipótesis autorales.': "contrôle des hypothèses d'attribution.",
+	'contraste de hipótesis autorales.': "mise à l’épreuve des hypothèses d’attribution.",
 	'Los textos han sido': 'Les textes ont été',
 	'modernizados y regularizados': 'modernisés et régularisés',
 	'para hacer posible su comparación, y se han depurado': 'pour rendre leur comparaison possible, et ils ont été nettoyés',
 	'en lo posible para reducir interferencias (por ejemplo, acotaciones y marcas de intervención). A':
-		"autant que possible afin de réduire les interférences, par exemple les didascalies et marques d'intervention. À",
+		"autant que possible afin de réduire les interférences (par exemple, les didascalies et les indications de prise de parole). À",
 	'partir de esta base, el sitio permite confrontar atribuciones transmitidas por la tradición con':
 		"partir de cette base, le site permet de confronter les attributions transmises par la tradition avec",
 	'propuestas derivadas del análisis cuantitativo del estilo. El objetivo no es sustituir la lectura':
 		"des propositions issues de l'analyse quantitative du style. L'objectif n'est pas de remplacer la lecture",
 	'filológica, sino aportar evidencia adicional, reproducible y acumulativa que ayude a orientar futuras':
-		"philologique, mais d'apporter des preuves supplémentaires, reproductibles et cumulatives pour orienter de futures",
+		"philologique, mais d’apporter des éléments supplémentaires, reproductibles et cumulatifs, qui aident à orienter de futures",
 	'comprobaciones documentales y críticas.': 'vérifications documentaires et critiques.',
 	'El corpus se nutre de': "Le corpus s'appuie sur",
 	'fuentes abiertas y de aportaciones de investigadores y grupos': 'des sources ouvertes et des contributions de chercheurs et de groupes',
@@ -1714,11 +1712,11 @@ Object.assign(esToFr, {
 	'también textos procedentes de transcripciones automáticas de impresos y manuscritos antiguos. Se':
 		"également des textes issus de transcriptions automatiques d'imprimés et de manuscrits anciens. Les",
 	'aceptan consultas, colaboraciones y propuestas de ampliación: si dispones de una obra o conoces cómo':
-		"demandes, collaborations et propositions d'élargissement sont bienvenues : si vous disposez d'une œuvre ou savez comment",
+		"demandes de renseignements, les collaborations et les propositions d’enrichissement du corpus sont les bienvenues. Si vous disposez d’une œuvre ou savez comment",
 	'acceder a ella, escríbenos y nos comprometemos a reconocer tu contribución y a compartir los resultados del análisis.':
-		"y accéder, écrivez-nous ; nous nous engageons à reconnaître votre contribution et à partager les résultats de l'analyse.",
+		"y accéder, écrivez-nous. Nous nous engageons à mentionner votre contribution et à partager les résultats de l’analyse.",
 	'La fecha "hasta" debe ser mayor o igual que la fecha "desde".':
-		'La date "jusqu’à" doit être postérieure ou égale à la date "depuis".',
+		"La date de fin doit être postérieure ou égale à la date de début.",
 	'No se pudieron cargar los indicadores.': "Les indicateurs n'ont pas pu être chargés.",
 	'No se pudieron cargar los filtros': "Les filtres n'ont pas pu être chargés",
 	'No se pudieron cargar los resultados': "Les résultats n'ont pas pu être chargés",
@@ -1735,23 +1733,23 @@ Object.assign(esToFr, {
 	'No hay datos suficientes de autoría para comparar términos.':
 		"Il n'y a pas assez de données d'attribution pour comparer les termes.",
 	'No hay datos suficientes de género para comparar términos.':
-		"Il n'y a pas assez de données de genre pour comparer les termes.",
+		"Les données sur les genres littéraires sont insuffisantes pour comparer les termes.",
 	'Caracteres permitidos:': 'Caractères autorisés :',
-	'letras, números, espacios y los comodines': 'lettres, chiffres, espaces et jokers',
+	'letras, números, espacios y los comodines': "lettres, chiffres, espaces et caractères génériques",
 	'Términos adicionales:': 'Termes additionnels :',
 	'puedes exigir que aparezcan todos, al menos uno, o buscar cualquiera de los términos.':
-		'vous pouvez exiger qu’ils apparaissent tous, au moins un, ou rechercher n’importe lequel des termes.',
+		"vous pouvez exiger que tous les termes apparaissent ou qu’au moins l’un d’eux apparaisse, ou encore rechercher n’importe lequel de ces termes.",
 	'Proximidad:': 'Proximité :',
 	'añade términos que deban aparecer cerca de la búsqueda principal, con distancia máxima y orden.':
-		'ajoute des termes devant apparaître près de la recherche principale, avec distance maximale et ordre.',
+		"ajoutez les termes qui doivent apparaître à proximité du terme principal, en précisant la distance maximale et l’ordre d’apparition.",
 	'limita por título, género, atribución tradicional, atribución estilométrica o estado del texto.':
-		'limite par titre, genre, attribution traditionnelle, attribution stylométrique ou état du texte.',
+		"filtrez les résultats par titre, genre, attribution traditionnelle, attribution stylométrique ou état du texte.",
 	'La consulta interpretada resume antes de buscar qué se enviará al motor.':
 		"La requête interprétée résume avant la recherche ce qui sera envoyé au moteur.",
 	'Los resultados se ordenan por relevancia y número de ocurrencias.':
 		'Les résultats sont classés par pertinence et nombre d’occurrences.',
 	'En cada obra se cargan contextos breves de las primeras ocurrencias visibles.':
-		'Dans chaque œuvre, de courts contextes des premières occurrences visibles sont chargés.',
+		"Pour chaque œuvre, de courts extraits sont chargés pour situer les premières occurrences visibles dans leur contexte.",
 	'El detalle de ocurrencias muestra fragmentos localizados y posición aproximada en la obra.':
 		'Le détail des occurrences affiche les fragments localisés et leur position approximative dans l’œuvre.',
 	'La exportación XLSX guarda consulta, filtros, resultados y ocurrencias disponibles.':
@@ -1784,11 +1782,11 @@ Object.assign(esToFr, {
 	'La web puede registrar datos técnicos básicos de navegación, como dirección IP, fecha y hora de acceso, navegador o páginas visitadas, con fines de seguridad, mantenimiento técnico y análisis general del funcionamiento del sitio.':
 		'Le site peut enregistrer des données techniques de navigation de base, comme l’adresse IP, la date et l’heure d’accès, le navigateur ou les pages visitées, à des fins de sécurité, de maintenance technique et d’analyse générale du fonctionnement du site.',
 	'Los datos personales no se cederán a terceros, salvo obligación legal o cuando sea necesario para la prestación técnica del servicio mediante proveedores de alojamiento, despliegue, formularios, analítica o correo electrónico.':
-		'Les données personnelles ne seront pas transmises à des tiers, sauf obligation légale ou lorsque cela est nécessaire à la prestation technique du service par des fournisseurs d’hébergement, de déploiement, de formulaires, d’analytique ou de courrier électronique.',
+		"Les données personnelles ne seront pas transmises à des tiers, sauf obligation légale ou nécessité technique liée au recours à des prestataires de services d’hébergement, de déploiement, de gestion de formulaires, d’analyse d’audience ou de messagerie électronique.",
 	'Los datos se conservarán durante el tiempo necesario para cumplir la finalidad para la que fueron recogidos y, en su caso, para atender responsabilidades legales o administrativas.':
-		'Les données seront conservées pendant le temps nécessaire pour remplir la finalité pour laquelle elles ont été collectées et, le cas échéant, pour répondre à des responsabilités légales ou administratives.',
+		"Les données seront conservées pendant la durée nécessaire à la réalisation de la finalité pour laquelle elles ont été collectées et, le cas échéant, pour faire face à d’éventuelles responsabilités juridiques ou administratives.",
 	'Las personas usuarias pueden solicitar el acceso, rectificación, supresión, limitación u oposición al tratamiento de sus datos, así como cualquier otra información relacionada con su privacidad, escribiendo al equipo del proyecto.':
-		'Les personnes utilisatrices peuvent demander l’accès, la rectification, la suppression, la limitation ou l’opposition au traitement de leurs données, ainsi que toute autre information relative à leur confidentialité, en écrivant à l’équipe du projet.',
+		"Les utilisateurs peuvent écrire à l’équipe du projet pour demander l’accès à leurs données, leur rectification ou leur effacement, pour demander la limitation de leur traitement ou pour s’opposer à ce traitement. Ils peuvent aussi demander toute autre information relative à leur vie privée.",
 	'ETSO no utiliza los datos personales para fines comerciales ni para la elaboración de perfiles publicitarios.':
 		'ETSO n’utilise pas les données personnelles à des fins commerciales ni pour l’élaboration de profils publicitaires.',
 	'Esta política podrá actualizarse para reflejar cambios técnicos, legales o de funcionamiento de la web.':
@@ -1812,9 +1810,9 @@ Object.assign(esToFr, {
 	'Si lo prefieres, también puedes escribir directamente a cualquiera de estas direcciones:':
 		'Si vous préférez, vous pouvez aussi écrire directement à l’une de ces adresses :',
 	'Acceso a información complementaria sobre transcripciones automáticas, equipo y contacto de ETSO.':
-		'Accès aux informations complémentaires sur les transcriptions automatiques, l’équipe et le contact d’ETSO.',
+		"Accès aux informations complémentaires sur les transcriptions automatiques, l’équipe et les coordonnées d’ETSO.",
 	'Acceso a información complementaria sobre la API, transcripciones automáticas, equipo y contacto de ETSO.':
-		'Accès aux informations complémentaires sur l’API, les transcriptions automatiques, l’équipe et le contact d’ETSO.',
+		"Accès aux informations complémentaires sur l’API, les transcriptions automatiques, l’équipe et les coordonnées d’ETSO.",
 	'Selecciona una sección:': 'Sélectionnez une section :',
 	'Modelos y procesos de transcripción automática aplicados a impresos y manuscritos teatrales del Siglo de Oro.':
 		"Modèles et processus de transcription automatique appliqués aux imprimés et manuscrits théâtraux du Siècle d'or.",
@@ -1822,11 +1820,11 @@ Object.assign(esToFr, {
 	'Procesos de transcripción automática.': 'Processus de transcription automatique.',
 	'Recientemente hemos desarrollado procesos de transcripción automática gracias a la':
 		'Nous avons récemment développé des processus de transcription automatique grâce à',
-	'ahora parte de CETSO y TEXORO.': 'désormais partie de CETSO et TEXORO.',
+	'ahora parte de CETSO y TEXORO.': "désormais partie de CETSO et de TEXORO.",
 	'impresos transcritos y modernizados automáticamente': 'imprimés transcrits et modernisés automatiquement',
 	'manuscritos incorporados a los flujos de trabajo del proyecto': 'manuscrits intégrés aux flux de travail du projet',
-	'de acierto aproximado en impresos': 'de précision approximative pour les imprimés',
-	'de acierto aproximado en manuscritos': 'de précision approximative pour les manuscrits',
+	'de acierto aproximado en impresos': "de précision environ pour les imprimés",
+	'de acierto aproximado en manuscritos': "de précision environ pour les manuscrits",
 	'Los tres modelos empleados son públicos y cualquiera puede emplearlos a través de la':
 		'Les trois modèles utilisés sont publics et chacun peut les employer au moyen de',
 	'Modelo entrenado para la transcripción automática de impresos teatrales del Siglo de Oro.':
@@ -1850,9 +1848,9 @@ Object.assign(esToFr, {
 	'Si te interesa saber más sobre la herramienta, cómo aplicar nuestros modelos de transcripción':
 		'Si vous souhaitez en savoir plus sur l’outil, sur la manière d’appliquer nos modèles de transcription',
 	'a tus documentos, o si necesitas una transcripción concreta de un impreso o manuscrito sobre':
-		'à vos documents, ou si vous avez besoin d’une transcription concrète d’un imprimé ou manuscrit',
+		"à vos documents, ou si vous avez besoin de la transcription d’un imprimé ou d’un manuscrit en particulier",
 	'la que trabajar, por favor, contacta con Álvaro Cuéllar.':
-		'sur lequel travailler, veuillez contacter Álvaro Cuéllar.',
+		"pour vos travaux, veuillez contacter Álvaro Cuéllar.",
 	'Texto digital de': 'Texte numérique de',
 	'Texto digital BITESO de': 'Texte numérique BITESO de',
 	'disponible en ETSO.': 'disponible sur ETSO.',
@@ -1861,13 +1859,13 @@ Object.assign(esToFr, {
 	'con nosotros para incorporar actualizaciones.': 'afin que nous puissions intégrer des mises à jour.',
 	'Este contenido se ofrece bajo la licencia Creative Commons CC BY-NC 4.0. Reutilización permitida':
 		'Ce contenu est proposé sous licence Creative Commons CC BY-NC 4.0. Réutilisation autorisée',
-	'con cita; usos comerciales no permitidos.': 'avec citation ; usages commerciaux non autorisés.',
+	'con cita; usos comerciales no permitidos.': "à condition de citer la source. Tout usage commercial est interdit.",
 	'Ver detalles de la licencia Creative Commons CC BY-NC 4.0':
 		'Voir les détails de la licence Creative Commons CC BY-NC 4.0',
 	'Licencia Creative Commons CC BY-NC 4.0': 'Licence Creative Commons CC BY-NC 4.0',
 	'Navegación del texto BITESO': 'Navigation du texte BITESO',
-	'Cerrar navegación de jornadas': 'Fermer la navigation des journées',
-	'Abrir navegación de jornadas': 'Ouvrir la navigation des journées',
+	'Cerrar navegación de jornadas': "Fermer le menu de navigation entre les actes",
+	'Abrir navegación de jornadas': "Ouvrir le menu de navigation entre les actes",
 	'Resumen automático de': 'Résumé automatique de',
 	'obra del corpus de ETSO.': 'œuvre du corpus ETSO.',
 	'A continuación se ofrece un resumen automático no revisado de la obra, generado con ChatGPT':
@@ -1885,9 +1883,9 @@ Object.assign(esToFr, {
 	'Metadatos de la obra': "Métadonnées de l'œuvre",
 	'Información de la obra': "Informations sur l'œuvre",
 	'Texto BITESO': 'Texte BITESO',
-	'Ficha obra': "Fiche d'œuvre",
+	'Ficha obra': "Fiche de l’œuvre",
 	'Sin atribución tradicional determinada': 'Aucune attribution traditionnelle déterminée',
-	'No apunta hacia ningún autor de forma clara': 'Ne pointe clairement vers aucun auteur',
+	'No apunta hacia ningún autor de forma clara': "Aucun auteur ne se dégage clairement",
 	'Análisis estilométrico:': 'Analyse stylométrique :',
 	'(posible colaboración).': '(collaboration possible).',
 	'Fecha de adición': "Date d'ajout",
@@ -1895,11 +1893,11 @@ Object.assign(esToFr, {
 	'Visualización experimental de relaciones estilométricas entre obras de Examen de autorías.':
 		"Visualisation expérimentale des relations stylométriques entre les œuvres d’Examen de autorías.",
 	'Visualización experimental de relaciones estilométricas. Cada obra se conecta con sus tres obras más cercanas según las distancias de obra completa.':
-		"Visualisation expérimentale des relations stylométriques. Chaque œuvre est reliée à ses trois œuvres les plus proches selon les distances d'œuvre complète.",
+		"Visualisation expérimentale des relations stylométriques. Chaque œuvre est reliée aux trois œuvres les plus proches d’après les distances calculées sur les textes intégraux.",
 	'Título, género y atribuciones': 'Titre, genre et attributions',
 	'Busca por palabras del título, género, atribución tradicional o atribución estilométrica.':
-		"Recherche par mots du titre, genre, attribution traditionnelle ou attribution stylométrique.",
-	'Ej: La dama boba, comedia, Lope...': 'Ex. : La dama boba, comédie, Lope...',
+		"Recherchez une œuvre par un ou plusieurs mots du titre, par genre ou par attribution traditionnelle ou stylométrique.",
+
 	'Limpiar': 'Effacer',
 	'Tradicional': 'Traditionnelle',
 	'Autor': 'Auteur',
@@ -1910,7 +1908,7 @@ Object.assign(esToFr, {
 	'Centrar': 'Centrer',
 	'Ficha': 'Fiche',
 	'Obras conectadas (se indican las 3 más próximas)': 'Œuvres connectées (les 3 plus proches sont indiquées)',
-	'Calculando red de fuerzas...': 'Calcul du réseau de forces...',
+	'Calculando red de fuerzas...': "Calcul de la disposition du graphe par simulation de forces...",
 	'No se pudo cargar el grafo': "Le graphe n'a pas pu être chargé",
 	'La vista 3D requiere WebGL. Puedes buscar una obra y consultar sus conexiones en el listado de esta página.':
 		'La vue 3D nécessite WebGL. Vous pouvez rechercher une œuvre et consulter ses liens avec les autres œuvres dans la liste de cette page.',
@@ -1920,11 +1918,11 @@ Object.assign(esToFr, {
 		"Liste alphabétique des œuvres indexées dans TEXORO. Utilisez le moteur de recherche pour trouver une œuvre et accéder directement à sa fiche.",
 	'obras visibles': 'œuvres visibles',
 	'Listado de autores presentes en TEXORO, con sus obras asociadas por atribución tradicional.':
-		'Liste des auteurs présents dans TEXORO, avec leurs œuvres associées par attribution traditionnelle.',
+		"Liste des auteurs présents dans TEXORO, avec les œuvres qui leur sont traditionnellement attribuées.",
 	'Listado alfabético de los autores presentes en TEXORO según la atribución tradicional. Usa el buscador para localizar un nombre o una obra.':
 		"Liste alphabétique des auteurs présents dans TEXORO selon l'attribution traditionnelle. Utilisez le moteur de recherche pour trouver un nom ou une œuvre.",
 	'Buscar autor': 'Rechercher un auteur',
-	'Ej: Lope de Vega, Moreto, Ruiz de Alarcón...': 'Ex. : Lope de Vega, Moreto, Ruiz de Alarcón...',
+
 	'No hay autores que coincidan con la búsqueda.': 'Aucun auteur ne correspond à la recherche.',
 	'autores visibles': 'auteurs visibles',
 	'Listado de obras disponibles en Examen de autorías, con fichas, atribuciones e informes estilométricos.':
@@ -1940,18 +1938,18 @@ Object.assign(esToFr, {
 	'dramaturgos visibles': 'dramaturges visibles',
 	'Equipo, colaboradores, estudiantes, entidades y recursos vinculados a ETSO.':
 		'Équipe, collaborateurs, étudiants, entités et ressources liés à ETSO.',
-	'No hay datos de equipo disponibles.': "Aucune donnée d'équipe n'est disponible.",
+	'No hay datos de equipo disponibles.': "Aucune information sur l’équipe n’est disponible.",
 	'Imagen de': 'Image de',
 	'Repercusión': 'Retombées',
 	'Referencias, colaboraciones, noticias y trabajos académicos relacionados con ETSO y su repercusión investigadora.':
-		'Références, collaborations, actualités et travaux académiques liés à ETSO et à ses retombées de recherche.',
+		"Références, collaborations, actualités et travaux universitaires liés à ETSO et à ses retombées sur la recherche.",
 	'referencias visibles': 'références visibles',
-	'No hay referencias de repercusión disponibles.': 'Aucune référence de retombées disponible.',
+	'No hay referencias de repercusión disponibles.': "Aucune référence sur les retombées d’ETSO n’est disponible.",
 	'Años': 'Années',
 	'Todas': 'Toutes',
 	'Tipo': 'Type',
 	'Buscar texto': 'Rechercher dans le texte',
-	'Ej: Lope, congreso, edición, Alarcón...': 'Ex. : Lope, congrès, édition, Alarcón...',
+
 	'Relación con ETSO': 'Relation avec ETSO',
 	'No hay resultados con los filtros actuales.': 'Aucun résultat ne correspond aux filtres actuels.',
 	'Artículo': 'Article',
@@ -1972,17 +1970,17 @@ Object.assign(esToFr, {
 	'Acceso temporal': 'Accès temporaire',
 	'Sitio en pruebas': 'Site en test',
 	'Introduce la contraseña de acceso para entrar en la web mientras el proyecto sigue en revisión.':
-		'Introduisez le mot de passe d’accès pour entrer sur le site pendant que le projet reste en révision.',
+		"Saisissez le mot de passe pour accéder au site pendant la révision du projet.",
 	'Contraseña': 'Mot de passe',
 	'La contraseña no es correcta.': "Le mot de passe n'est pas correct.",
-	'Entrar': 'Entrer'
+	'Entrar': "Accéder au site"
 });
 
 Object.assign(esToEn, {
 	'Análisis estilométrico de': 'Stylometric analysis of',
 	'Informe estilométrico de': 'Stylometric report for',
 	'en ETSO.': 'in ETSO.',
-	'Obra sin atribución tradicional determinada.': 'Work with no determined traditional attribution.',
+	'Obra sin atribución tradicional determinada.': "The traditional attribution of this work is undetermined.",
 	'Obra de atribución': 'Work of',
 	'desconocida': 'unknown attribution',
 	'dos ingenios': 'two authors',
@@ -1995,22 +1993,22 @@ Object.assign(esToEn, {
 	'nueve ingenios': 'nine authors',
 	'diez ingenios': 'ten authors',
 	'Obra atribuida a': 'Work attributed to',
-	'Obra atribuida a la escritura en colaboración entre': 'Work attributed to collaborative writing by',
-	'Obra atribuida a la colaboración de': 'Work attributed to the collaboration of',
+	'Obra atribuida a la escritura en colaboración entre': "Work attributed to a collaboration between",
+	'Obra atribuida a la colaboración de': "Work jointly attributed to",
 	'Obra atribuida alternativamente a': 'Work alternatively attributed to',
 	'Obra atribuida alternativamente a la colaboración de':
-		'Work alternatively attributed to the collaboration of',
-	'a la colaboración de': 'to the collaboration of',
+		"Work alternatively attributed to a collaboration between",
+	'a la colaboración de': "to a collaboration between",
 	'Los análisis de estilometría no permiten asociar esta obra de forma clara con ningún perfil autorial del corpus.':
 		'The stylometric analyses do not allow this work to be clearly associated with any authorial profile in the corpus.',
 	'Los análisis no pueden asociar esta obra con el perfil estilístico del autor tradicional, debido a lo reducido de su corpus. Tampoco identifican de forma clara una alternativa autorial.':
-		'The analyses cannot associate this work with the stylistic profile of the traditional author because the corpus is too small. Nor do they clearly identify an alternative authorship.',
+		"The analyses cannot link this work to the stylistic profile of the author to whom it is traditionally attributed because too few works by that author are available for comparison. The analyses do not clearly point to another author either.",
 	'Los análisis no permiten contrastar de forma concluyente las atribuciones tradicionales, debido a la insuficiencia de perfiles autoriales independientes. Tampoco identifican con claridad una alternativa.':
 		'The analyses do not allow the traditional attributions to be tested conclusively because there are insufficient independent authorial profiles. Nor do they clearly identify an alternative.',
 	'Esta obra no ha sido analizada estilométricamente, por lo que no es posible valorar su asociación con ningún perfil autorial del corpus.':
 		'This work has not been analyzed stylometrically, so it is not possible to assess its association with any authorial profile in the corpus.',
 	'Los resultados estilométricos disponibles requieren una revisión en profundidad antes de formular una conclusión autorial.':
-		'The available stylometric results require in-depth review before an authorship conclusion can be formulated.',
+		"The available stylometric results require an in-depth review before any conclusion can be drawn about authorship.",
 	'Los análisis de estilometría permiten asociar esta obra de forma clara con el perfil autorial de':
 		'The stylometric analyses allow this work to be clearly associated with the authorial profile of',
 	'Los análisis de estilometría permiten asociar esta obra con el perfil autorial de':
@@ -2018,9 +2016,9 @@ Object.assign(esToEn, {
 	'Los análisis de estilometría permiten asociar esta obra con los perfiles autoriales de':
 		'The stylometric analyses allow this work to be associated with the authorial profiles of',
 	'por cuanto algunas de sus obras aparecen en las primeras posiciones, aunque no de forma concluyente.':
-		'because some of their works appear in the first positions, although not conclusively.',
+		"because some of their works rank among the closest matches, although the evidence is inconclusive.",
 	'Los resultados estilométricos disponibles requieren revisión antes de formular una conclusión autorial.':
-		'The available stylometric results require review before an authorship conclusion can be formulated.',
+		"The available stylometric results must be reviewed before any conclusion can be drawn about authorship.",
 	'Se ofrecen a continuación las 20 obras con usos léxicos más cercanos, tanto a la obra completa como, cuando es posible, a cada una de sus jornadas, empleando un corpus constituido por {examWorks} obras de {examAuthors} autores diferentes. Las distancias han sido calculadas usando las frecuencias de las 500 palabras más usuales con el método Delta de Burrows. Cuanto mayor cercanía hay a 0,0 es mayor la afinidad.':
 		'The 20 works with the closest lexical usage are shown below, both for the complete work and, when possible, for each act, using a corpus made up of {examWorks} works by {examAuthors} different authors. Distances have been calculated from the frequencies of the 500 most frequent words using Burrows’s Delta method. The closer the value is to 0.0, the greater the affinity.',
 	'Informe generado desde Turso para validar visualización y flujo de consulta.':
@@ -2032,7 +2030,7 @@ Object.assign(esToEn, {
 Object.assign(esToFr, {
 	'Análisis estilométrico de': 'Analyse stylométrique de',
 	'Informe estilométrico de': 'Rapport stylométrique de',
-	'en ETSO.': 'dans ETSO.',
+	'en ETSO.': "sur ETSO.",
 	'Obra sin atribución tradicional determinada.': 'Œuvre sans attribution traditionnelle déterminée.',
 	'Obra de atribución': 'Œuvre d’attribution',
 	'desconocida': 'inconnue',
@@ -2046,7 +2044,7 @@ Object.assign(esToFr, {
 	'nueve ingenios': 'neuf auteurs',
 	'diez ingenios': 'dix auteurs',
 	'Obra atribuida a': 'Œuvre attribuée à',
-	'Obra atribuida a la escritura en colaboración entre': 'Œuvre attribuée à une écriture collaborative entre',
+	'Obra atribuida a la escritura en colaboración entre': "Œuvre dont la rédaction est attribuée à une collaboration entre",
 	'Obra atribuida a la colaboración de': 'Œuvre attribuée à la collaboration de',
 	'Obra atribuida alternativamente a': 'Œuvre attribuée alternativement à',
 	'Obra atribuida alternativamente a la colaboración de':
@@ -2055,13 +2053,13 @@ Object.assign(esToFr, {
 	'Los análisis de estilometría no permiten asociar esta obra de forma clara con ningún perfil autorial del corpus.':
 		"Les analyses stylométriques ne permettent pas d'associer clairement cette œuvre à un profil d'auteur du corpus.",
 	'Los análisis no pueden asociar esta obra con el perfil estilístico del autor tradicional, debido a lo reducido de su corpus. Tampoco identifican de forma clara una alternativa autorial.':
-		"Les analyses ne peuvent pas associer cette œuvre au profil stylistique de l'auteur traditionnel, en raison de la taille réduite de son corpus. Elles n'identifient pas non plus clairement une autre attribution.",
+		"Le corpus de l’auteur auquel la tradition attribue cette œuvre est trop restreint pour que les analyses permettent de la rattacher à son profil stylistique. Elles ne font pas non plus ressortir clairement d’autre attribution possible.",
 	'Los análisis no permiten contrastar de forma concluyente las atribuciones tradicionales, debido a la insuficiencia de perfiles autoriales independientes. Tampoco identifican con claridad una alternativa.':
-		"Les analyses ne permettent pas d'évaluer de manière concluante les attributions traditionnelles, faute de profils d'auteur indépendants suffisants. Elles n'identifient pas non plus clairement une autre attribution.",
+		"Les analyses ne permettent pas d’évaluer de manière concluante les attributions traditionnelles, faute d’un nombre suffisant de profils d’auteur indépendants. Elles ne font pas non plus ressortir clairement d’autre attribution possible.",
 	'Esta obra no ha sido analizada estilométricamente, por lo que no es posible valorar su asociación con ningún perfil autorial del corpus.':
 		"Cette œuvre n'a pas été analysée stylométriquement ; il n'est donc pas possible d'évaluer son association avec un profil d'auteur du corpus.",
 	'Los resultados estilométricos disponibles requieren una revisión en profundidad antes de formular una conclusión autorial.':
-		"Les résultats stylométriques disponibles nécessitent une révision approfondie avant de formuler une conclusion d'attribution.",
+		"Il faut réexaminer en profondeur les résultats stylométriques disponibles avant de tirer une conclusion sur l’attribution de l’œuvre.",
 	'Los análisis de estilometría permiten asociar esta obra de forma clara con el perfil autorial de':
 		"Les analyses stylométriques permettent d'associer clairement cette œuvre au profil d'auteur de",
 	'Los análisis de estilometría permiten asociar esta obra con el perfil autorial de':
@@ -2069,11 +2067,11 @@ Object.assign(esToFr, {
 	'Los análisis de estilometría permiten asociar esta obra con los perfiles autoriales de':
 		"Les analyses stylométriques permettent d'associer cette œuvre aux profils d'auteur de",
 	'por cuanto algunas de sus obras aparecen en las primeras posiciones, aunque no de forma concluyente.':
-		"car certaines de leurs œuvres apparaissent dans les premières positions, bien que de manière non concluante.",
+		"car certaines de leurs œuvres figurent en tête du classement, sans que cela suffise pour conclure.",
 	'Los resultados estilométricos disponibles requieren revisión antes de formular una conclusión autorial.':
-		"Les résultats stylométriques disponibles nécessitent une révision avant de formuler une conclusion d'attribution.",
+		"Il faut réexaminer les résultats stylométriques disponibles avant de tirer une conclusion sur l’attribution de l’œuvre.",
 	'Se ofrecen a continuación las 20 obras con usos léxicos más cercanos, tanto a la obra completa como, cuando es posible, a cada una de sus jornadas, empleando un corpus constituido por {examWorks} obras de {examAuthors} autores diferentes. Las distancias han sido calculadas usando las frecuencias de las 500 palabras más usuales con el método Delta de Burrows. Cuanto mayor cercanía hay a 0,0 es mayor la afinidad.':
-		"Les 20 œuvres aux usages lexicaux les plus proches sont présentées ci-dessous, à la fois pour l'œuvre complète et, lorsque c'est possible, pour chacune de ses journées, à partir d'un corpus de {examWorks} œuvres de {examAuthors} auteurs différents. Les distances ont été calculées avec les fréquences des 500 mots les plus usuels selon la méthode Delta de Burrows. Plus la valeur est proche de 0,0, plus l'affinité est grande.",
+		"Les 20 œuvres aux usages lexicaux les plus proches sont présentées ci-dessous, à la fois pour l'œuvre complète et, lorsque c'est possible, pour chacun de ses actes, à partir d'un corpus de {examWorks} œuvres de {examAuthors} auteurs différents. Les distances ont été calculées avec les fréquences des 500 mots les plus usuels selon la méthode Delta de Burrows. Plus la valeur est proche de 0,0, plus l'affinité est grande.",
 	'Informe generado desde Turso para validar visualización y flujo de consulta.':
 		'Rapport généré depuis Turso pour valider la visualisation et le flux de consultation.',
 	'Se muestran las distancias cargadas en work_distances desde Turso. En la versión final, esta sección podrá enriquecerse con servicios de cálculo oficiales del proyecto.':
@@ -2082,7 +2080,7 @@ Object.assign(esToFr, {
 
 const correctionLiteralTranslations: Record<Exclude<Locale, 'es'>, Record<string, string>> = {
 	en: {
-		'Proponer corrección': 'Suggest correction',
+		'Proponer corrección': "Suggest a correction",
 		'Enviar propuesta': 'Send proposal',
 		'Texto propuesto': 'Proposed text',
 		'Resumen propuesto': 'Proposed summary',
@@ -2093,13 +2091,13 @@ const correctionLiteralTranslations: Record<Exclude<Locale, 'es'>, Record<string
 		'Cancelar': 'Cancel',
 		'Sitio web': 'Website',
 		'BITESO es una biblioteca en construcción. Si has localizado una errata, una lectura mejorable o una corrección textual, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
-			'BITESO is a library under construction. If you have found a typo, a questionable reading, or a textual correction, you can suggest a change. The proposal will not be published automatically: it will be reviewed before being incorporated. If you provide your name, your contribution will be acknowledged on this page. You can keep the full text with the changes you consider appropriate, or explain directly in the comment what should be improved.',
+			"BITESO is a library in development. If you spot a typo, a reading that could be improved or another issue with the text, you can suggest a correction. We review all suggestions before incorporating them into the library. If you provide your name, we will acknowledge your contribution on this page. You can submit the full text with your changes or simply explain what needs improving in the comment box.",
 		'ETSO ofrece resúmenes automáticos como ayuda inicial. Si has localizado una errata, una incoherencia o una mejora de redacción, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
-			'ETSO offers automatic summaries as an initial aid. If you have found a typo, an inconsistency, or an improvement in wording, you can suggest a change. The proposal will not be published automatically: it will be reviewed before being incorporated. If you provide your name, your contribution will be acknowledged on this page. You can keep the full text with the changes you consider appropriate, or explain directly in the comment what should be improved.',
+			"ETSO provides automatically generated summaries as a starting point. If you spot a typo, an inconsistency or wording that could be improved, you can suggest a change. We review all suggestions before incorporating them into the summary. If you provide your name, we will acknowledge your contribution on this page. You can submit the full text with your changes or simply explain what needs improving in the comment box.",
 		'Gracias. Tu propuesta de corrección se ha enviado correctamente y será revisada antes de incorporarse a BITESO.':
-			'Thank you. Your correction proposal has been sent successfully and will be reviewed before being incorporated into BITESO.',
+			"Thank you. We have received your suggested correction and will review it before incorporating it into BITESO.",
 		'Gracias. Tu propuesta de corrección se ha enviado correctamente y será revisada antes de incorporarse a ETSO.':
-			'Thank you. Your correction proposal has been sent successfully and will be reviewed before being incorporated into ETSO.',
+			"Thank you. We have received your suggested correction and will review it before incorporating it into ETSO.",
 		'La propuesta debe incluir una corrección textual o un comentario.':
 			'The proposal must include a textual correction or a comment.',
 		'La propuesta supera la longitud máxima permitida.': 'The proposal exceeds the maximum allowed length.',
@@ -2122,9 +2120,9 @@ const correctionLiteralTranslations: Record<Exclude<Locale, 'es'>, Record<string
 		'Cancelar': 'Annuler',
 		'Sitio web': 'Site web',
 		'BITESO es una biblioteca en construcción. Si has localizado una errata, una lectura mejorable o una corrección textual, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
-			'BITESO est une bibliothèque en construction. Si vous avez repéré une coquille, une lecture améliorable ou une correction textuelle, vous pouvez nous proposer une modification. La proposition ne sera pas publiée automatiquement : elle sera relue avant d’être intégrée. Si vous indiquez votre nom, votre contribution sera reconnue sur cette page. Vous pouvez conserver tout le texte avec les modifications que vous jugez utiles, ou expliquer directement dans le commentaire ce qui devrait être amélioré.',
+			"BITESO est une bibliothèque en construction. Vous pouvez nous proposer une modification si vous avez repéré une coquille, une leçon discutable ou un passage à corriger. Nous examinerons votre proposition avant de l’intégrer. Elle ne sera pas publiée automatiquement. Si vous indiquez votre nom, votre contribution sera mentionnée sur cette page. Vous pouvez laisser le texte intégral avec vos modifications ou simplement expliquer dans le commentaire ce qui serait à améliorer.",
 		'ETSO ofrece resúmenes automáticos como ayuda inicial. Si has localizado una errata, una incoherencia o una mejora de redacción, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
-			'ETSO propose des résumés automatiques comme première aide. Si vous avez repéré une coquille, une incohérence ou une amélioration de rédaction, vous pouvez nous proposer une modification. La proposition ne sera pas publiée automatiquement : elle sera relue avant d’être intégrée. Si vous indiquez votre nom, votre contribution sera reconnue sur cette page. Vous pouvez conserver tout le texte avec les modifications que vous jugez utiles, ou expliquer directement dans le commentaire ce qui devrait être amélioré.',
+			"ETSO propose des résumés automatiques pour faciliter une première approche des œuvres. Vous pouvez nous proposer une modification si vous avez repéré une coquille, une incohérence ou une formulation à améliorer. Nous examinerons votre proposition avant de l’intégrer. Elle ne sera pas publiée automatiquement. Si vous indiquez votre nom, votre contribution sera mentionnée sur cette page. Vous pouvez laisser le texte intégral avec vos modifications ou simplement expliquer dans le commentaire ce qui serait à améliorer.",
 		'Gracias. Tu propuesta de corrección se ha enviado correctamente y será revisada antes de incorporarse a BITESO.':
 			'Merci. Votre proposition de correction a bien été envoyée et sera relue avant d’être intégrée à BITESO.',
 		'Gracias. Tu propuesta de corrección se ha enviado correctamente y será revisada antes de incorporarse a ETSO.':
@@ -2151,9 +2149,9 @@ const correctionLiteralTranslations: Record<Exclude<Locale, 'es'>, Record<string
 		'Cancelar': 'Cancelar',
 		'Sitio web': 'Site',
 		'BITESO es una biblioteca en construcción. Si has localizado una errata, una lectura mejorable o una corrección textual, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
-			'BITESO é uma biblioteca em construção. Se você encontrou uma gralha, uma leitura melhorável ou uma correção textual, pode propor uma alteração. A proposta não será publicada automaticamente: será revista antes de ser incorporada. Se indicar o seu nome, sua contribuição será reconhecida nesta página. Você pode manter todo o texto com as modificações que considerar adequadas ou explicar diretamente no comentário o que deveria ser melhorado.',
+			"BITESO é uma biblioteca em construção. Se você encontrou um erro tipográfico, uma leitura que possa ser aprimorada ou um trecho que precise de correção, pode propor uma alteração. A proposta não será publicada automaticamente: será revista antes de ser incorporada. Se indicar o seu nome, sua contribuição será reconhecida nesta página. Você pode manter todo o texto com as modificações que considerar adequadas ou explicar diretamente no comentário o que deveria ser melhorado.",
 		'ETSO ofrece resúmenes automáticos como ayuda inicial. Si has localizado una errata, una incoherencia o una mejora de redacción, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
-			'ETSO oferece resumos automáticos como ajuda inicial. Se você encontrou uma gralha, uma incoerência ou uma melhoria de redação, pode propor uma alteração. A proposta não será publicada automaticamente: será revista antes de ser incorporada. Se indicar o seu nome, sua contribuição será reconhecida nesta página. Você pode manter todo o texto com as modificações que considerar adequadas ou explicar diretamente no comentário o que deveria ser melhorado.',
+			"O ETSO oferece resumos automáticos como ajuda inicial. Se você encontrou um erro tipográfico ou uma incoerência, ou se tem uma sugestão para melhorar a redação, pode propor uma alteração. A proposta não será publicada automaticamente: será revista antes de ser incorporada. Se indicar o seu nome, sua contribuição será reconhecida nesta página. Você pode manter todo o texto com as modificações que considerar adequadas ou explicar diretamente no comentário o que deveria ser melhorado.",
 		'Gracias. Tu propuesta de corrección se ha enviado correctamente y será revisada antes de incorporarse a BITESO.':
 			'Obrigado. Sua proposta de correção foi enviada corretamente e será revista antes de ser incorporada ao BITESO.',
 		'Gracias. Tu propuesta de corrección se ha enviado correctamente y será revisada antes de incorporarse a ETSO.':
@@ -2169,7 +2167,7 @@ const correctionLiteralTranslations: Record<Exclude<Locale, 'es'>, Record<string
 		'La propuesta debe ser distinta del resumen actual.': 'A proposta deve ser diferente do resumo atual.'
 	},
 	it: {
-		'Proponer corrección': 'Proporre correzione',
+		'Proponer corrección': "Proponi una correzione",
 		'Enviar propuesta': 'Invia proposta',
 		'Texto propuesto': 'Testo proposto',
 		'Resumen propuesto': 'Riassunto proposto',
@@ -2180,13 +2178,13 @@ const correctionLiteralTranslations: Record<Exclude<Locale, 'es'>, Record<string
 		'Cancelar': 'Annulla',
 		'Sitio web': 'Sito web',
 		'BITESO es una biblioteca en construcción. Si has localizado una errata, una lectura mejorable o una corrección textual, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
-			'BITESO è una biblioteca in costruzione. Se hai individuato un refuso, una lettura migliorabile o una correzione testuale, puoi proporci una modifica. La proposta non sarà pubblicata automaticamente: sarà revisionata prima di essere incorporata. Se indichi il tuo nome, il tuo contributo sarà riconosciuto in questa pagina. Puoi mantenere tutto il testo con le modifiche che ritieni opportune oppure spiegare direttamente nel commento che cosa andrebbe migliorato.',
+			"BITESO è una biblioteca in costruzione. Se hai individuato un refuso, una lettura migliorabile o una correzione testuale, puoi proporci una modifica. La proposta non sarà pubblicata automaticamente. La esamineremo prima di integrare la modifica nel testo. Se indichi il tuo nome, il tuo contributo sarà riconosciuto in questa pagina. Puoi mantenere tutto il testo con le modifiche che ritieni opportune oppure spiegare direttamente nel commento che cosa andrebbe migliorato.",
 		'ETSO ofrece resúmenes automáticos como ayuda inicial. Si has localizado una errata, una incoherencia o una mejora de redacción, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
-			'ETSO offre riassunti automatici come aiuto iniziale. Se hai individuato un refuso, un’incoerenza o un miglioramento di redazione, puoi proporci una modifica. La proposta non sarà pubblicata automaticamente: sarà revisionata prima di essere incorporata. Se indichi il tuo nome, il tuo contributo sarà riconosciuto in questa pagina. Puoi mantenere tutto il testo con le modifiche che ritieni opportune oppure spiegare direttamente nel commento che cosa andrebbe migliorato.',
+			"ETSO offre riassunti automatici come aiuto iniziale. Se hai individuato un refuso, un’incoerenza o un passaggio da riformulare, puoi proporci una modifica. La proposta non sarà pubblicata automaticamente. La esamineremo prima di integrare la modifica nel riassunto. Se indichi il tuo nome, il tuo contributo sarà riconosciuto in questa pagina. Puoi mantenere tutto il testo con le modifiche che ritieni opportune oppure spiegare direttamente nel commento che cosa andrebbe migliorato.",
 		'Gracias. Tu propuesta de corrección se ha enviado correctamente y será revisada antes de incorporarse a BITESO.':
-			'Grazie. La tua proposta di correzione è stata inviata correttamente e sarà revisionata prima di essere incorporata in BITESO.',
+			"Grazie. La tua proposta di correzione è stata inviata correttamente e sarà esaminata prima di essere incorporata in BITESO.",
 		'Gracias. Tu propuesta de corrección se ha enviado correctamente y será revisada antes de incorporarse a ETSO.':
-			'Grazie. La tua proposta di correzione è stata inviata correttamente e sarà revisionata prima di essere incorporata in ETSO.',
+			"Grazie. La tua proposta di correzione è stata inviata correttamente e sarà esaminata prima di essere incorporata in ETSO.",
 		'La propuesta debe incluir una corrección textual o un comentario.':
 			'La proposta deve includere una correzione testuale o un commento.',
 		'La propuesta supera la longitud máxima permitida.': 'La proposta supera la lunghezza massima consentita.',
@@ -2205,13 +2203,13 @@ const correctionLiteralTranslations: Record<Exclude<Locale, 'es'>, Record<string
 		'(opcional)': '(optional)',
 		'Comentario': 'Kommentar',
 		'Nombre': 'Name',
-		'Email': 'Email',
+		'Email': "E-Mail-Adresse",
 		'Cancelar': 'Abbrechen',
 		'Sitio web': 'Website',
 		'BITESO es una biblioteca en construcción. Si has localizado una errata, una lectura mejorable o una corrección textual, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
-			'BITESO ist eine Bibliothek im Aufbau. Wenn Sie einen Tippfehler, eine verbesserungswürdige Lesart oder eine textuelle Korrektur gefunden haben, können Sie uns eine Änderung vorschlagen. Der Vorschlag wird nicht automatisch veröffentlicht: Er wird vor der Aufnahme geprüft. Wenn Sie Ihren Namen angeben, wird Ihr Beitrag auf dieser Seite gewürdigt. Sie können den gesamten Text mit den gewünschten Änderungen beibehalten oder im Kommentar direkt erklären, was verbessert werden sollte.',
+			"BITESO ist eine Bibliothek im Aufbau. Wenn Sie einen Tippfehler entdecken, eine bessere Lesart kennen oder eine andere Textstelle korrigieren möchten, können Sie uns eine Änderung vorschlagen. Ihr Vorschlag wird vor der Übernahme geprüft und daher nicht automatisch veröffentlicht. Wenn Sie Ihren Namen angeben, wird Ihr Beitrag auf dieser Seite gewürdigt. Sie können den vollständigen Text mit Ihren Änderungen einreichen oder im Kommentar direkt erklären, was verbessert werden sollte.",
 		'ETSO ofrece resúmenes automáticos como ayuda inicial. Si has localizado una errata, una incoherencia o una mejora de redacción, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
-			'ETSO bietet automatische Zusammenfassungen als erste Hilfe. Wenn Sie einen Tippfehler, eine Unstimmigkeit oder eine sprachliche Verbesserung gefunden haben, können Sie uns eine Änderung vorschlagen. Der Vorschlag wird nicht automatisch veröffentlicht: Er wird vor der Aufnahme geprüft. Wenn Sie Ihren Namen angeben, wird Ihr Beitrag auf dieser Seite gewürdigt. Sie können den gesamten Text mit den gewünschten Änderungen beibehalten oder im Kommentar direkt erklären, was verbessert werden sollte.',
+			"ETSO bietet automatisch erstellte Zusammenfassungen zur ersten Orientierung. Wenn Sie einen Tippfehler oder eine Unstimmigkeit entdecken oder eine Formulierung verbessern möchten, können Sie uns eine Änderung vorschlagen. Ihr Vorschlag wird vor der Übernahme geprüft und daher nicht automatisch veröffentlicht. Wenn Sie Ihren Namen angeben, wird Ihr Beitrag auf dieser Seite gewürdigt. Sie können den vollständigen Text mit Ihren Änderungen einreichen oder im Kommentar direkt erklären, was verbessert werden sollte.",
 		'Gracias. Tu propuesta de corrección se ha enviado correctamente y será revisada antes de incorporarse a BITESO.':
 			'Danke. Ihr Korrekturvorschlag wurde erfolgreich gesendet und wird vor der Aufnahme in BITESO geprüft.',
 		'Gracias. Tu propuesta de corrección se ha enviado correctamente y será revisada antes de incorporarse a ETSO.':
@@ -2234,13 +2232,13 @@ const correctionLiteralTranslations: Record<Exclude<Locale, 'es'>, Record<string
 		'(opcional)': '（可选）',
 		'Comentario': '说明',
 		'Nombre': '姓名',
-		'Email': 'Email',
+		'Email': "电子邮箱",
 		'Cancelar': '取消',
 		'Sitio web': '网站',
 		'BITESO es una biblioteca en construcción. Si has localizado una errata, una lectura mejorable o una corrección textual, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
-			'BITESO 是一个正在建设中的文库。如果你发现了错字、可改进的异文或文本校正，可以向我们提出修改建议。建议不会自动发布：在纳入之前会先经过审核。如果你填写姓名，你的贡献将在本页获得致谢。你可以保留全文并加入你认为合适的修改，也可以直接在说明中解释需要改进的地方。',
+			"BITESO 是一个正在建设中的文库。如果你发现错字、原文释读有待商榷之处或其他需要校订的地方，可以向我们提出修改建议。建议不会自动发布，须经审核后方可采纳。如果你填写姓名，我们会在本页署名致谢。你可以保留全文并直接修改，也可以在说明中指出需要改进的地方。",
 		'ETSO ofrece resúmenes automáticos como ayuda inicial. Si has localizado una errata, una incoherencia o una mejora de redacción, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
-			'ETSO 提供自动摘要作为初步辅助。如果你发现了错字、不一致之处或文字表达可改进的地方，可以向我们提出修改建议。建议不会自动发布：在纳入之前会先经过审核。如果你填写姓名，你的贡献将在本页获得致谢。你可以保留全文并加入你认为合适的修改，也可以直接在说明中解释需要改进的地方。',
+			"ETSO 提供自动生成的摘要，供初步参考。如果你发现错字、前后不一致之处或可以改进的表述，可以向我们提出修改建议。建议不会自动发布，须经审核后方可采纳。如果你填写姓名，我们会在本页署名致谢。你可以保留全文并直接修改，也可以在说明中指出需要改进的地方。",
 		'Gracias. Tu propuesta de corrección se ha enviado correctamente y será revisada antes de incorporarse a BITESO.':
 			'谢谢。你的更正建议已成功发送，并将在纳入 BITESO 之前经过审核。',
 		'Gracias. Tu propuesta de corrección se ha enviado correctamente y será revisada antes de incorporarse a ETSO.':
@@ -2262,13 +2260,13 @@ const correctionLiteralTranslations: Record<Exclude<Locale, 'es'>, Record<string
 		'(opcional)': '（任意）',
 		'Comentario': 'コメント',
 		'Nombre': '名前',
-		'Email': 'Email',
+		'Email': "メールアドレス",
 		'Cancelar': 'キャンセル',
 		'Sitio web': 'ウェブサイト',
 		'BITESO es una biblioteca en construcción. Si has localizado una errata, una lectura mejorable o una corrección textual, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
-			'BITESO は構築中のライブラリです。誤字、改善できる読み、または本文の修正を見つけた場合は、変更を提案できます。提案は自動的には公開されず、取り込まれる前に確認されます。名前を入力した場合、あなたの貢献はこのページで明記されます。必要だと思う修正を加えた全文を残すことも、改善すべき点をコメントで直接説明することもできます。',
+			"BITESO は構築中の電子図書館です。誤植や、読み方を再検討すべき箇所など、本文に修正が必要な点があれば、修正案をお寄せください。提案は自動的には公開されず、内容を確認したうえで反映されます。お名前をご記入いただいた場合は、このページに協力者として掲載します。必要な修正を加えた全文をそのまま送信することも、改善すべき点をコメント欄で直接ご説明いただくこともできます。",
 		'ETSO ofrece resúmenes automáticos como ayuda inicial. Si has localizado una errata, una incoherencia o una mejora de redacción, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
-			'ETSO は初期的な補助として自動要約を提供しています。誤字、不整合、または文章表現の改善点を見つけた場合は、変更を提案できます。提案は自動的には公開されず、取り込まれる前に確認されます。名前を入力した場合、あなたの貢献はこのページで明記されます。必要だと思う修正を加えた全文を残すことも、改善すべき点をコメントで直接説明することもできます。',
+			"ETSO では、作品の概要をつかむ手がかりとして自動生成した要約を提供しています。誤字や矛盾、表現を改善できる箇所があれば、修正案をお寄せください。提案は自動的には公開されず、内容を確認したうえで反映されます。お名前をご記入いただいた場合は、このページに協力者として掲載します。必要な修正を加えた全文をそのまま送信することも、改善すべき点をコメント欄で直接ご説明いただくこともできます。",
 		'Gracias. Tu propuesta de corrección se ha enviado correctamente y será revisada antes de incorporarse a BITESO.':
 			'ありがとうございます。修正提案は正常に送信され、BITESO に取り込まれる前に確認されます。',
 		'Gracias. Tu propuesta de corrección se ha enviado correctamente y será revisada antes de incorporarse a ETSO.':
@@ -2290,13 +2288,13 @@ const correctionLiteralTranslations: Record<Exclude<Locale, 'es'>, Record<string
 		'(opcional)': '(선택)',
 		'Comentario': '의견',
 		'Nombre': '이름',
-		'Email': 'Email',
+		'Email': "이메일",
 		'Cancelar': '취소',
 		'Sitio web': '웹사이트',
 		'BITESO es una biblioteca en construcción. Si has localizado una errata, una lectura mejorable o una corrección textual, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
-			'BITESO는 구축 중인 라이브러리입니다. 오자, 개선할 수 있는 독해, 또는 텍스트 수정 사항을 발견했다면 변경을 제안할 수 있습니다. 제안은 자동으로 게시되지 않으며, 반영되기 전에 검토됩니다. 이름을 입력하면 이 페이지에서 기여가 인정됩니다. 필요하다고 생각하는 수정 사항을 반영한 전체 텍스트를 유지하거나, 무엇을 개선해야 하는지 의견란에 직접 설명할 수 있습니다.',
+			"BITESO는 현재 구축 중인 디지털 도서관입니다. 오자나 잘못 판독한 부분 등 본문에서 고칠 곳을 발견하시면 수정을 제안해 주세요. 수정 제안은 자동으로 게시되지 않으며 검토를 거쳐 반영됩니다. 이름을 입력하시면 이 페이지에 기여자로 표시됩니다. 수정 사항을 반영한 텍스트 전체를 제출하거나 의견란에 개선이 필요한 부분을 직접 설명해 주세요.",
 		'ETSO ofrece resúmenes automáticos como ayuda inicial. Si has localizado una errata, una incoherencia o una mejora de redacción, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
-			'ETSO는 초기 도움으로 자동 요약을 제공합니다. 오자, 불일치, 또는 문장 개선점을 발견했다면 변경을 제안할 수 있습니다. 제안은 자동으로 게시되지 않으며, 반영되기 전에 검토됩니다. 이름을 입력하면 이 페이지에서 기여가 인정됩니다. 필요하다고 생각하는 수정 사항을 반영한 전체 텍스트를 유지하거나, 무엇을 개선해야 하는지 의견란에 직접 설명할 수 있습니다.',
+			"ETSO는 작품의 내용을 파악하는 데 도움이 되도록 자동 생성된 요약을 제공합니다. 오자나 앞뒤가 맞지 않는 내용, 다듬을 표현을 발견하시면 수정을 제안해 주세요. 수정 제안은 자동으로 게시되지 않으며 검토를 거쳐 반영됩니다. 이름을 입력하시면 이 페이지에 기여자로 표시됩니다. 수정 사항을 반영한 텍스트 전체를 제출하거나 의견란에 개선이 필요한 부분을 직접 설명해 주세요.",
 		'Gracias. Tu propuesta de corrección se ha enviado correctamente y será revisada antes de incorporarse a BITESO.':
 			'감사합니다. 수정 제안이 정상적으로 전송되었으며 BITESO에 반영되기 전에 검토됩니다.',
 		'Gracias. Tu propuesta de corrección se ha enviado correctamente y será revisada antes de incorporarse a ETSO.':
@@ -2314,21 +2312,21 @@ const correctionLiteralTranslations: Record<Exclude<Locale, 'es'>, Record<string
 		'Proponer corrección': 'Предложить исправление',
 		'Enviar propuesta': 'Отправить предложение',
 		'Texto propuesto': 'Предлагаемый текст',
-		'Resumen propuesto': 'Предлагаемое резюме',
+		'Resumen propuesto': "Предлагаемый вариант краткого содержания",
 		'(opcional)': '(необязательно)',
 		'Comentario': 'Комментарий',
 		'Nombre': 'Имя',
-		'Email': 'Email',
+		'Email': "Электронная почта",
 		'Cancelar': 'Отмена',
 		'Sitio web': 'Сайт',
 		'BITESO es una biblioteca en construcción. Si has localizado una errata, una lectura mejorable o una corrección textual, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
-			'BITESO — библиотека в стадии разработки. Если вы нашли опечатку, чтение, которое можно улучшить, или текстологическую правку, вы можете предложить изменение. Предложение не будет опубликовано автоматически: перед включением оно будет проверено. Если вы укажете свое имя, ваш вклад будет отмечен на этой странице. Вы можете оставить весь текст с нужными изменениями или прямо в комментарии объяснить, что следует улучшить.',
+			"Библиотека BITESO находится в стадии разработки. Если вы обнаружили опечатку, хотите предложить другое прочтение какого-либо места или исправить текст, вы можете прислать нам свои предложения. Перед публикацией мы проверим каждое из них. Если вы укажете своё имя, мы отметим ваш вклад на этой странице. Вы можете внести правки в полный текст или просто объяснить в комментарии, что следует улучшить.",
 		'ETSO ofrece resúmenes automáticos como ayuda inicial. Si has localizado una errata, una incoherencia o una mejora de redacción, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
-			'ETSO предлагает автоматические резюме как начальную помощь. Если вы нашли опечатку, несоответствие или улучшение формулировки, вы можете предложить изменение. Предложение не будет опубликовано автоматически: перед включением оно будет проверено. Если вы укажете свое имя, ваш вклад будет отмечен на этой странице. Вы можете оставить весь текст с нужными изменениями или прямо в комментарии объяснить, что следует улучшить.',
+			"Для первого знакомства с произведениями ETSO предлагает автоматически составленные краткие содержания. Если вы заметили опечатку, несоответствие или неудачную формулировку, вы можете предложить исправление. Перед публикацией мы проверим каждое предложение. Если вы укажете своё имя, мы отметим ваш вклад на этой странице. Вы можете внести правки в полный текст или просто объяснить в комментарии, что следует улучшить.",
 		'Gracias. Tu propuesta de corrección se ha enviado correctamente y será revisada antes de incorporarse a BITESO.':
-			'Спасибо. Ваше предложение исправления успешно отправлено и будет проверено перед включением в BITESO.',
+			"Спасибо. Мы получили предложенную вами правку и проверим её перед внесением в BITESO.",
 		'Gracias. Tu propuesta de corrección se ha enviado correctamente y será revisada antes de incorporarse a ETSO.':
-			'Спасибо. Ваше предложение исправления успешно отправлено и будет проверено перед включением в ETSO.',
+			"Спасибо. Мы получили предложенную вами правку и проверим её перед внесением в ETSO.",
 		'La propuesta debe incluir una corrección textual o un comentario.':
 			'Предложение должно содержать текстовую правку или комментарий.',
 		'La propuesta supera la longitud máxima permitida.': 'Предложение превышает максимально допустимую длину.',
@@ -2337,7 +2335,7 @@ const correctionLiteralTranslations: Record<Exclude<Locale, 'es'>, Record<string
 		'Demasiados envíos. Inténtalo de nuevo más tarde.': 'Слишком много отправок. Попробуйте позже.',
 		'No se pudo enviar la propuesta.': 'Не удалось отправить предложение.',
 		'La propuesta debe ser distinta del texto actual.': 'Предложение должно отличаться от текущего текста.',
-		'La propuesta debe ser distinta del resumen actual.': 'Предложение должно отличаться от текущего резюме.'
+		'La propuesta debe ser distinta del resumen actual.': "Предлагаемый вариант должен отличаться от текущего краткого содержания."
 	},
 	ar: {
 		'Proponer corrección': 'اقتراح تصحيح',
@@ -2349,7 +2347,7 @@ const correctionLiteralTranslations: Record<Exclude<Locale, 'es'>, Record<string
 		'Nombre': 'الاسم',
 		'Email': 'البريد الإلكتروني',
 		'Cancelar': 'إلغاء',
-		'Sitio web': 'الموقع',
+		'Sitio web': "الموقع الإلكتروني",
 		'BITESO es una biblioteca en construcción. Si has localizado una errata, una lectura mejorable o una corrección textual, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
 			'BITESO مكتبة قيد الإنشاء. إذا وجدت خطأ مطبعيا أو قراءة يمكن تحسينها أو تصحيحا نصيا، يمكنك اقتراح تعديل. لن ينشر الاقتراح تلقائيا: سيخضع للمراجعة قبل إدراجه. إذا كتبت اسمك فسيتم الاعتراف بمساهمتك في هذه الصفحة. يمكنك الإبقاء على النص كاملا مع التعديلات التي تراها مناسبة، أو شرح ما ينبغي تحسينه مباشرة في التعليق.',
 		'ETSO ofrece resúmenes automáticos como ayuda inicial. Si has localizado una errata, una incoherencia o una mejora de redacción, puedes proponernos una modificación. La propuesta no se publicará automáticamente: será revisada antes de incorporarse. Si indicas tu nombre, tu contribución será reconocida en esta página. Puedes mantener todo el texto con las modificaciones que consideres o explicar directamente qué habría que mejorar en el comentario.':
@@ -2362,7 +2360,7 @@ const correctionLiteralTranslations: Record<Exclude<Locale, 'es'>, Record<string
 		'La propuesta supera la longitud máxima permitida.': 'يتجاوز الاقتراح الحد الأقصى المسموح به للطول.',
 		'El email introducido no parece válido.': 'عنوان البريد الإلكتروني المدخل لا يبدو صالحا.',
 		'Solicitud no válida.': 'طلب غير صالح.',
-		'Demasiados envíos. Inténtalo de nuevo más tarde.': 'عدد كبير جدا من الإرسالات. حاول مرة أخرى لاحقا.',
+		'Demasiados envíos. Inténtalo de nuevo más tarde.': "تجاوزت الحد المسموح به لعدد مرات الإرسال. حاول مرة أخرى لاحقًا.",
 		'No se pudo enviar la propuesta.': 'تعذر إرسال الاقتراح.',
 		'La propuesta debe ser distinta del texto actual.': 'يجب أن يختلف الاقتراح عن النص الحالي.',
 		'La propuesta debe ser distinta del resumen actual.': 'يجب أن يختلف الاقتراح عن الملخص الحالي.'
@@ -2386,7 +2384,7 @@ for (const locale of SUPPORTED_LOCALES) {
 	uiTranslations[locale].nav.infoItems.unshift({ href: newsPath, label: newsLabels[locale].title });
 	if (locale === DEFAULT_LOCALE) continue;
 	const copy = seoCopyByLocale[locale];
-	Object.assign(literalTranslations[locale], {
+	Object.assign(literalTranslations[locale], interfaceMessages(locale), exampleTranslations(locale), {
 		[SITE_NAME]: uiTranslations[locale].seo.siteName,
 		[TEXORO_SEO_TITLE]: copy.texoroTitle,
 		[TEXORO_SEO_DESCRIPTION]: copy.texoroDescription,
@@ -2396,8 +2394,8 @@ for (const locale of SUPPORTED_LOCALES) {
 }
 
 const authorshipLabels: Record<Exclude<Locale, 'es'>, string> = {
-	en: 'Authorship', fr: 'Auteur', pt: 'Autoria', it: 'Autore', de: 'Autorschaft',
-	zh: '作者', ja: '著者', ko: '저자', ru: 'Авторство', ar: 'التأليف'
+	en: 'Authorship', fr: "Attribution", pt: 'Autoria', it: "Attribuzione", de: 'Autorschaft',
+	zh: "作者归属", ja: "作者帰属", ko: "저자 귀속", ru: "Атрибуция", ar: "نسبة العمل إلى مؤلفه"
 };
 for (const [locale, label] of Object.entries(authorshipLabels)) {
 	literalTranslations[locale as Exclude<Locale, 'es'>]['Autoría'] = label;
@@ -2497,6 +2495,14 @@ export const translateText = (locale: Locale, value: string): string => {
 	const dictionary = literalTranslations[locale];
 	return Object.hasOwn(dictionary, value) ? dictionary[value] : value;
 };
+
+export const formatMessage = (
+	locale: Locale,
+	source: string,
+	values: Record<string, string | number>
+): string => translateText(locale, source).replace(/\{(\w+)\}/g, (token, key: string) =>
+	Object.hasOwn(values, key) ? String(values[key]) : token
+);
 
 export const translateJsonLd = (locale: Locale, value: unknown): unknown => {
 	if (locale === DEFAULT_LOCALE) return value;

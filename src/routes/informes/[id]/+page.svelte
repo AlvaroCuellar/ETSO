@@ -293,7 +293,7 @@
 					Obras más cercanas
 				</h2>
 				<InlineActionButton
-					href={`/api/informes/${data.informe.slug}/export.xlsx`}
+					href={`/api/informes/${data.informe.slug}/export.xlsx${data.locale === 'es' ? '' : `?locale=${data.locale}`}`}
 					icon={Download}
 					preloadData="off"
 					ariaLabel="Descargar datos del informe en XLSX"

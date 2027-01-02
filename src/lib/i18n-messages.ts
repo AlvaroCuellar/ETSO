@@ -3916,6 +3916,78 @@ const messages: Record<string, Record<Language, string>> = {
 		ru: "После нормализации не осталось допустимого основного слова.",
 		ar: "لا يوجد مصطلح رئيسي صالح بعد التطبيع."
 	},
+	"Resúmenes automáticos de las obras incluidas en la base de datos de ETSO.": {
+		en: "Automatically generated summaries of the works in the ETSO database.",
+		fr: "Résumés automatiques des œuvres de la base de données d’ETSO.",
+		pt: "Resumos automáticos das obras incluídas na base de dados do ETSO.",
+		it: "Riassunti automatici delle opere incluse nella banca dati di ETSO.",
+		de: "Automatisch erstellte Zusammenfassungen der Werke in der ETSO-Datenbank.",
+		zh: "ETSO 数据库所收作品的自动生成摘要。",
+		ja: "ETSO データベースに収録された作品の自動生成要約。",
+		ko: "ETSO 데이터베이스에 수록된 작품의 자동 생성 요약입니다.",
+		ru: "Автоматически составленные краткие содержания произведений из базы данных ETSO.",
+		ar: "ملخصات مولّدة آليًا للأعمال المدرجة في قاعدة بيانات ETSO."
+	},
+	"Página no encontrada": {
+		en: "Page not found",
+		fr: "Page introuvable",
+		pt: "Página não encontrada",
+		it: "Pagina non trovata",
+		de: "Seite nicht gefunden",
+		zh: "未找到页面",
+		ja: "ページが見つかりません",
+		ko: "페이지를 찾을 수 없습니다",
+		ru: "Страница не найдена",
+		ar: "لم يُعثر على الصفحة"
+	},
+	"Error interno del servidor": {
+		en: "Internal server error",
+		fr: "Erreur interne du serveur",
+		pt: "Erro interno do servidor",
+		it: "Errore interno del server",
+		de: "Interner Serverfehler",
+		zh: "服务器内部错误",
+		ja: "サーバー内部エラー",
+		ko: "서버 내부 오류",
+		ru: "Внутренняя ошибка сервера",
+		ar: "خطأ داخلي في الخادم"
+	},
+	"Autor no encontrado": {
+		en: "Author not found",
+		fr: "Auteur introuvable",
+		pt: "Autor não encontrado",
+		it: "Autore non trovato",
+		de: "Autor nicht gefunden",
+		zh: "未找到作者",
+		ja: "著者が見つかりません",
+		ko: "저자를 찾을 수 없습니다",
+		ru: "Автор не найден",
+		ar: "لم يُعثر على المؤلف"
+	},
+	"Autor sin obras en Examen de autorías": {
+		en: "This author has no works in Examen de autorías.",
+		fr: "Cet auteur n’a aucune œuvre dans Examen de autorías.",
+		pt: "Este autor não tem obras em Examen de autorías.",
+		it: "Nessuna opera di questo autore in Examen de autorías.",
+		de: "Dieser Autor ist in Examen de autorías mit keinem Werk vertreten.",
+		zh: "Examen de autorías 中没有该作者的作品。",
+		ja: "Examen de autorías にこの著者の作品はありません。",
+		ko: "Examen de autorías에 이 저자의 작품이 없습니다.",
+		ru: "В разделе Examen de autorías нет произведений этого автора.",
+		ar: "لا توجد أعمال لهذا المؤلف في Examen de autorías."
+	},
+	"Texto BITESO no disponible.": {
+		en: "The BITESO text is unavailable.",
+		fr: "Le texte BITESO est indisponible.",
+		pt: "O texto BITESO não está disponível.",
+		it: "Il testo BITESO non è disponibile.",
+		de: "Der BITESO-Text ist nicht verfügbar.",
+		zh: "BITESO 文本暂不可用。",
+		ja: "BITESO のテキストを利用できません。",
+		ko: "BITESO 텍스트를 이용할 수 없습니다.",
+		ru: "Текст BITESO недоступен.",
+		ar: "نص BITESO غير متاح."
+	},
 };
 
 export const interfaceMessages = (locale: Language): Record<string, string> =>

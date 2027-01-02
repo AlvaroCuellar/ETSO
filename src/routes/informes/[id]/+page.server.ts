@@ -6,6 +6,7 @@ import belmonteNotes from '../../../../data/referencias/notas-belmonte.json';
 import studyNotes from '../../../../data/referencias/notas-estudios.json';
 import { setPublicCatalogCacheHeaders } from '$lib/server/cache-control';
 import { localizePath } from '$lib/i18n';
+import { reportExportLabels } from '$lib/i18n-report-export';
 import {
 	getAllAuthors,
 	getInformeBibliographyByInformeId,
@@ -50,11 +51,11 @@ export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
 		if (redirectAlias) {
 			throw redirect(308, localizePath(`/informes/${redirectAlias}`, locals.locale));
 		}
-		throw error(404, 'Informe no encontrado');
+		throw error(404, reportExportLabels[locals.locale].notFound);
 	}
 
 	const work = await getWorkById(informe.workId);
-	if (!work) throw error(500, 'Obra del informe no disponible');
+	if (!work) throw error(500, reportExportLabels[locals.locale].workUnavailable);
 	if (params.id !== informe.slug) throw redirect(308, localizePath(`/informes/${informe.slug}`, locals.locale));
 
 	const [distanceEntries, authors] = await Promise.all([

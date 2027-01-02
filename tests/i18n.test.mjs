@@ -218,21 +218,28 @@ test('interpreted TEXORO queries translate filters and variable proximity distan
 		const t = (value) => translateText(locale, value);
 		const { buildTextualClause, buildFiltersClause } = createClauses(t, normalizeSearchValue, { locale });
 		for (const order of ['after', 'before', 'any']) {
-			const parts = buildTextualClause({ main: 'amor', additionalMode: 'any', additionalTerms: ['honra'], proximityTerms: [{ value: 'vida', distance: 25, order }] });
-			const clause = parts.map((part) => part.value).join('');
-			assert.ok(clause.includes('“amor”') && clause.includes('“honra”') && clause.includes('“vida”'), locale);
-			assert.ok(clause.includes('25'), locale);
-			assert.ok(!clause.includes('{distance}'), locale);
-			const key = order === 'any' ? ' aparezca a un máximo de {distance} palabras de ' : ` aparezca hasta {distance} palabras ${order === 'after' ? 'después' : 'antes'} de `;
-			if (locale === 'es') {
-				const relation = order === 'any' ? 'cerca de' : order === 'after' ? 'después de' : 'antes de';
-				assert.ok(clause.includes(`aparezca ${relation} “amor”`) && clause.includes('con un máximo de 25 palabras intermedias'), clause);
-			} else {
-				assert.ok(clause.includes(t(key).replace('{distance}', '25')), locale);
-			}
-			if (locale !== 'es') {
-				assert.ok(!clause.includes('Buscar textos que incluyan'), locale);
-				assert.ok(!clause.includes(' y en los que '), locale);
+			for (const distance of [0, 1, 25]) {
+				const parts = buildTextualClause({
+					main: 'amor', additionalMode: 'any', additionalTerms: ['honra'],
+					proximityTerms: [{ value: 'vida', distance, order }]
+				});
+				const clause = parts.map((part) => part.value).join('');
+				assert.deepEqual(parts.filter((part) => part.kind === 'term').map((part) => part.value),
+					['“amor”', '“honra”', '“vida”', '“amor”'], locale);
+				assert.doesNotMatch(clause, /\{(?:distance|base)\}/);
+				if (distance === 25) assert.ok(clause.includes('25'), locale);
+				if (locale !== 'es') {
+					assert.doesNotMatch(clause, /Buscar textos que incluyan| y en los que | aparezca |palabras? intermedias?/);
+				}
+				if (locale === 'es' || locale === 'it') {
+					const relation = locale === 'es'
+						? { after: 'después de', before: 'antes de', any: 'cerca de' }
+						: { after: 'dopo', before: 'prima di', any: 'vicino a' };
+					const gap = locale === 'es'
+						? { 0: 'sin palabras intermedias', 1: 'con un máximo de 1 palabra intermedia', 25: 'con un máximo de 25 palabras intermedias' }
+						: { 0: 'senza parole interposte', 1: 'con al massimo una parola interposta', 25: 'con al massimo 25 parole interposte' };
+					assert.ok(clause.includes(`${relation[order]} “amor”`) && clause.endsWith(gap[distance]), clause);
+				}
 			}
 		}
 		const filters = buildFiltersClause({ titles: ['¡Ay, verdades, que en amor…!'], generalGenres: [t('Prosa')], genres: [t('Novela')], states: [t('Bueno')], traditionalAuthors: ['Miguel de Cervantes Saavedra'], traditionalMatch: 'or', stylometryAuthors: [], stylometryMatch: 'or' });

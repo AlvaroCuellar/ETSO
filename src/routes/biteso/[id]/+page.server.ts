@@ -21,10 +21,8 @@ export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
 		}
 		const bitesoWork = await getBitesoWorkBySlug(params.id);
 		if (bitesoWork) {
-			throw error(
-				500,
-				`Texto BITESO no disponible en R2 para ${bitesoWork.id}. Revisa R2_TEXT_PREFIX y la clave ${bitesoWork.id}.txt.`
-			);
+			console.error('[BITESO] Text unavailable in R2', bitesoWork.id);
+			throw error(500, 'Texto BITESO no disponible.');
 		}
 
 		const legacyWork = await getWorkById(params.id);
@@ -32,11 +30,11 @@ export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
 		if (bitesoLink) {
 			throw redirect(308, localizePath(bitesoLink.href, locals.locale));
 		}
-		throw error(404, 'Texto BITESO no encontrado');
+		throw error(404, 'Texto BITESO no encontrado.');
 	}
 
 	const work = await getWorkById(biteso.workId);
-	if (!work) throw error(500, 'Obra vinculada no disponible');
+	if (!work) throw error(500, 'Obra vinculada no disponible.');
 	if (params.id !== biteso.id) throw redirect(308, localizePath(`/biteso/${biteso.id}`, locals.locale));
 
 	const canonicalUrl = `https://etso.es/biteso/${biteso.id}`;

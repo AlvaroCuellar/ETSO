@@ -108,10 +108,8 @@
 				: 'text-brand-blue hover:bg-surface-accent-blue'
 		}`;
 
-	const currentPathForLocale = (targetLocale: Locale): string => {
-		const internalPath = stripLocaleFromPath(page.url.pathname);
-		return localizePath(`${internalPath}${page.url.search}`, targetLocale);
-	};
+	const currentPathForLocale = (targetLocale: Locale): string =>
+		localizePath(`${page.url.pathname}${page.url.search}${page.url.hash}`, targetLocale);
 
 	function closeMobileMenu(): void {
 		mobileMenuOpen = false;
@@ -209,7 +207,7 @@
 						{@render newsDot()}
 						<span class="inline-flex h-[0.44rem] w-[0.44rem] rotate-45 border-b-2 border-r-2 border-current transition-transform group-open:-rotate-[135deg]" aria-hidden="true"></span>
 					</summary>
-					<div class="absolute right-0 top-[calc(100%+0.35rem)] z-30 grid min-w-64 gap-1 rounded-card border border-border bg-white p-1.5 shadow-soft">
+					<div class="absolute end-0 top-[calc(100%+0.35rem)] z-30 grid min-w-64 gap-1 rounded-card border border-border bg-white p-1.5 shadow-soft">
 						{#each infoItems as item}
 							<a
 								class={menuLinkClass(isActive(item.href))}
@@ -242,7 +240,7 @@
 
 					<nav
 						id="language-selector-menu"
-						class="absolute right-0 top-[calc(100%+0.35rem)] z-30 grid min-w-[11rem] gap-1 rounded-card border border-border bg-white p-1.5 shadow-soft"
+						class="absolute end-0 top-[calc(100%+0.35rem)] z-30 grid min-w-[11rem] gap-1 rounded-card border border-border bg-white p-1.5 shadow-soft"
 						aria-label={translations.nav.languageSelector}
 					>
 						{#each languageOptions as option}

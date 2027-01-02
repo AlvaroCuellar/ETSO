@@ -31,7 +31,7 @@
 			listHeading: 'Textos digitales en acceso abierto',
 			listDescription:
 				'Lista alfabética de las obras que tienen texto digital en BITESO. Usa el buscador para encontrar una obra y acceder directamente a su texto.',
-			listCount: (shown: number, total: number) => `Mostrando ${shown} de ${total} textos`,
+			listCount: (shown: number, total: number) => `Textos visibles: ${shown} de ${total}`,
 			searchLabel: 'Buscar obra',
 			searchPlaceholder: 'Buscar obra',
 			empty: 'No hay textos que coincidan con la búsqueda.',
@@ -43,7 +43,7 @@
 			listHeading: 'Open-access digital texts',
 			listDescription:
 				'Alphabetical list of works for which a digital text is available in BITESO. Use the search box to find a work and open its text directly.',
-			listCount: (shown: number, total: number) => `Showing ${shown} of ${total} texts`,
+			listCount: (shown: number, total: number) => `Texts shown: ${shown} of ${total}`,
 			searchLabel: 'Search for a work',
 			searchPlaceholder: 'Search for a work',
 			empty: 'No texts match the search.',
@@ -55,7 +55,7 @@
 			listHeading: 'Textes numériques en accès ouvert',
 			listDescription:
 				'Liste alphabétique des œuvres pour lesquelles un texte numérique est disponible dans BITESO. Utilisez le champ de recherche pour trouver une œuvre et accéder directement à son texte.',
-			listCount: (shown: number, total: number) => `${shown} textes affichés sur ${total}`,
+			listCount: (shown: number, total: number) => `Textes affichés : ${shown} sur ${total}`,
 			searchLabel: 'Rechercher une œuvre',
 			searchPlaceholder: 'Rechercher une œuvre',
 			empty: 'Aucun texte ne correspond à la recherche.',
@@ -67,7 +67,7 @@
 			listHeading: 'Textos digitais em acesso aberto',
 			listDescription:
 				'Lista alfabética das obras que têm texto digital disponível no BITESO. Use o campo de pesquisa para encontrar uma obra e acessar diretamente seu texto.',
-			listCount: (shown: number, total: number) => `Exibindo ${shown} de ${total} textos`,
+			listCount: (shown: number, total: number) => `Textos exibidos: ${shown} de ${total}`,
 			searchLabel: 'Pesquisar obra',
 			searchPlaceholder: 'Pesquisar obra',
 			empty: 'Não há textos que correspondam à pesquisa.',
@@ -91,7 +91,7 @@
 			listHeading: 'Digitale Texte im Open Access',
 			listDescription:
 				'Alphabetische Liste der Werke, für die in BITESO ein digitaler Text verfügbar ist. Verwenden Sie das Suchfeld, um ein Werk zu finden und direkt auf seinen Text zuzugreifen.',
-			listCount: (shown: number, total: number) => `${shown} von ${total} Texten angezeigt`,
+			listCount: (shown: number, total: number) => `Angezeigte Texte: ${shown} von ${total}`,
 			searchLabel: 'Werk suchen',
 			searchPlaceholder: 'Werk suchen',
 			empty: 'Es sind keine Texte vorhanden, die zur Suche passen.',
@@ -138,7 +138,7 @@
 			listHeading: 'Цифровые тексты в открытом доступе',
 			listDescription:
 				'Алфавитный список произведений, для которых в BITESO доступен цифровой текст. Используйте поле поиска, чтобы найти произведение и перейти непосредственно к его тексту.',
-			listCount: (shown: number, total: number) => `Показано ${shown} из ${total} текстов`,
+			listCount: (shown: number, total: number) => `Показано текстов: ${shown} из ${total}`,
 			searchLabel: 'Найти произведение',
 			searchPlaceholder: 'Найти произведение',
 			empty: 'Текстов, соответствующих запросу, нет.',
@@ -150,11 +150,11 @@
 			listHeading: 'النصوص الرقمية المتاحة بالوصول المفتوح',
 			listDescription:
 				'قائمة أبجدية بالأعمال التي يتوفر لها نص رقمي في BITESO. استخدم حقل البحث للعثور على العمل والدخول مباشرةً إلى نصه.',
-			listCount: (shown: number, total: number) => `تُعرض ${shown} من أصل ${total} نصًا`,
+			listCount: (shown: number, total: number) => `النصوص المعروضة: ${shown} من ${total}`,
 			searchLabel: 'ابحث عن عمل',
 			searchPlaceholder: 'ابحث عن عمل',
 			empty: 'لا توجد نصوص تطابق البحث.',
-			showMore: (count: number) => `عرض المزيد (${count} نصًا)`
+			showMore: (count: number) => `عرض المزيد (${count})`
 		}
 	} as const;
 	const labels = $derived(bitesoLabelsByLocale[data.locale] ?? bitesoLabelsByLocale.es);

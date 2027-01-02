@@ -59,9 +59,9 @@
 	const ltrSpan = (content: string) => `<span style="${ltrIsolate}">${content}</span>`;
 
 	const homeProjectParagraphs = (locale: Locale): string[] => {
-		const etso = homeLink('https://etso.es/', 'ETSO: Estilometría aplicada al Teatro del Siglo de Oro');
+		const etso = homeLink(localizePath('/', locale), 'ETSO: Estilometría aplicada al Teatro del Siglo de Oro');
 		const etsoAr = homeLink(
-			'https://etso.es/',
+			localizePath('/', locale),
 			'ETSO، «القياس الأسلوبي المطبّق على مسرح العصر الذهبي الإسباني»',
 			bodyLinkClass,
 			`dir="rtl" style="${rtlIsolate}"`

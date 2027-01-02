@@ -1,6 +1,11 @@
 import ExcelJS from 'exceljs';
 import { error } from '@sveltejs/kit';
-import { ambitos, formatAttribution, type Ambito, type InformeDistanceView } from '$lib/domain/catalog';
+import {
+	ambitoLabels, ambitos, formatAttribution,
+	type Ambito, type InformeDistanceView
+} from '$lib/domain/catalog';
+import { DEFAULT_LOCALE, isSupportedLocale, localizeUrl, translateText, type Locale } from '$lib/i18n';
+import { reportExportLabels } from '$lib/i18n-report-export';
 import { formatTraditionalAttributionCompact } from '$lib/utils/traditional-attribution-phrase';
 import {
 	getInformeById,
@@ -12,22 +17,12 @@ import {
 } from '$lib/server/catalog-runtime';
 import { resolveStylometryResult } from '$lib/utils/stylometry-result';
 import { formatDisplayWorkTitle } from '$lib/utils/format-display-work-title';
-import { buildCanonicalUrl } from '$lib/seo';
 
 import type { RequestHandler } from './$types';
 
 const SLOW_API_LOG_MS = 1_500;
 
-const sheetNames: Record<Ambito, string> = {
-	obracompleta: 'Obra',
-	jornada1: 'Jornada 1',
-	jornada2: 'Jornada 2',
-	jornada3: 'Jornada 3',
-	jornada4: 'Jornada 4',
-	jornada5: 'Jornada 5'
-};
-
-const resolveInforme = async (id: string) => {
+const resolveInforme = async (id: string, locale: Locale) => {
 	const publicId = /^\d+$/.test(id) ? Number.parseInt(id, 10) : null;
 	const publicIdWork = publicId === null ? undefined : await getWorkByPublicId(publicId);
 	const informe =
@@ -35,7 +30,7 @@ const resolveInforme = async (id: string) => {
 		(await getInformeByWorkSlug(id)) ??
 		(publicIdWork ? await getInformeById(publicIdWork.id) : undefined) ??
 		(await getInformeById(id));
-	if (!informe) throw error(404, 'Informe no encontrado');
+	if (!informe) throw error(404, reportExportLabels[locale].notFound);
 	return informe;
 };
 
@@ -71,18 +66,21 @@ const applyReadableCells = (worksheet: ExcelJS.Worksheet): void => {
 const addDistanceSheet = (
 	workbook: ExcelJS.Workbook,
 	ambito: Ambito,
-	rows: InformeDistanceView[]
+	rows: InformeDistanceView[],
+	locale: Locale
 ): void => {
-	const worksheet = workbook.addWorksheet(sheetNames[ambito]);
+	const t = (source: string) => translateText(locale, source);
+	const sheetName = locale === DEFAULT_LOCALE && ambito === 'obracompleta' ? 'Obra' : t(ambitoLabels[ambito]);
+	const worksheet = workbook.addWorksheet(sheetName);
 	worksheet.columns = [
-		{ header: 'Posición', key: 'position', width: 10 },
-		{ header: 'Distancia', key: 'distance', width: 18, style: { numFmt: '0.000000' } },
-		{ header: 'Título', key: 'title', width: 42 },
-		{ header: 'Atribución tradicional', key: 'traditionalAttribution', width: 42 },
-		{ header: 'Atribución estilométrica', key: 'stylometryAttribution', width: 42 },
-		{ header: 'Género', key: 'genre', width: 22 },
-		{ header: 'Procedencia', key: 'origin', width: 46 },
-		{ header: 'Estado del texto', key: 'textState', width: 24 }
+		{ header: t('Posición'), key: 'position', width: 10 },
+		{ header: t('Distancia'), key: 'distance', width: 18, style: { numFmt: '0.000000' } },
+		{ header: t('Título'), key: 'title', width: 42 },
+		{ header: t('Atribución tradicional'), key: 'traditionalAttribution', width: 42 },
+		{ header: t('Atribución estilométrica'), key: 'stylometryAttribution', width: 42 },
+		{ header: t('Género'), key: 'genre', width: 22 },
+		{ header: t('Procedencia'), key: 'origin', width: 46 },
+		{ header: t('Estado del texto'), key: 'textState', width: 24 }
 	];
 
 	for (const row of rows) {
@@ -103,11 +101,15 @@ const addDistanceSheet = (
 	applyReadableCells(worksheet);
 };
 
-export const GET: RequestHandler = async ({ params }) => {
+export const GET: RequestHandler = async ({ params, url }) => {
 	const startedAt = Date.now();
+	const requestedLocale = url.searchParams.get('locale') ?? DEFAULT_LOCALE;
+	const locale = isSupportedLocale(requestedLocale) ? requestedLocale : DEFAULT_LOCALE;
+	const t = (source: string) => translateText(locale, source);
+	const labels = reportExportLabels[locale];
 
 	try {
-		const informe = await resolveInforme(params.id);
+		const informe = await resolveInforme(params.id, locale);
 		const distanceEntries = await Promise.all(
 			ambitos.map(async (ambito) => [ambito, await getInformeDistanceRows(informe, ambito)] as const)
 		);
@@ -118,27 +120,27 @@ export const GET: RequestHandler = async ({ params }) => {
 		workbook.modified = new Date();
 		workbook.properties.date1904 = false;
 		const work = await getWorkById(informe.workId);
-		if (!work) throw error(500, 'Obra del informe no disponible');
-		const metadata = workbook.addWorksheet('Informe');
+		if (!work) throw error(500, labels.workUnavailable);
+		const metadata = workbook.addWorksheet(t('Informe'));
 		metadata.columns = [
-			{ header: 'Campo', key: 'field', width: 28 },
-			{ header: 'Valor', key: 'value', width: 85 }
+			{ header: t('Campo'), key: 'field', width: 28 },
+			{ header: t('Valor'), key: 'value', width: 85 }
 		];
 		metadata.addRows([
-			{ field: 'Obra analizada', value: formatDisplayWorkTitle(work.title) },
-			{ field: 'Identificador público', value: work.publicId ?? '' },
-			{ field: 'Informe', value: buildCanonicalUrl(`/informes/${informe.slug}`) },
-			{ field: 'Fecha de exportación', value: workbook.created.toISOString() },
-			{ field: 'Atribución tradicional', value: formatAttribution(work.traditionalAttribution) },
-			{ field: 'Atribución estilométrica', value: formatAttribution(work.stylometryAttribution) },
-			{ field: 'Resultado estilométrico', value: resolveStylometryResult(work) ?? '' }
+			{ field: labels.work, value: formatDisplayWorkTitle(work.title) },
+			{ field: labels.publicId, value: work.publicId ?? '' },
+			{ field: t('Informe'), value: localizeUrl(`/informes/${informe.slug}`, locale) },
+			{ field: t('Fecha de exportación'), value: workbook.created.toISOString() },
+			{ field: t('Atribución tradicional'), value: formatAttribution(work.traditionalAttribution) },
+			{ field: t('Atribución estilométrica'), value: formatAttribution(work.stylometryAttribution) },
+			{ field: labels.result, value: resolveStylometryResult(work) ?? '' }
 		]);
 		addHeaderStyle(metadata);
 		applyReadableCells(metadata);
 
 		for (const [ambito, rows] of distanceEntries) {
 			if (ambito !== 'obracompleta' && rows.length === 0) continue;
-			addDistanceSheet(workbook, ambito, rows);
+			addDistanceSheet(workbook, ambito, rows, locale);
 		}
 
 		const buffer = await workbook.xlsx.writeBuffer();
@@ -158,6 +160,6 @@ export const GET: RequestHandler = async ({ params }) => {
 	} catch (cause) {
 		if (cause && typeof cause === 'object' && 'status' in cause) throw cause;
 		console.error('[api/informes/export.xlsx] Unable to export informe', cause);
-		throw error(500, cause instanceof Error ? cause.message : 'No se pudo exportar el informe');
+		throw error(500, labels.exportFailed);
 	}
 };

@@ -52,68 +52,57 @@
 	const summaryTextByLocale = {
 		es: {
 			activeTerms: (count: number) => `${count} ${count === 1 ? 'término activo' : 'términos activos'}`,
-			summariesFound: (shown: number, total: number) => `${shown} de ${total} resúmenes encontrados`,
-			visibleWorks: (shown: number, total: number) => `${shown} de ${total} obras visibles`,
+			summariesFound: (shown: number, total: number) => `Resúmenes encontrados: ${shown} de ${total}`,
 			showMore: (count: number) => `Ver más (${count} más)`
 		},
 		en: {
 			activeTerms: (count: number) => `${count} ${count === 1 ? 'active term' : 'active terms'}`,
-			summariesFound: (shown: number, total: number) => `${shown} of ${total} summaries found`,
-			visibleWorks: (shown: number, total: number) => `Showing ${shown} of ${total} works`,
+			summariesFound: (shown: number, total: number) => `Summaries found: ${shown} of ${total}`,
 			showMore: (count: number) => `Show more (${count} more)`
 		},
 		fr: {
 			activeTerms: (count: number) => `${count} ${count === 1 ? 'terme actif' : 'termes actifs'}`,
-			summariesFound: (shown: number, total: number) => `${shown} résumés trouvés sur ${total}`,
-			visibleWorks: (shown: number, total: number) => `${shown} œuvres affichées sur ${total}`,
+			summariesFound: (shown: number, total: number) => `Résumés trouvés : ${shown} sur ${total}`,
 			showMore: (count: number) => `Voir plus (${count} de plus)`
 		},
 		pt: {
 			activeTerms: (count: number) => `${count} ${count === 1 ? 'termo ativo' : 'termos ativos'}`,
-			summariesFound: (shown: number, total: number) => `${shown} de ${total} resumos encontrados`,
-			visibleWorks: (shown: number, total: number) => `Exibindo ${shown} de ${total} obras`,
+			summariesFound: (shown: number, total: number) => `Resumos encontrados: ${shown} de ${total}`,
 			showMore: (count: number) => `Ver mais (${count} mais)`
 		},
 		it: {
 			activeTerms: (count: number) => `${count} ${count === 1 ? 'termine attivo' : 'termini attivi'}`,
 			summariesFound: (shown: number, total: number) => `Riassunti visualizzati: ${shown} su ${total}`,
-			visibleWorks: (shown: number, total: number) => `Opere visualizzate: ${shown} su ${total}`,
 			showMore: (count: number) => `Mostra altro (+${count})`
 		},
 		de: {
 			activeTerms: (count: number) => `${count} ${count === 1 ? 'aktiver Begriff' : 'aktive Begriffe'}`,
-			summariesFound: (shown: number, total: number) => `${shown} von ${total} Zusammenfassungen gefunden`,
-			visibleWorks: (shown: number, total: number) => `${shown} von ${total} Werken angezeigt`,
+			summariesFound: (shown: number, total: number) => `Gefundene Zusammenfassungen: ${shown} von ${total}`,
 			showMore: (count: number) => `Mehr anzeigen (${count} mehr)`
 		},
 		zh: {
 			activeTerms: (count: number) => `${count} 个活跃词`,
 			summariesFound: (shown: number, total: number) => `找到 ${total} 个摘要中的 ${shown} 个`,
-			visibleWorks: (shown: number, total: number) => `显示 ${total} 部作品中的 ${shown} 部`,
 			showMore: (count: number) => `查看更多（${count} 个）`
 		},
 		ja: {
 			activeTerms: (count: number) => `${count} 件の有効な語`,
 			summariesFound: (shown: number, total: number) => `${total} 件の要約中 ${shown} 件を表示`,
-			visibleWorks: (shown: number, total: number) => `${total} 件中 ${shown} 件の作品を表示`,
 			showMore: (count: number) => `もっと見る（${count} 件）`
 		},
 		ko: {
 			activeTerms: (count: number) => `활성 검색어 ${count}개`,
 			summariesFound: (shown: number, total: number) => `전체 ${total}개 요약 중 ${shown}개 표시`,
-			visibleWorks: (shown: number, total: number) => `전체 ${total}개 작품 중 ${shown}개 표시`,
 			showMore: (count: number) => `더 보기 (${count}건)`
 		},
 		ru: {
-			activeTerms: (count: number) => `${count} активных терминов`,
-			summariesFound: (shown: number, total: number) => `Показано ${shown} из ${total} найденных аннотаций`,
-			visibleWorks: (shown: number, total: number) => `Показано ${shown} из ${total} произведений`,
+			activeTerms: (count: number) => `Активные термины: ${count}`,
+			summariesFound: (shown: number, total: number) => `Найденные аннотации: ${shown} из ${total}`,
 			showMore: (count: number) => `Показать еще (${count})`
 		},
 		ar: {
-			activeTerms: (count: number) => `${count} مصطلحات نشطة`,
-			summariesFound: (shown: number, total: number) => `تُعرض ${shown} من أصل ${total} ملخصات مطابقة`,
-			visibleWorks: (shown: number, total: number) => `تُعرض ${shown} من أصل ${total} أعمال`,
+			activeTerms: (count: number) => `مصطلحات البحث النشطة: ${count}`,
+			summariesFound: (shown: number, total: number) => `الملخصات المطابقة: ${shown} من ${total}`,
 			showMore: (count: number) => `عرض المزيد (${count})`
 		}
 	} as const;
@@ -408,7 +397,7 @@
 					{summaryText.summariesFound(summarySearchResults.length, summarySearchTotal)}
 				{/if}
 			{:else}
-				{summaryText.visibleWorks(visibleWorks.length, filteredWorks.length)}
+				{formatMessage(data.locale, 'Obras visibles: {count} de {total}', { count: visibleWorks.length, total: filteredWorks.length })}
 			{/if}
 		</p>
 	</section>

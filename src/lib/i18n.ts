@@ -2453,16 +2453,15 @@ export const localizePath = (path: string, locale: Locale): string => {
 	if (!path || path.startsWith('#')) return path;
 	if (/^[a-z][a-z\d+.-]*:/i.test(path) || path.startsWith('//')) return path;
 
-	const [pathnameWithQuery, hash = ''] = path.split('#');
-	const hashSuffix = hash ? `#${hash}` : '';
-	const [pathnameOnly, query = ''] = pathnameWithQuery.split('?');
-	const querySuffix = query ? `?${query}` : '';
+	// Preserve the full query and fragment, including literal TEXORO wildcards.
+	const suffixStart = path.search(/[?#]/);
+	const pathnameOnly = suffixStart === -1 ? path : path.slice(0, suffixStart);
+	const suffix = suffixStart === -1 ? '' : path.slice(suffixStart);
 	const pathname = pathnameOnly.startsWith('/') ? pathnameOnly : `/${pathnameOnly}`;
 	const stripped = stripLocaleFromPath(pathname);
 
-	if (locale === DEFAULT_LOCALE) return `${stripped}${querySuffix}${hashSuffix}`;
-	if (isAssetLikePath(stripped)) return `${stripped}${querySuffix}${hashSuffix}`;
-	return `/${locale}${stripped === '/' ? '' : stripped}${querySuffix}${hashSuffix}`;
+	if (locale === DEFAULT_LOCALE || isAssetLikePath(stripped)) return `${stripped}${suffix}`;
+	return `/${locale}${stripped === '/' ? '' : stripped}${suffix}`;
 };
 
 export const localizeUrl = (pathOrUrl: string, locale: Locale): string => {

@@ -1210,63 +1210,29 @@
 		});
 	};
 
-	const appendProximityTargets = (
+	const appendProximity = (
 		parts: InterpretedQueryPart[],
-		baseTerms: string[],
-		mode: SearchBooleanMode,
-		options: { repeatPrefix: string }
+		quotedMain: string,
+		term: Pick<ProximityQueryTerm, 'value' | 'distance' | 'order'>
 	): void => {
-		const quotedBaseTerms = baseTerms.map((base) => quoteTerm(base));
-		if (quotedBaseTerms.length <= 1) {
-			parts.push(termPart(quotedBaseTerms[0] ?? quoteTerm('')));
-			return;
-		}
-		if (mode === 'any') {
-			parts.push(textPart(`al menos uno de estos términos: `));
-			appendHumanTermList(parts, quotedBaseTerms, 'o');
-			return;
-		}
-		parts.push(termPart(quotedBaseTerms[0]));
-		for (let index = 1; index < quotedBaseTerms.length; index += 1) {
-			parts.push(textPart(index === quotedBaseTerms.length - 1 ? ` y ${options.repeatPrefix}` : `, ${options.repeatPrefix}`));
-			parts.push(termPart(quotedBaseTerms[index]));
-		}
-	};
-
-	const appendProximityRelativeToBases = (
-		parts: InterpretedQueryPart[],
-		baseTerms: string[],
-		mode: SearchBooleanMode,
-		term: Pick<ProximityQueryTerm, 'value' | 'distance'> & { order?: SearchProximityOrder }
-	): void => {
-		const cleanOrder = term.order ?? 'any';
+		const relation = term.order === 'after'
+			? ' aparezca después de {base}'
+			: term.order === 'before'
+				? ' aparezca antes de {base}'
+				: ' aparezca cerca de {base}, en cualquier orden';
+		// Keep the search terms separate from the translated text, including in languages that put the verb last.
+		const [before, after] = t(relation).split('{base}');
 		parts.push(termPart(quoteTerm(term.value)));
-		if (data.locale === 'es') {
-			const relation = cleanOrder === 'after' ? 'después de' : cleanOrder === 'before' ? 'antes de' : 'cerca de';
-			parts.push(textPart(` aparezca ${relation} `));
-			appendProximityTargets(parts, baseTerms, mode, { repeatPrefix: 'de ' });
-			if (cleanOrder === 'any') parts.push(textPart(', en cualquier orden'));
-			const gap = term.distance === 0
-				? 'sin palabras intermedias'
-				: term.distance === 1
-					? 'con un máximo de 1 palabra intermedia'
-					: `con un máximo de ${term.distance} palabras intermedias`;
-			parts.push(textPart(`, ${gap}`));
-			return;
-		}
-		if (cleanOrder === 'after') {
-			parts.push(textPart(' aparezca hasta {distance} palabras después de ', { distance: term.distance }));
-			appendProximityTargets(parts, baseTerms, mode, { repeatPrefix: 'de ' });
-			return;
-		}
-		if (cleanOrder === 'before') {
-			parts.push(textPart(' aparezca hasta {distance} palabras antes de ', { distance: term.distance }));
-			appendProximityTargets(parts, baseTerms, mode, { repeatPrefix: 'de ' });
-			return;
-		}
-		parts.push(textPart(' aparezca a un máximo de {distance} palabras de ', { distance: term.distance }));
-		appendProximityTargets(parts, baseTerms, mode, { repeatPrefix: 'de ' });
-		parts.push(textPart(', en cualquier orden'));
+		if (before) parts.push({ kind: 'text', value: before });
+		parts.push(termPart(quotedMain));
+		if (after) parts.push({ kind: 'text', value: after });
+
+		const gap = term.distance === 0
+			? ', sin palabras intermedias'
+			: term.distance === 1
+				? ', con un máximo de 1 palabra intermedia'
+				: ', con un máximo de {distance} palabras intermedias';
+		parts.push(textPart(gap, { distance: term.distance }));
 	};
 
 	const resolveFilterLabels = (ids: string[], labelById: Map<string, string>): string[] => {
@@ -1297,7 +1263,6 @@
 		const parts: InterpretedQueryPart[] = [];
 		const main = normalizeSearchValue(query.main);
 		const additionalRaw = (query.additionalTerms ?? []).map(normalizeSearchValue).filter(Boolean);
-		const proximityBaseTerms = uniqueSearchValues([main]);
 		const quotedMain = quoteTerm(main);
 		const quotedAdditional = additionalRaw.map((term) => quoteTerm(term));
 
@@ -1333,19 +1298,19 @@
 			.filter((term) => term.value);
 		if (proximity.length === 1) {
 			parts.push(textPart(' y en los que '));
-			appendProximityRelativeToBases(parts, proximityBaseTerms, query.proximityMode ?? 'all', proximity[0]);
+			appendProximity(parts, quotedMain, proximity[0]);
 		} else if (proximity.length > 1) {
 			if (query.proximityMode === 'any') {
 				parts.push(textPart(' y en los que se cumpla al menos una de estas cercanías: '));
 				proximity.forEach((term, index) => {
 					if (index > 0) parts.push(textPart(' o '));
-					appendProximityRelativeToBases(parts, proximityBaseTerms, query.proximityMode ?? 'all', term);
+					appendProximity(parts, quotedMain, term);
 				});
 			} else {
 				parts.push(textPart(' y en los que todas estas cercanías se cumplan alrededor de la búsqueda principal: '));
 				proximity.forEach((term, index) => {
 					if (index > 0) parts.push(textPart(' y '));
-					appendProximityRelativeToBases(parts, proximityBaseTerms, query.proximityMode ?? 'all', term);
+					appendProximity(parts, quotedMain, term);
 				});
 			}
 		}

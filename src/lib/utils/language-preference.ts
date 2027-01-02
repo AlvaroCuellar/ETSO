@@ -1,30 +1,38 @@
-import { isSupportedLocale, SUPPORTED_LOCALES, type Locale } from '$lib/i18n';
+import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from '$lib/i18n';
 
-export const LANGUAGE_PREFERENCE_KEY = 'etso:preferred-locale';
-export const LANGUAGE_PREFERENCE_EVENT = 'etso:language-preference';
-let sessionChoice: Locale | null = null;
+const LEGACY_LOCALE_KEY = 'etso:preferred-locale';
+export const SUGGESTION_SEEN_KEY = 'etso:language-suggestion-seen';
 
-export const browserPreferredLocale = (languages: readonly string[]): Locale | null => {
- for (const language of languages) {
-  const base = language.trim().toLowerCase().split(/[-_]/)[0];
-  if (SUPPORTED_LOCALES.includes(base as Locale)) return base as Locale;
- }
- return null;
+export const suggestedLanguage = (locale: Locale, primaryLanguage: string): Locale | null => {
+	// A localized URL is an explicit choice. Never guess from a country or a secondary language.
+	if (locale !== DEFAULT_LOCALE) return null;
+	const language = primaryLanguage.trim().toLowerCase().split(/[-_]/)[0];
+	return language !== DEFAULT_LOCALE && isSupportedLocale(language) ? language : null;
 };
 
-export const resolvePreferredLocale = (saved: string | null, languages: readonly string[]): Locale | null =>
- saved && isSupportedLocale(saved) ? saved : browserPreferredLocale(languages);
-
-export const readPreferredLocale = (): Locale | null => {
- if (typeof window === 'undefined') return null;
- let saved: string | null = sessionChoice;
- try { saved = window.localStorage.getItem(LANGUAGE_PREFERENCE_KEY); } catch { /* Storage may be unavailable. */ }
- return resolvePreferredLocale(saved, navigator.languages?.length ? navigator.languages : [navigator.language]);
+// A visit in another language is not a request to change future visits.
+export const markLanguageChoice = (): void => {
+	if (typeof window === 'undefined') return;
+	try {
+		window.localStorage.setItem(SUGGESTION_SEEN_KEY, '1');
+	} catch {
+		// The selector still works when storage is disabled.
+	}
 };
 
-export const rememberLocale = (locale: Locale): void => {
- if (typeof window === 'undefined' || !isSupportedLocale(locale)) return;
- sessionChoice = locale;
- try { window.localStorage.setItem(LANGUAGE_PREFERENCE_KEY, locale); } catch { /* The choice still lasts during this client session. */ }
- window.dispatchEvent(new CustomEvent(LANGUAGE_PREFERENCE_EVENT));
+export const takeLanguageSuggestion = (locale: Locale): Locale | null => {
+	if (typeof window === 'undefined') return null;
+	const language = suggestedLanguage(locale, navigator.language || navigator.languages?.[0] || '');
+	if (!language) return null;
+	try {
+		const storage = window.localStorage;
+		// Old choices include one-off visits and dismissals. Never use them to select a language.
+		const previous = storage.getItem(LEGACY_LOCALE_KEY);
+		if ((previous && isSupportedLocale(previous)) || storage.getItem(SUGGESTION_SEEN_KEY)) return null;
+		storage.setItem(SUGGESTION_SEEN_KEY, '1');
+		return language;
+	} catch {
+		// Do not nag on every visit if the browser cannot remember an impression.
+		return null;
+	}
 };

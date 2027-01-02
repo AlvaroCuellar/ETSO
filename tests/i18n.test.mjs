@@ -253,41 +253,64 @@ test('interpreted TEXORO queries translate filters and variable proximity distan
 });
 
 const preference = loadSourceModule(resolve(projectRoot, 'src/lib/utils/language-preference.ts'));
-test('manual language takes precedence; browser fallback respects order and regional codes', () => {
- assert.equal(preference.resolvePreferredLocale('fr', ['es-ES']), 'fr');
- assert.equal(preference.resolvePreferredLocale(null, ['ca-ES', 'es-ES', 'en-US']), 'es');
- assert.equal(preference.resolvePreferredLocale('invalid', ['EN_us', 'es']), 'en');
- assert.equal(preference.resolvePreferredLocale(null, ['ca', 'nl']), null);
- assert.equal(preference.readPreferredLocale(), null);
+test('a language offer uses only the primary language and respects localized links', () => {
+	assert.equal(preference.takeLanguageSuggestion('es'), null);
+	for (const locale of SUPPORTED_LOCALES) {
+		const tag = locale.toUpperCase() + '_XX';
+		assert.equal(preference.suggestedLanguage('es', tag), locale === 'es' ? null : locale);
+		for (const explicit of SUPPORTED_LOCALES.filter((l) => l !== 'es')) {
+			assert.equal(preference.suggestedLanguage(explicit, tag), null);
+		}
+	}
+	for (const language of ['es-ES', 'es-IT', 'ca-ES', 'eu', 'gl', 'nl', '']) {
+		assert.equal(preference.suggestedLanguage('es', language), null);
+	}
+	assert.equal(preference.suggestedLanguage('es', 'it-CH'), 'it');
+	assert.equal(preference.suggestedLanguage('es', 'zh-Hant-TW'), 'zh');
 });
-test('language choice survives blocked storage and cleared storage restores browser preference', () => {
- const oldWindow = globalThis.window;
- const oldNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
- const oldEvent = globalThis.CustomEvent;
- let stored = null;
- let blocked = false;
- let events = 0;
- globalThis.window = {localStorage: {
-  getItem() {if (blocked) throw new Error('denied'); return stored;},
-  setItem(key, value) {if (blocked) throw new Error('denied'); stored = value;}
- }, dispatchEvent() {events++;}};
- Object.defineProperty(globalThis, 'navigator', {configurable:true, value:{languages:['es-ES'],language:'es-ES'}});
- globalThis.CustomEvent = class {constructor(type) {this.type=type;}};
- try {
-  preference.rememberLocale('fr');
-  assert.equal(preference.readPreferredLocale(), 'fr');
-  stored = null;
-  assert.equal(preference.readPreferredLocale(), 'es');
-  blocked = true;
-  preference.rememberLocale('en');
-  assert.equal(preference.readPreferredLocale(), 'en');
-  assert.equal(events, 2);
- } finally {
-  globalThis.window = oldWindow;
-  if (oldNavigator) Object.defineProperty(globalThis, 'navigator', oldNavigator);
-  else delete globalThis.navigator;
-  globalThis.CustomEvent = oldEvent;
- }
+
+test('one-off visits do not become preferences and language offers never repeat', () => {
+	const oldWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+	const oldNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+	const values = new Map();
+	const previous = 'etso:preferred-locale';
+	const navigator = { language: 'es-ES', languages: ['es-ES', 'it-IT'] };
+	const localStorage = {
+		getItem: (key) => values.get(key) ?? null,
+		setItem: (key, value) => values.set(key, value)
+	};
+	Object.defineProperty(globalThis, 'window', { configurable: true, value: { localStorage } });
+	Object.defineProperty(globalThis, 'navigator', { configurable: true, value: navigator });
+	try {
+		values.set(previous, 'it');
+		assert.equal(preference.takeLanguageSuggestion('es'), null);
+		navigator.language = 'it-IT';
+		assert.equal(preference.takeLanguageSuggestion('es'), null);
+		values.clear();
+		navigator.language = 'ca-ES';
+		navigator.languages = ['ca-ES', 'it-IT'];
+		assert.equal(preference.takeLanguageSuggestion('es'), null);
+		navigator.language = 'it-IT';
+		assert.equal(preference.takeLanguageSuggestion('fr'), null);
+		assert.equal(preference.takeLanguageSuggestion('es'), 'it');
+		assert.equal(preference.takeLanguageSuggestion('es'), null);
+		assert.equal(values.has(previous), false);
+		values.clear();
+		preference.markLanguageChoice();
+		assert.equal(preference.takeLanguageSuggestion('es'), null);
+		assert.equal(values.has(previous), false);
+		values.clear();
+		localStorage.setItem = () => { throw new Error('write denied'); };
+		assert.equal(preference.takeLanguageSuggestion('es'), null);
+		localStorage.getItem = () => { throw new Error('read denied'); };
+		assert.doesNotThrow(() => preference.markLanguageChoice());
+		assert.equal(preference.takeLanguageSuggestion('es'), null);
+	} finally {
+		for (const [name, descriptor] of [['window', oldWindow], ['navigator', oldNavigator]]) {
+			if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+			else delete globalThis[name];
+		}
+	}
 });
 
 const titleExample = 'Ejemplos: «cada paso peligro» o «verdades amor»';

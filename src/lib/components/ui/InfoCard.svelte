@@ -36,7 +36,7 @@
 				</p>
 			{/if}
 			{#if action}
-				<div class="flex shrink-0 items-center justify-end">
+				<div class="flex min-w-0 max-w-full items-center justify-end">
 					{@render action()}
 				</div>
 			{/if}

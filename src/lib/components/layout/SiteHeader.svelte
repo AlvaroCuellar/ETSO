@@ -12,7 +12,7 @@
 		SUPPORTED_LOCALES,
 		type Locale
 	} from '$lib/i18n';
-	import { rememberLocale } from '$lib/utils/language-preference';
+	import { markLanguageChoice } from '$lib/utils/language-preference';
 	import { newsLabels, newsPath } from '$lib/news';
 	import { loadClientMemoryCache } from '$lib/utils/client-memory-cache';
 
@@ -74,7 +74,7 @@
 	};
 
 	const navLinkClass = (active: boolean): string =>
-		`inline-flex whitespace-nowrap items-center border-b-2 px-2.5 py-2.5 text-[0.86rem] font-ui font-medium no-underline transition-colors hover:no-underline focus-visible:no-underline ${
+		`inline-flex whitespace-nowrap items-center border-b-2 px-1.5 min-[1330px]:px-2.5 py-2.5 text-[0.86rem] font-ui font-medium no-underline transition-colors hover:no-underline focus-visible:no-underline ${
 			active
 				? 'border-brand-purple text-brand-purple'
 				: 'border-transparent text-brand-blue hover:border-border-accent-blue hover:text-brand-blue-dark'
@@ -174,9 +174,9 @@
 
 <header class="sticky top-0 z-20 border-b border-border-accent-blue bg-[rgba(255,255,255,0.94)] backdrop-blur-[6px]">
 	<div class="mx-auto w-full max-w-[1440px] px-4 sm:px-5 lg:px-8">
-		<div class="flex min-h-[var(--site-header-bar-height)] items-center justify-between gap-4">
-			<a class="inline-flex items-center" href={localizePath('/', locale)}>
-				<img class="block h-[2.35rem] w-auto" src={logoEtso} alt="ETSO" />
+		<div class="flex min-h-[var(--site-header-bar-height)] items-center justify-between gap-2 sm:gap-4">
+			<a class="inline-flex min-w-0 items-center" href={localizePath('/', locale)}>
+				<img class="block h-auto w-[6.6rem] max-w-full" src={logoEtso} alt="ETSO" />
 			</a>
 
 			<nav class="hidden min-w-0 items-center justify-end gap-0.5 font-ui min-[1180px]:flex" aria-label={translations.nav.primaryLabel}>
@@ -226,14 +226,30 @@
 				</details>
 			</nav>
 
-			<div class="flex shrink-0 items-center justify-end gap-2">
+			<div class="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
+				{#if locale !== 'es'}
+					<a
+						href={currentPathForLocale('es')}
+						lang="es"
+						hreflang="es"
+						dir="ltr"
+						data-i18n-skip
+						data-i18n-preserve-locale
+						data-sveltekit-preload-data="off"
+						aria-label="Ver en español"
+						title="Ver en español"
+						onclick={markLanguageChoice}
+						class="inline-flex h-10 items-center rounded-card bg-surface-accent-blue px-2.5 font-ui text-[0.84rem] font-semibold text-brand-blue no-underline transition hover:bg-brand-blue hover:text-white hover:no-underline focus-visible:outline-2 focus-visible:outline-brand-blue"
+					>Español</a>
+				{/if}
 				<details class="group relative" bind:open={languageMenuOpen} bind:this={languageMenuElement}>
 					<summary
-						class="mobile-header-tap-reset inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-card border border-border-accent-blue bg-white/90 px-3 font-ui text-[0.82rem] font-semibold tracking-[0.04em] text-brand-blue shadow-[0_1px_8px_rgba(13,63,145,0.08)] transition hover:bg-surface-accent-blue focus-visible:outline-2 focus-visible:outline-brand-blue/25 [&::-webkit-details-marker]:hidden"
+						class="mobile-header-tap-reset inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-card border border-border-accent-blue bg-white/90 px-2 min-[390px]:px-3 font-ui text-[0.82rem] font-semibold tracking-[0.04em] text-brand-blue shadow-[0_1px_8px_rgba(13,63,145,0.08)] transition hover:bg-surface-accent-blue focus-visible:outline-2 focus-visible:outline-brand-blue/25 [&::-webkit-details-marker]:hidden"
 						aria-label={translations.nav.languageSelector}
+						onclick={closeMobileMenu}
 						onmouseup={blurAfterPointerActivation}
 					>
-						<Languages class="h-4 w-4" aria-hidden="true" />
+						<span class="hidden min-[360px]:block" aria-hidden="true"><Languages class="h-4 w-4" /></span>
 						<span>{currentLanguage.code}</span>
 						<ChevronDown class="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
 					</summary>
@@ -253,7 +269,7 @@
 								aria-current={option.locale === locale ? 'true' : undefined}
 								aria-label={`${translations.nav.switchToLanguage} ${option.name}`}
 								onclick={() => {
-									rememberLocale(option.locale);
+									markLanguageChoice();
 									closeLanguageMenu();
 								}}
 							>

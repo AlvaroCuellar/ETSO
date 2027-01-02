@@ -5,7 +5,9 @@
 	import BookOpen from 'lucide-svelte/icons/book-open';
 	import X from 'lucide-svelte/icons/x';
 	import { localizePath, stripLocaleFromPath, type Locale } from '$lib/i18n';
-	import { readPreferredLocale } from '$lib/utils/language-preference';
+	import { page } from '$app/state';
+	import LanguageSuggestion from '$lib/components/i18n/LanguageSuggestion.svelte';
+	import { takeLanguageSuggestion, SUGGESTION_SEEN_KEY } from '$lib/utils/language-preference';
 
 	import { expansion, latestNews as announcement, newsLabels, newsPath } from '$lib/news';
 
@@ -17,6 +19,7 @@
 	const readKey = 'etso:announcement-read';
 	const labels = $derived(newsLabels[locale]);
 	let visible = $state(false);
+	let suggested = $state<Locale | null>(null);
 
 	function clearNotice() {
 		visible = false;
@@ -33,10 +36,12 @@
 	}
 
 	function syncTabs(event: StorageEvent) {
+		if (event.key === SUGGESTION_SEEN_KEY && event.newValue) suggested = null;
 		if (event.key === readKey && event.newValue === announcement.id) clearNotice();
 	}
 
-	afterNavigate(({ to }) => {
+	afterNavigate(({ from, to }) => {
+		suggested = null;
 		clearNotice();
 		if (!to) return;
 		const url = to.url;
@@ -46,6 +51,9 @@
 			visible = unread = true;
 			return;
 		}
+
+		// Offer the interface language only on arrival, before any interaction with the page.
+		if (!from && page.status === 200) suggested = takeLanguageSuggestion(locale);
 
 		const now = Date.now();
 		if (now < published || now >= expires) return;
@@ -59,8 +67,7 @@
 			unread = true;
 			if (localStorage.getItem(seenKey) === announcement.id) return;
 			if (!['/', '/texoro', '/biteso'].includes(path) || url.search || url.hash) return;
-			const preferred = readPreferredLocale();
-			if (preferred && preferred !== locale) return;
+			if (suggested) return;
 			// An impression hides the banner on later visits, but leaves the menu dot.
 			localStorage.setItem(seenKey, announcement.id);
 			visible = true;
@@ -74,6 +81,7 @@
 	onstorage={syncTabs}
 	onpageshow={(event) => {
 		if (!event.persisted) return;
+		suggested = null;
 		visible = false;
 		try {
 			if (Date.now() >= expires || localStorage.getItem(readKey) === announcement.id) clearNotice();
@@ -83,7 +91,9 @@
 	}}
 />
 
-{#if visible}
+{#if suggested}
+	<LanguageSuggestion preferred={suggested} dismiss={() => (suggested = null)} />
+{:else if visible}
 	<aside
 		aria-label={labels.title}
 		data-i18n-skip

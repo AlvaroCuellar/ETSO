@@ -148,7 +148,7 @@
 			<div class="grid min-w-0 max-w-full gap-5">
 				<InfoCard label="Atribución de autoría" bodyClass="gap-0 font-ui leading-[1.5]">
 					{#snippet action()}
-						<div class="flex flex-wrap items-center justify-end gap-2">
+						<div class="flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:[&>a]:min-h-10! max-sm:[&>a]:flex-auto">
 							{#if data.informe}
 								<InlineActionButton href={`/informes/${data.informe.slug}`} icon={ChartLine}>
 									Informe estilométrico
